@@ -6,15 +6,15 @@
 // • Nothing else is touched: Firebase database / sign-in / functions, App Check, Razorpay, WhatsApp, the card page.
 // Emergency switch: open the app with ?nosw=reset (removes this worker and its caches on that phone), or publish a sw.js
 // that only unregisters itself.
-const BUILD = "fe9826beff18";
+const BUILD = "0893e18104d7";
 const ASSETS = [
  "assets/data-sc-bl-data.6ea4835e81.js",
  "assets/data-sc-days.f202fca2e5.js",
  "assets/data-sc-kq-extra.6f7a99fbe2.js",
  "assets/data-sc-line-cards.11d4444c9d.js",
  "assets/dept-admin.ee8d5ffab0.js",
- "assets/dept-cards-sc.178db084a6.js",
  "assets/dept-cards-sc.2a73245ee2.css",
+ "assets/dept-cards-sc.b2b801db73.js",
  "assets/dept-content.c8943fb353.js",
  "assets/dept-core.298f55fad5.js",
  "assets/dept-core.4ed6e40053.css",
@@ -26,6 +26,8 @@ const ASSETS = [
  "assets/dept-perf.8cb12ed429.js",
  "assets/dept-plan.e35a7f99c9.js",
  "assets/dept-review.28e080f175.js",
+ "assets/dept-screens-sc.1783d6a9dc.js",
+ "assets/dept-screens-sc.b8248f33de.css",
  "assets/dept-screens.2c800245d3.css",
  "assets/dept-screens.9c78e4007c.js",
  "assets/dept-setup-start.4df98f42e2.js",
@@ -125,7 +127,7 @@ const ASSETS = [
  "assets/shared-hide-demo-ui.4b2f5a9239.js",
  "assets/shared-hindi-admin.a43e18db13.js",
  "assets/shared-hindi-dom.82e2be6c6a.js",
- "assets/shared-hindi-ui.03553220df.js",
+ "assets/shared-hindi-ui.fb633e1141.js",
  "assets/shared-hs-home.8bbbf957dc.js",
  "assets/shared-hs-home.f2fa190596.css",
  "assets/shared-hs-pages.69e3f4fdd7.js",
