@@ -6,7 +6,7 @@
 // • Nothing else is touched: Firebase database / sign-in / functions, App Check, Razorpay, WhatsApp, the card page.
 // Emergency switch: open the app with ?nosw=reset (removes this worker and its caches on that phone), or publish a sw.js
 // that only unregisters itself.
-const BUILD = "b371f20285a2";
+const BUILD = "8e8cd4e5eb3b";
 const ASSETS = [
  "assets/data-sc-bl-data.6ea4835e81.js",
  "assets/data-sc-days.f202fca2e5.js",
@@ -26,6 +26,7 @@ const ASSETS = [
  "assets/dept-review.28e080f175.js",
  "assets/dept-screens.2c800245d3.css",
  "assets/dept-screens.9c78e4007c.js",
+ "assets/dept-setup-start.4df98f42e2.js",
  "assets/dept-summary.5fb8e55baf.js",
  "assets/dept-unlock.122201474a.js",
  "assets/sc-baseline-review.0cd3948adf.js",
