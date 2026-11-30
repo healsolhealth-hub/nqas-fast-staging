@@ -6,7 +6,7 @@
 // • Nothing else is touched: Firebase database / sign-in / functions, App Check, Razorpay, WhatsApp, the card page.
 // Emergency switch: open the app with ?nosw=reset (removes this worker and its caches on that phone), or publish a sw.js
 // that only unregisters itself.
-const BUILD = "b4589d45896b";
+const BUILD = "b371f20285a2";
 const ASSETS = [
  "assets/data-sc-bl-data.6ea4835e81.js",
  "assets/data-sc-days.f202fca2e5.js",
@@ -44,8 +44,8 @@ const ASSETS = [
  "assets/sc-champions.e1ab6daa4b.css",
  "assets/sc-checklist.f5e8f6206b.js",
  "assets/sc-checks-multi.3c202ef05a.js",
- "assets/sc-checks.062226254e.css",
- "assets/sc-checks.07d2bac0b6.js",
+ "assets/sc-checks.3248e63087.js",
+ "assets/sc-checks.4f25f6a485.css",
  "assets/sc-compliance.362c001bac.js",
  "assets/sc-cp-master.c533185d48.js",
  "assets/sc-cp-progress.02e5f35df1.js",
@@ -55,7 +55,7 @@ const ASSETS = [
  "assets/sc-fadm.386da48b04.css",
  "assets/sc-fadm.6e92f59dd3.js",
  "assets/sc-gaps.8a4a1631c2.js",
- "assets/sc-graduation.274d6849ec.js",
+ "assets/sc-graduation.2d4cb1b4d3.js",
  "assets/sc-healsol-view.fdd1503355.js",
  "assets/sc-hierarchy.4d51074fef.js",
  "assets/sc-how-to-fix.7dbba620cc.js",
@@ -72,7 +72,7 @@ const ASSETS = [
  "assets/sc-perf.1a028d2c56.js",
  "assets/sc-phases.07a2a34a96.css",
  "assets/sc-phases.facc9b4e42.js",
- "assets/sc-pkg-team.33a8d15b5f.js",
+ "assets/sc-pkg-team.beb157250f.js",
  "assets/sc-plan-wa.6779c88a70.js",
  "assets/sc-prep-lists.f656ff32b2.js",
  "assets/sc-readiness.6cf4731cfe.js",
@@ -167,7 +167,7 @@ const ASSETS = [
  "assets/shared-registry.0152bb4061.css",
  "assets/shared-registry.a1047f8ae0.js",
  "assets/shared-reports.69da7fca0e.js",
- "assets/shared-review-fixes.c3f0ee2481.js",
+ "assets/shared-review-fixes.28779750cd.js",
  "assets/shared-review-fixes.c5ae88ebba.css",
  "assets/shared-sc-content.3135b0ac38.js",
  "assets/shared-sc-content.4dd2befa79.css",

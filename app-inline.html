@@ -21089,7 +21089,7 @@ function nfgOvCardHTML(rows){
   if(!L.length) return '';
   var rank={r:0,a:1,g:2,complete:3}, n={g:0,a:0,r:0}, res={}; L.forEach(function(x){ if(n[x.c.state]!=null) n[x.c.state]++; var g=x.f.graduation; if(g) res[g.result]=(res[g.result]||0)+1; });
   L.sort(function(a,b){ return ((rank[a.c.state]||0)-(rank[b.c.state]||0))||((a.c.pct==null?101:a.c.pct)-(b.c.pct==null?101:b.c.pct)); });
-  return '<div class="nfo-card"><div class="nfo-ch"><b>⏱ Programme &amp; timeline</b><span>'+n.g+' on track · '+n.a+' slipping · '+n.r+' behind'+(Object.keys(res).length?' · graduated: '+Object.keys(res).map(function(k){ return res[k]+' '+NF_GRAD_RES[k].en; }).join(', '):'')+'</span></div>'
+  return '<div class="nfo-card"><div class="nfo-ch"><b><i class="ti ti-timeline"></i> Programme &amp; timeline</b><span>'+n.g+' on track · '+n.a+' slipping · '+n.r+' behind'+(Object.keys(res).length?' · graduated: '+Object.keys(res).map(function(k){ return res[k]+' '+NF_GRAD_RES[k].en; }).join(', '):'')+'</span></div>'
     +L.slice(0,12).map(function(x){ return '<button type="button" class="nfo-att" onclick="scDrillIn(\''+scJs(x.code)+'\')" style="text-align:left;"><b>'+scEsc(x.f.name||x.code)+'</b><span style="display:block;color:var(--t3);font-size:11px;">'+scEsc(nfgDayLine(x.f))+'</span><span class="nfg-row" style="display:flex;">'+nfgChipsHTML(x.f,x.c)+'</span></button>'; }).join('')
     +(L.length>12?'<div class="nfo-empty sm">+'+(L.length-12)+' more in Facilities</div>':'')+'</div>';
 }
@@ -35375,7 +35375,8 @@ var _nfOvf = [];
 function nfOvfOpen() {
   if (document.getElementById('hs-more')) { hsMoreClose(); return; }
   var all = (typeof nfAdminItems === 'function' ? nfAdminItems() : []).filter(function (x) { return _nfOvf.indexOf(x.v) >= 0; });
-  var SUB = { peer: 'Peer review sessions', live: 'Scheduled live sessions', reports: 'Reports and downloads', editor: 'Cards and checkpoints', setup: 'Settings' };
+  try { if (typeof nfSupportOn === 'function' && nfSupportOn() && !all.some(function (x) { return x.v === 'help'; })) all = all.concat([{ v: 'help', l: 'Help on WhatsApp', icon: 'ti-brand-whatsapp', onclick: "nfOpenSupport('menu')" }]); } catch (e) {}   // 30 Nov 2026: Help sits in More on a phone
+  var SUB = { help: 'Chat with HealSol Academy', peer: 'Peer review sessions', live: 'Scheduled live sessions', reports: 'Reports and downloads', editor: 'Cards and checkpoints', setup: 'Settings' };
   var ov = document.createElement('div'); ov.id = 'hs-more'; ov.className = 'hs-more';
   ov.innerHTML = '<div class="hs-more-bg" onclick="hsMoreClose()"></div><div class="hs-more-sh" role="dialog" aria-label="More"><i class="hs-more-grip"></i><div class="hs-more-k">MORE</div>'
     + all.map(function (x) { return '<button type="button" onclick="hsMoreClose();' + String(x.onclick).replace(/"/g, '&quot;') + '"><span class="hs-more-i"><i class="ti ' + x.icon + '"></i></span><span><b>' + scEsc(x.l) + '</b>' + (SUB[x.v] ? '<small>' + SUB[x.v] + '</small>' : '') + '</span><i class="ti ti-chevron-right"></i></button>'; }).join('') + '</div>';
@@ -44797,7 +44798,7 @@ async function sclLoadDrafts() {
 .imt-li .bls-lt small{display:block;font-size:11px;color:#6B7D79;font-weight:400;margin-top:2px}
 .bls-pill.imt-c,.bls-pill.imt-f{background:#E3F3EA;color:#1F7A4A}.bls-pill.imt-b{background:#FBE3E1;color:#A8322A}
 .imt-note{font-size:11.5px;color:#6B7D79;margin:6px 4px 2px}
-.imt-by{display:block;font-size:12px;color:#3E5551;margin-top:4px}.imt-by b.imt-c,.imt-by b.imt-f{color:#1F7A4A}.imt-by b.imt-b{color:#A8322A}
+.imt-by{display:block;font-size:12px;color:#3E5551;margin-top:4px}.imt-by b.imt-st{display:inline;font-weight:600;white-space:nowrap;color:#B4610B}.imt-by b.imt-st-c,.imt-by b.imt-st-f{color:#1F7A4A}.imt-by b.imt-st-b{color:#A8322A}
 .imt-try{background:#F7F3FC;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .imt-try small{font-size:11px;font-weight:600;letter-spacing:.8px;color:#6A3FA0}.imt-try b{font-size:13px;font-weight:500}
 .imt-o{text-align:left;font:inherit;font-size:12.5px;padding:8px 10px;border:1.5px solid #DCE4E1;border-radius:10px;background:#fff;cursor:pointer;color:#10302B}
@@ -44944,7 +44945,7 @@ function imtRender() {
       + (p != null && (q.x || q.xh) ? '<p class="imt-x">' + pkgE(hi && q.xh ? q.xh : q.x) + '</p>' : '') + '</div>'; }).join('');
   cont.innerHTML = '<div class="bls imf"><div class="bls-hd"><small>' + pkgE(pkgT('IMPLEMENTATION · WEEK ' + (Math.floor(di / 7) + 1) + ' · DAY ' + (di + 1), 'कार्यान्वयन · सप्ताह ' + (Math.floor(di / 7) + 1) + ' · दिन ' + (di + 1))) + '</small></div>'
     + '<button type="button" class="imf-back" onclick="imfBackToDay(' + di + ')">‹ ' + pkgE(pkgT('Day ' + (di + 1) + ' fixes', 'दिन ' + (di + 1) + ' के सुधार')) + '</button>'
-    + '<div class="bls-slide"><div class="bls-card bls-acc imt-card" style="--acc:#8E6BC4;--acc-t:#F7F3FC"><i class="bls-band"></i><div class="bls-chd"><span class="bls-num">' + (_imt.i + 1) + '</span><div class="bls-chm"><span class="bls-k">' + pkgE(it.cp.id + pkgT(' · TEAM\'S FIX · LEARN HOW', ' · टीम का सुधार · सीखें')) + '</span><div class="bls-cpt">' + pkgE(imfTitle(it.cp)) + '</div><small class="imt-by">' + pkgE(pkgT(imtWho(ctx, x) + ' fix' + (x.who.length > 1 ? '' : 'es') + ' this', imtWho(ctx, x) + ' इसे सुधारते हैं')) + ' · <b class="imt-' + st[0] + '">' + pkgE(stTxt) + '</b></small></div></div>'
+    + '<div class="bls-slide"><div class="bls-card bls-acc imt-card" style="--acc:#8E6BC4;--acc-t:#F7F3FC"><i class="bls-band"></i><div class="bls-chd"><span class="bls-num">' + (_imt.i + 1) + '</span><div class="bls-chm"><span class="bls-k">' + pkgE(it.cp.id + pkgT(' · TEAM\'S FIX · LEARN HOW', ' · टीम का सुधार · सीखें')) + '</span><div class="bls-cpt">' + pkgE(imfTitle(it.cp)) + '</div><small class="imt-by">' + pkgE(pkgT(imtWho(ctx, x) + ' fix' + (x.who.length > 1 ? '' : 'es') + ' this', imtWho(ctx, x) + ' इसे सुधारते हैं')) + ' · <b class="imt-st imt-st-' + st[0] + '">' + pkgE(stTxt) + '</b></small></div></div>'
     + '<div class="bls-cbody imf-body"><div class="imf-sec"><small>' + pkgE(pkgT('WHAT THE BASELINE FOUND', 'बेसलाइन में क्या मिला')) + '</small>' + found + '</div>' + imfHowHTML(H, done)
     + (H.ev ? '<div class="imf-evb"><small>' + pkgE(pkgT('IF THE ASSESSOR ASKS YOU', 'अगर मूल्यांकनकर्ता आपसे पूछें')) + '</small><span>' + pkgE(H.ev) + '</span></div>' : '') + mcq + '</div></div></div>'
     + '<div class="bls-spacer"></div><div class="bls-nav bls-fixed"><button type="button" class="bls-back" onclick="imtGo(-1)">' + (_imt.i === 0 ? '‹ ' + pkgE(pkgT('Day list', 'सूची')) : '‹ ' + pkgE(pkgT('Previous', 'पिछला'))) + '</button><button type="button" class="bls-next" onclick="imtGo(1)">' + pkgE(_imt.i === _imt.list.length - 1 ? pkgT('Done', 'पूरा') : pkgT('Next', 'अगला')) + ' ›</button></div></div>';
@@ -45841,6 +45842,25 @@ body.rq-multi #nfbl-champ{display:none!important;}
 #rq-fac .nfbl-days{margin-top:6px;}
 .rq-x2>span:first-child:not(.rq-xi){flex:1;display:flex;flex-direction:column;gap:2px;min-width:0;}
 .rq-x2 .rq-st{flex:none;white-space:nowrap;}
+/* 30 Nov 2026 (live screenshot): phone menus and the Supervisor's Today */
+@media(max-width:899px){
+  .nfs-nav:has(button[data-v=more]) button[data-v=help]{display:none!important;}
+  .nfs-nav button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+  #nf-ov .nfo-types{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+  #nf-ov .nfo-types::-webkit-scrollbar{display:none;}
+  #nf-ov .nfo-types button{flex:none;}
+}
+.nfo-ch b{white-space:nowrap;}
+#rq-sup{margin-bottom:12px;}
+/* 30 Nov 2026 (live screenshots): status chips never break inside; hero text keeps clear of the drawing */
+.imt-by b,.imt-li small b,.bls-li small b,.bls-st,.imf-rt,.nfo-chip,.fa-chip{white-space:nowrap;display:inline-block;}
+.bls-dayhero .nf-hero-s,.bls-dayhero .nf-hero-k{position:relative;}
+.bls-dayhero:not(.has-rows) .nf-hero-s{max-width:64%;}
+@media(max-width:380px){ .bls-dayhero .bls-art{transform:scale(.8);transform-origin:top right;} }
+/* 30 Nov 2026 (phone screenshots): the picture in the "Nothing to fix today" hero no longer sits on the words; space after "All my facilities" */
+.imf-hero:not(.has-rows) .nf-hero-t,.imf-hero:not(.has-rows) .nf-hero-s{padding-right:92px;}
+.imf-hero:not(.has-rows) .bls-art{opacity:.55;}
+.nfmo-chip{margin-bottom:10px!important;}
 </style>
 <script id="nf-rq">// ══════════════════════════════════════════════════════════════
 // CHECKS THAT SHOW THEIR WORK (30 Nov 2026, HealSol: canvas Q1–Q6 and S1–S5 approved)
@@ -46368,6 +46388,8 @@ async function rqDecide(code, mob, di, ci, ok) {
       var d = document.getElementById('rq-sup') || document.createElement('div'); d.id = 'rq-sup'; d.className = 'rq-wrap'; d.innerHTML = rqSupTodayHTML(rows);
       ov.insertBefore(d, ov.firstChild); if (k) k.remove();
       [].forEach.call(ov.querySelectorAll('.nfo-side .nfo-card'), function (c) { if (/Needs attention/.test(c.textContent)) c.style.display = 'none'; });
+      try { rfRelabel(document.getElementById('nfs-side'), { 'Overview': rqT('Today', 'आज'), 'Review inbox': rqT('Inbox', 'इनबॉक्स') }); } catch (e) {}
+      var ty = ov.querySelector('.nfo-types'); if (ty && d.nextSibling !== ty) d.parentNode.insertBefore(ty, d.nextSibling);   // the type filter right under the hero, one scrolling row
       if (!rqSupNeeds._esc) { rqSupNeeds._esc = 1; Promise.all(rows.map(function (x) { return rqEscLoad(x.code); })).then(function () { if (document.getElementById('rq-sup')) document.getElementById('rq-sup').innerHTML = rqSupTodayHTML(nfAdminRows()); }); }
     } catch (e) { console.warn('[RQ] sup today', e); } return r; }; }
   // Supervisor: the facility page (S2) — the new hero, fixes and checks, people; the tabs stay below
