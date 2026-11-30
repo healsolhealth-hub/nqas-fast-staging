@@ -11,7 +11,9 @@
   function small() { return window.matchMedia && window.matchMedia('(max-width:900px)').matches; }
   function reduce() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
   function tour(id) { return D.tours.filter(function (t) { return t.id === id; })[0]; }
-  function steps(T) { return (T.steps || []).filter(function (s) { return !s.only || s.only.indexOf(S.type) >= 0; }); }
+  // opened from the Google Play app: no payment steps (Play payments policy; 30 Nov 2026)
+  try { if (/[?&]app=play\b/.test(location.search)) sessionStorage.setItem('nqt-app', 'play'); S.app = sessionStorage.getItem('nqt-app') === 'play'; } catch (e) { S.app = /[?&]app=play\b/.test(location.search); }
+  function steps(T) { return (T.steps || []).filter(function (s) { return (!s.only || s.only.indexOf(S.type) >= 0) && !(s.web && S.app); }); }
   function vr(s) { if (!s.v) return s; return s.v[S.type] || (S.type !== 'sc' && s.v.dept) || s.v.sc || s.v[Object.keys(s.v)[0]]; }
   function img(u) { return /^data:/.test(u) ? u : BASE + u; }
   function typeName() { return (TYPES.filter(function (x) { return x[0] === S.type; })[0] || TYPES[0])[1]; }

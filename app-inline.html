@@ -45650,7 +45650,7 @@ function pacMeHTML() {
 }
 
 // ── the public tour ──
-function pacTour() { try { window.open('/tour/', '_blank', 'noopener'); } catch (e) { location.href = '/tour/'; } }
+function pacTour() { var u = pacPlay() ? '/tour/?app=play' : '/tour/'; try { window.open(u, '_blank', 'noopener'); } catch (e) { location.href = u; } }   // the Play app's tour has no payment step
 function pacTourBox() {
   return '<button type="button" class="pac-tour" id="pac-tour" onclick="pacTour()">' + pacIc('map-2') + '<span><b>' + pacE(pacT('New here? See how it works', 'नए हैं? देखें यह कैसे काम करता है')) + '</b><small>' + pacE(pacT('A 3-minute tour of the app — no login', 'ऐप का 3 मिनट का टूर — लॉग इन की ज़रूरत नहीं')) + '</small></span>' + pacIc('chevron-right') + '</button>';
 }
