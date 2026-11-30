@@ -6,7 +6,7 @@
 // • Nothing else is touched: Firebase database / sign-in / functions, App Check, Razorpay, WhatsApp, the card page.
 // Emergency switch: open the app with ?nosw=reset (removes this worker and its caches on that phone), or publish a sw.js
 // that only unregisters itself.
-const BUILD = "c548c2eb8fa5";
+const BUILD = "f600ca65e5df";
 const ASSETS = [
  "assets/data-sc-bl-data.6ea4835e81.js",
  "assets/data-sc-days.f202fca2e5.js",
@@ -43,9 +43,9 @@ const ASSETS = [
  "assets/sc-champions.8b71acd548.js",
  "assets/sc-champions.e1ab6daa4b.css",
  "assets/sc-checklist.f5e8f6206b.js",
- "assets/sc-checks-multi.1f8af5a276.js",
- "assets/sc-checks.22211abc47.js",
- "assets/sc-checks.8384bbbb9d.css",
+ "assets/sc-checks-multi.8f279efcdf.js",
+ "assets/sc-checks.062226254e.css",
+ "assets/sc-checks.07d2bac0b6.js",
  "assets/sc-compliance.362c001bac.js",
  "assets/sc-cp-master.c533185d48.js",
  "assets/sc-cp-progress.02e5f35df1.js",
@@ -62,8 +62,8 @@ const ASSETS = [
  "assets/sc-impl-fix.5744d11260.css",
  "assets/sc-impl-fix.b5969476ca.js",
  "assets/sc-implementation.8bce442784.js",
+ "assets/sc-laptop.2174d54d75.js",
  "assets/sc-laptop.3b958233dd.css",
- "assets/sc-laptop.7bd1d00ed6.js",
  "assets/sc-linked-checks.0eddd56dc9.js",
  "assets/sc-links.97c266978d.js",
  "assets/sc-links.e145d9c6bb.css",
@@ -100,7 +100,7 @@ const ASSETS = [
  "assets/shared-biz-dash.c8831fea1d.css",
  "assets/shared-biz-report.7d0c383ae8.js",
  "assets/shared-blgate.6fae3d3841.js",
- "assets/shared-brand.caf29d94d7.js",
+ "assets/shared-brand.44ad137323.js",
  "assets/shared-business-ind.0814bee156.js",
  "assets/shared-business-ind.d97663522b.css",
  "assets/shared-cert-design.8bb45407bd.js",
