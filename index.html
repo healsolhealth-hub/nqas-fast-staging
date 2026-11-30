@@ -987,7 +987,7 @@ function nfScDataReady(){
     <div style="padding:20px;overflow-y:auto;" id="demo-convert-body"></div>
   </div>
 </div>
-<script src="assets/sc-v2-core.a3df9bdc9f.js" onerror="nfAssetFail(this)"></script>
+<script src="assets/sc-v2-core.d7fa0513d0.js" onerror="nfAssetFail(this)"></script>
 <script id="nf-hide">// ══════════════════════════════════════════════════════════════
 // DEMO & TEST FACILITIES OUT OF HEALSOL'S NUMBERS (4 Nov 2026)
 //   HealSol's screens (Today, Facilities, Registry, Coverage, Map, Programme, Business, Reports, downloads) all work from
@@ -1250,7 +1250,7 @@ body.scb1-light #ws-guide-toggle-btn{display:none !important;}
 .scd-plan-g>div{display:flex;flex-direction:column;gap:3px;min-width:200px;}
 .scd-plan-g span{font-size:11px;font-weight:700;}
 </style>
-<script src="assets/sc-baseline7.d38d5e0f28.js" onerror="nfAssetFail(this)"></script>
+<script src="assets/sc-baseline7.0ab61d3bd5.js" onerror="nfAssetFail(this)"></script>
 
 <!-- ══ District Admin — read-only district dashboards ══ -->
 <style>
@@ -1294,7 +1294,7 @@ body.scb1-light #ws-guide-toggle-btn{display:none !important;}
 .scrv-attn-i{display:flex;align-items:center;gap:8px;font-size:11.5px;padding:4px 0;border-top:1px solid rgba(0,0,0,0.05);flex-wrap:wrap;}
 .scrv-attn-i.amber b{color:#92400E;} .scrv-attn-i .scx-btn{margin-left:auto;}
 </style>
-<script src="assets/sc-review.54a1bc1306.js" onerror="nfAssetFail(this)"></script>
+<script src="assets/sc-review.04915cb6e1.js" onerror="nfAssetFail(this)"></script>
 
 <!-- ══ STEP E — Implementation weeks, personalised focus, revision days ══ -->
 <style>
@@ -1428,7 +1428,7 @@ function scMdNext(di){
 
 <!-- ══ BUILD 4.4 — laptop dashboards ══ -->
 <link rel="stylesheet" href="assets/sc-laptop.3b958233dd.css" onerror="nfAssetFail(this)">
-<script src="assets/sc-laptop.2c57667b0d.js" onerror="nfAssetFail(this)"></script>
+<script src="assets/sc-laptop.7bd1d00ed6.js" onerror="nfAssetFail(this)"></script>
 
 <!-- ══ Readiness redesign + separate service dropdowns ══ -->
 <style>
@@ -1505,7 +1505,7 @@ function nfStdToggle(hostId){ _nfStdOpen[hostId]=!_nfStdOpen[hostId]; var t=docu
 (function(){
   var oAtt=scRvAttention;
   scRvAttention=function(){ var out=oAtt.apply(this,arguments);
-    if(appMode==='sc-admin'||(appMode==='sc-supervisor'&&!scIsDistrict())){ try{ scVisibleFacilityCodes().forEach(function(code){ var f=(scMasterFacilities||{})[code]; if(!f||f.migratedTo) return;
+    if(appMode==='sc-admin'||(appMode==='sc-supervisor'&&!scIsDistrict())){ try{ scVisibleFacilityCodes().forEach(function(code){ var f=(scMasterFacilities||{})[code]; if(!f||f.migratedTo||f.blDoneOn) return;
       var day=nfDayOf(f); if(day==null||day<=7) return; var done=scBaselineStatus(f.progId||'nqas_12A',(scMasterProgress||{})[code]||{},f.staff||{}).filter(function(x){ return x.complete; }).length;
       if(done<7) out.unshift({code:code,lvl:'red',txt:'Baseline incomplete — '+done+' of 7 days done, now Day '+day}); }); }catch(e){} }
     return out; };
@@ -1545,7 +1545,7 @@ body.nf-staff #scb2-ws-mini{display:none!important;}
 .nftt-empty{font-size:13px;color:var(--t3);text-align:center;padding:16px;background:#fff;border:1px solid var(--br);border-radius:16px;}
 .nftt-more{width:100%;margin-top:4px;border:0;background:transparent;font:inherit;font-size:12.5px;font-weight:600;color:var(--teal);padding:8px;cursor:pointer;}
 </style>
-<script src="assets/sc-compliance.db47e45d0f.js" onerror="nfAssetFail(this)"></script>
+<script src="assets/sc-compliance.362c001bac.js" onerror="nfAssetFail(this)"></script>
 
 <!-- ══ Review inbox ══ -->
 <style>
@@ -1565,7 +1565,7 @@ body.nf-admin:not(.nfv-inbox) .admin-main > [data-nfv="inbox"]{display:none!impo
 @media(max-width:1100px){ .nfib-sum{grid-template-columns:repeat(4,minmax(0,1fr));} }
 @media(max-width:700px){ .nfib-sum{grid-template-columns:repeat(2,minmax(0,1fr));} .nfib-fac{position:static;display:inline-block;margin-bottom:4px;} }
 .ti-inbox{--ti:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22 viewBox=%220 0 24 24%22 stroke-width=%222%22 stroke=%22black%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath stroke=%22none%22 d=%22M0 0h24v24H0z%22 fill=%22none%22/%3E%3Cpath d=%22M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z%22 /%3E%3Cpath d=%22M4 13h3l3 3h4l3 -3h3%22 /%3E%3C/svg%3E")}</style>
-<script src="assets/sc-review-inbox.1806590a5c.js" onerror="nfAssetFail(this)"></script>
+<script src="assets/sc-review-inbox.82f8798758.js" onerror="nfAssetFail(this)"></script>
 
 <!-- ══ Release staff layers when a dashboard opens ══ -->
 <script>
@@ -1842,7 +1842,7 @@ function nfCoverDone(){
 
 <!-- ══ Baseline review (Days 1–7): Quality Champion / Supervisor correct baseline MoV scores; one verified baseline ══ -->
 <link id="nf-bl-css" rel="stylesheet" href="assets/sc-baseline-review.28bef89449.css" onerror="nfAssetFail(this)">
-<script id="nf-bl" src="assets/sc-baseline-review.f599b9985d.js" onerror="nfAssetFail(this)"></script>
+<script id="nf-bl" src="assets/sc-baseline-review.0cd3948adf.js" onerror="nfAssetFail(this)"></script>
 
 <!-- ══ HealSol Admin: view only for facility work; hand over a facility to another Supervisor / Champion ══ -->
 <style id="nf-ho-css">
@@ -1897,7 +1897,7 @@ function nfCoverDone(){
 
 <!-- ══ Step 3: PHC / CHC links · MO PHC overview · MOIC block view ══ -->
 <link id="nf-links-css" rel="stylesheet" href="assets/sc-links.e145d9c6bb.css" onerror="nfAssetFail(this)">
-<script id="nf-links" src="assets/sc-links.128b1d1d45.js" onerror="nfAssetFail(this)"></script>
+<script id="nf-links" src="assets/sc-links.97c266978d.js" onerror="nfAssetFail(this)"></script>
 
 <!-- ══ How to fix (per MoV item) + linked checks (contradiction notes) ══ -->
 
@@ -1970,17 +1970,17 @@ function nfCoverDone(){
 .nfg-d3>span:first-child{flex:none;width:14px;color:#8A9896}.nfg-d3>span.ok{color:#1F7A4A}.nfg-d3>span.now{color:#E9963A}
 .nfg-d3>span:nth-child(2){flex:1}.nfg-d3 small{color:var(--t3,#6B7D79);font-size:11px;white-space:nowrap}
 </style>
-<script id="nf-grad" src="assets/sc-graduation.5b342a8bc6.js" onerror="nfAssetFail(this)"></script>
+<script id="nf-grad" src="assets/sc-graduation.274d6849ec.js" onerror="nfAssetFail(this)"></script>
 
 <!-- ══ Step 2 of CQI: nightly facility summaries (server runs this app's own scoring) · light dashboards at scale · block · refresh ══ -->
 <script id="nf-sum" src="assets/sc-summary.15830c67e5.js" onerror="nfAssetFail(this)"></script>
 
 <!-- ══ Step 3 of CQI: Social impact — levels, stars, shareable card with QR, Verify page, partner strip ══ -->
 <link id="nf-imp-css" rel="stylesheet" href="assets/shared-impact.cf89da6a80.css" onerror="nfAssetFail(this)">
-<script id="nf-imp" src="assets/shared-impact.11a04acc23.js" onerror="nfAssetFail(this)"></script>
+<script id="nf-imp" src="assets/shared-impact.b4c8749b27.js" onerror="nfAssetFail(this)"></script>
 
 <link id="nf-dash-css" rel="stylesheet" href="assets/shared-dashboards.9030b996af.css" onerror="nfAssetFail(this)">
-<script id="nf-dash" src="assets/shared-dashboards.538fcc6c83.js" onerror="nfAssetFail(this)"></script>
+<script id="nf-dash" src="assets/shared-dashboards.8d4cbd6a3a.js" onerror="nfAssetFail(this)"></script>
 <link id="nf-dept-css" rel="stylesheet" href="assets/dept-core.4ed6e40053.css" onerror="nfAssetFail(this)">
 <link id="nf-dept-screens-css" rel="stylesheet" href="assets/dept-screens.2c800245d3.css" onerror="nfAssetFail(this)">
 <script id="nf-dept-plan" src="assets/dept-plan.e35a7f99c9.js" onerror="nfAssetFail(this)"></script>
@@ -2036,7 +2036,7 @@ body.hs-roles .admin-main > .sc-report-bar, body.hs-roles #nf-dsrep{display:none
 <link id="nf-one-ui-css" rel="stylesheet" href="assets/shared-one-ui.1b4350b497.css" onerror="nfAssetFail(this)">
 <script id="nf-one-ui" src="assets/shared-one-ui.c255a0db58.js" onerror="nfAssetFail(this)"></script>
 <script id="nf-vocab" src="assets/shared-vocab.22993a26fc.js" onerror="nfAssetFail(this)"></script>
-<script id="nf-fac-page" src="assets/shared-fac-page.f6d63b3ce5.js" onerror="nfAssetFail(this)"></script>
+<script id="nf-fac-page" src="assets/shared-fac-page.2eaadf43f1.js" onerror="nfAssetFail(this)"></script>
 <script id="nf-fac-ready" src="assets/shared-fac-ready.d54ea4bd70.js" onerror="nfAssetFail(this)"></script>
 <script id="nf-fac-sc" src="assets/shared-fac-sc.5e2a4ee502.js" onerror="nfAssetFail(this)"></script>
 <script id="nf-hs-roles" src="assets/shared-hs-roles.d381b3e930.js" onerror="nfAssetFail(this)"></script>
@@ -2193,7 +2193,7 @@ body.hs-roles .admin-main > .sc-report-bar, body.hs-roles #nf-dsrep{display:none
   }catch(e){}
 })();
 </script>
-<script id="nf-hindi-ui" src="assets/shared-hindi-ui.e784525fae.js" onerror="nfAssetFail(this)"></script>
+<script id="nf-hindi-ui" src="assets/shared-hindi-ui.03553220df.js" onerror="nfAssetFail(this)"></script>
 <script id="nf-hindi-dom" src="assets/shared-hindi-dom.82e2be6c6a.js" onerror="nfAssetFail(this)"></script>
 <style>/* Content → Import / export → App wording in Hindi */
 .hiw-row{margin-top:14px;} .hiw-card .hiw-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
@@ -2457,7 +2457,7 @@ html.qm-lock,html.qm-lock body{overflow:hidden!important;}
 <script id="nf-bls" src="assets/sc-bl-simple.3670070b01.js" onerror="nfAssetFail(this)"></script>
 <script id="nf-bli" src="assets/sc-bl-items.efffbce821.js" onerror="nfAssetFail(this)"></script>
 <link id="nf-imf-css" rel="stylesheet" href="assets/sc-impl-fix.5744d11260.css" onerror="nfAssetFail(this)">
-<script id="nf-imf" src="assets/sc-impl-fix.53dd867ec1.js" onerror="nfAssetFail(this)"></script>
+<script id="nf-imf" src="assets/sc-impl-fix.b5969476ca.js" onerror="nfAssetFail(this)"></script>
 <link id="nf-lrn-css" rel="stylesheet" href="assets/shared-learn.eebfd50660.css" onerror="nfAssetFail(this)">
 <script id="nf-lrn" src="assets/shared-learn.c204077d11.js" onerror="nfAssetFail(this)"></script>
 <link id="nf-bla-css" rel="stylesheet" href="assets/sc-bl-after.d13fc6ac6d.css" onerror="nfAssetFail(this)">
@@ -2578,6 +2578,35 @@ body.sus-on #ws-prestart-section{display:none!important}
 .pla-ra a.hs-btn{text-decoration:none}
 </style>
 <script id="nf-pac" src="assets/shared-play-access.3e3752bc64.js" onerror="nfAssetFail(this)"></script>
+<style id="nf-rf-css">/* Review screens (30 Nov 2026) */
+.imf-all{display:block;width:100%;margin:6px 0 2px;padding:10px;border:1px solid var(--line,#E2E8E5);border-radius:12px;background:#fff;color:var(--teal-dk,#134A41);font:600 13px 'Poppins',sans-serif;cursor:pointer;}
+.rf-fx{margin-top:8px;}
+.rf-qc{display:flex;align-items:center;gap:8px;margin-top:8px;padding:10px 12px;border-radius:12px;background:#F2F6F4;font-size:12.5px;color:var(--t2,#3E4C49);}
+.rf-qc i{color:var(--teal-dk,#134A41);font-size:18px;}
+/* "Open the CHO's screen (support)": a slim bar, not a circle */
+#fp-va-bar{left:12px!important;right:12px!important;transform:none!important;bottom:auto!important;top:8px;border-radius:14px!important;max-width:none!important;justify-content:space-between;}
+#fp-va-bar span{flex:1;min-width:0;line-height:1.35;}
+#fp-va-bar button{flex:0 0 auto;}
+/* Review inbox: the actions table fits a phone (one card per facility) */
+@media (max-width:640px){
+  .nfib-t thead{display:none;}
+  .nfib-t,.nfib-t tbody{display:block;width:100%;}
+  .nfib-t tr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 8px;padding:10px 0;border-bottom:1px solid var(--line,#E2E8E5);}
+  .nfib-t td{display:block;padding:0!important;border:0!important;text-align:left!important;font-size:12px;}
+  .nfib-t td:first-child,.nfib-t td:nth-child(7){grid-column:1/-1;}
+  .nfib-t td:last-child{grid-column:1/-1;}
+  .nfib-t td:nth-child(n+2):nth-child(-n+6)::before{display:block;font-size:10.5px;color:var(--t3,#6B7A78);font-weight:600;margin-bottom:2px;}
+  .nfib-t td:nth-child(2)::before{content:'Drafts';}
+  .nfib-t td:nth-child(3)::before{content:'To confirm';}
+  .nfib-t td:nth-child(4)::before{content:'Overdue';}
+  .nfib-t td:nth-child(5)::before{content:'Champion doubts';}
+  .nfib-t td:nth-child(6)::before{content:'Gaps without action';}
+  .nfib-t td:nth-child(7):empty{display:none;}
+}
+/* Help (WhatsApp) in the Champion / Supervisor menu showed a grey square: the icon was missing from the app's set */
+.ti-brand-whatsapp{--ti:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22 viewBox=%220 0 24 24%22 stroke-width=%222%22 stroke=%22black%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath stroke=%22none%22 d=%22M0 0h24v24H0z%22 fill=%22none%22/%3E%3Cpath d=%22M3 21l1.65 -3.8a9 9 0 1 1 3.4 2.9l-5.05 .9%22 /%3E%3Cpath d=%22M9 10a.5 .5 0 0 0 1 0v-1a.5 .5 0 0 0 -1 0v1a5 5 0 0 0 5 5h1a.5 .5 0 0 0 0 -1h-1a.5 .5 0 0 0 0 1%22 /%3E%3C/svg%3E")}
+</style>
+<script id="nf-rf" src="assets/sc-review-fix.39ac8e8621.js" onerror="nfAssetFail(this)"></script>
 
 </body>
 </html>
