@@ -9664,7 +9664,7 @@ function scqRenderChampionApp(){
     +(attention.length?'<div class="scq-sec"><div class="scq-sec-t"><i class="ti ti-bell"></i> Needs your action</div>'+attention.map(function(s){ return scqSessionRow(s,scqChampionActions(s)); }).join('')+'</div>':'')
     +'<div class="scq-sec"><div class="scq-sec-t"><i class="ti ti-building-hospital"></i> My facilities</div><div class="scq-facs">'+facCards+'</div></div>'
     +'<div class="scq-sec"><div class="scq-sec-t"><i class="ti ti-calendar"></i> All sessions</div>'
-    +(list.length?list.slice().reverse().map(function(s){ return scqSessionRow(s,scqChampionActions(s)); }).join(''):'<div class="scx-empty">No sessions yet. Propose one from a facility card — your Supervisor approves it before it goes live.</div>')
+    +(list.length?list.slice().reverse().map(function(s){ return scqSessionRow(s,scqChampionActions(s)); }).join(''):'<div class="scx-empty">No sessions yet. Plan one from a facility above, or from Facilities — your Supervisor approves it before it goes live.</div>')
     +'</div></div>';
 }
 async function scqLogout(force){
@@ -46423,6 +46423,9 @@ function rqmTodayHTML() {
   h += '<div class="rq-sec"><b>' + rqE(rqT('Next up', 'आगे')) + '</b><small>' + rqE(rqT('one per facility', 'हर केंद्र का एक')) + '</small></div>';
   h += '<div class="rq-card rq-pl">' + L.map(function (o) { return '<button type="button" class="rq-x2" onclick="rqmOpen(\'' + rqJ(o.x.code) + '\')"><span><small class="rq-nu">' + rqE(rqmShort(o.x.f, o.x.code) + ' · ' + o.stage + ' · ' + o.chip) + '</small><b>' + rqE(o.line) + '</b><small>' + rqE(o.sub) + '</small></span><em style="color:' + o.col + '">' + (o.todo || '—') + '</em>' + rqIc('chevron-right', '#9AA8A5') + '</button>'; }).join('') + '</div>';
   h += rqmSessTodayHTML();
+  // My impact (the Champion's level and stars) — kept from the old Overview
+  try { var mk = typeof nfImpMyKey === 'function' ? nfImpMyKey() : null; if (mk) { var rec = _nfImp.key === mk.key ? _nfImp.rec : null; h += '<div id="nfi-rq">' + nfImpCardHTML(rec, mk.who) + '</div>';
+      if (!rec && !_nfImp.loading && !rqmTodayHTML._imp) { rqmTodayHTML._imp = 1; _nfImp.loading = true; Promise.all([nfImpCfg(), nfImpLoad(mk.key)]).then(function (a) { _nfImp.loading = false; var el = document.getElementById('nfi-rq'); if (el) el.innerHTML = nfImpCardHTML(a[1], mk.who); }).catch(function () { _nfImp.loading = false; }); } } } catch (e) {}
   if (agN) h += '<div class="rq-card rq-row">' + rqIc('shield-check', Math.round(agOk * 100 / agN) >= RQ.agreeMin ? '#1F7A4A' : '#B4610B', 22) + '<span><b>' + rqE(rqT('You agree with the CHOs’ checks: ' + Math.round(agOk * 100 / agN) + '%', 'आप CHO की जाँच से ' + Math.round(agOk * 100 / agN) + '% सहमत')) + '</b><small>' + rqE(rqT(agOk + ' of ' + agN + ' sampled staff fixes · ' + agF.join(', '), agN + ' में से ' + agOk)) + '</small></span></div>';
   return h;
 }
@@ -46457,16 +46460,24 @@ function rqmFacilitiesHTML() {
     + '<div class="rq-chips">' + chip('all', rqT('All', 'सभी')) + chip('fix', rqT('Fixes', 'सुधार')) + chip('base', rqT('Baseline', 'बेसलाइन')) + chip('start', rqT('Starting', 'शुरू होने वाले')) + '</div>'
     + show.map(function (o) { var x = o.x, A = null; if (x.st === 'fix' || x.st === 'end') { try { A = scFacilityReadiness(x.f.progId, x.P, x.f.staff || {}); } catch (e) {} }
       var pct = A && A.coverage && A.coverage.assessed ? A.pct : null, base = A && A.baseline && A.baseline.assessed ? A.baseline.pct : null, c = (x.st === 'fix' || x.st === 'end') ? rqOnTrack(x.code, x.f, x.P) : null;
-      var note = [c && c.state && c.state !== 'notstarted' ? ({ ontrack: rqT('On track', 'सही राह पर'), slipping: rqT('Slipping', 'पिछड़ रहा'), behind: rqT('Behind', 'पीछे') }[c.state] || '') + (c.pct != null ? ' · ' + c.pct + '% ' + rqT('on time', 'समय पर') : '') : '', o.bl ? o.bl.txt.replace(/^Baseline review in progress — /, '') : '', x.st === 'start' ? rqT(Object.keys(x.f.staff || {}).length + ' staff added', Object.keys(x.f.staff || {}).length + ' स्टाफ़') : '', o.sub].filter(Boolean).join(' · ');
+      var note = [c && c.state && c.state !== 'notstarted' ? [({ ontrack: rqT('On track', 'सही राह पर'), slipping: rqT('Slipping', 'पिछड़ रहा'), behind: rqT('Behind', 'पीछे') }[c.state] || ''), c.pct != null ? c.pct + '% ' + rqT('on time', 'समय पर') : ''].filter(Boolean).join(' · ') : '', o.bl ? o.bl.txt.replace(/^Baseline review in progress — /, '') : '', x.st === 'start' ? rqT(Object.keys(x.f.staff || {}).length + ' staff added', Object.keys(x.f.staff || {}).length + ' स्टाफ़') : '', o.sub].filter(Boolean).join(' · ');
       return '<button type="button" class="rq-card rq-fcard" onclick="rqmOpen(\'' + rqJ(x.code) + '\')"><div class="rq-fc1"><span><b>' + rqE(x.f.name || x.code) + '</b><small>' + rqE(x.code + ' · ' + o.stage) + '</small></span><em class="rq-st" style="background:' + o.col + '1A;color:' + o.col + '">' + rqE(o.chip) + '</em></div>'
         + '<div class="rq-fc2"><span>' + rqE(rqT('Readiness ', 'तैयारी ')) + '<b>' + (pct == null ? '—' : pct + '%') + '</b>' + (base != null ? rqE(' · ' + rqT('baseline ', 'बेसलाइन ') + base + '%') : '') + '</span><b class="' + (o.todo ? 'a' : '') + '">' + rqE((o.todo || '—') + rqT(' to do', ' बाकी')) + '</b></div>'
         + (pct != null ? '<span class="rq-bar"><i style="width:' + pct + '%;background:' + (pct >= 70 ? '#1F7A4A' : '#E9963A') + '"></i></span>' : '')
         + '<div class="rq-fc3"><small>' + rqE(note) + '</small>' + rqIc('chevron-right', '#9AA8A5') + '</div></button>'; }).join('');
 }
+// below the list: average readiness, most improved and standards across facilities (kept from the old Overview)
+function rqmFacExtrasHTML() {
+  try { var rows = nfChampRows(); if (!rows.length) return '';
+    var wd = rows.filter(function (r) { return r.agg.coverage && r.agg.coverage.assessed; }), avg = wd.length ? Math.round(wd.reduce(function (s, r) { return s + r.agg.pct; }, 0) / wd.length) : null, meets = wd.filter(function (r) { return r.agg.nqas && r.agg.nqas.meets; }).length;
+    return '<div class="rq-card rq-row">' + rqIc('chart-bar', '#1E6B5E', 22) + '<span><b>' + rqE(rqT('Average readiness ' + (avg == null ? '—' : avg + '%'), 'औसत तैयारी ' + (avg == null ? '—' : avg + '%'))) + '</b><small>' + rqE(rqT(meets + ' of ' + rows.length + ' facilities meet the NQAS criteria', rows.length + ' में से ' + meets + ' केंद्र NQAS मानदंड पर')) + '</small></span></div>'
+      + '<div class="rq-card nfo-card nfo-q"><div class="nfo-ch"><b>' + rqIc('trending-up', '#5B3FA0') + ' ' + rqE(rqT('Most improved since baseline', 'बेसलाइन से सबसे ज़्यादा सुधार')) + '</b></div>' + nfImprovedHTML(rows) + '</div>'
+      + '<div class="rq-card nfo-card"><div class="nfo-ch"><b>' + rqE(rqT('Standards across facilities', 'केंद्रों में मानक')) + '</b><span>' + rqE(rqT('green ≥70% · amber at minimum · red below minimum', 'हरा ≥70% · पीला न्यूनतम · लाल न्यूनतम से कम')) + '</span></div>' + nfHeatHTML(rows) + '</div>'; } catch (e) { return ''; }
+}
 function rqmPaintFacilities() {
   var host = document.querySelector('#scq-app .scq-main'); if (!host) return; var d = document.getElementById('rq-cfac');
   if (!d) { d = document.createElement('div'); d.id = 'rq-cfac'; d.dataset.nfv = 'facilities'; d.className = 'rq-wrap'; host.insertBefore(d, host.firstChild); }
-  d.innerHTML = rqmFacilitiesHTML();
+  d.innerHTML = rqmFacilitiesHTML() + rqmFacExtrasHTML();
 }
 
 // ── N3 / N4 · facility details ──
