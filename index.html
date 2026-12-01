@@ -22,7 +22,7 @@ function nfAssetFail(el){ try{ console.warn('[NQAS] asset missing:',el&&(el.src|
 <!-- Razorpay checkout: loaded when someone pays (shared/payments.js) -->
 <title>NQAS | FAST · HealSol Academy</title>
 <script id="nf-level" src="assets/types-settings.7241570a21.js" onerror="nfAssetFail(this)"></script>
-<script id="nf-assets">var NF_ASSETS={"uphc-checklist":"assets/data-uphc-checklist.09cb37887b.json","phc-checklist":"assets/data-phc-checklist.0f179b7980.json","chc-checklist":"assets/data-chc-checklist.1d22f2ed41.json","uphc-hindi":"assets/data-uphc-hindi.29e9e07d2c.json","phc-hindi":"assets/data-phc-hindi.32c71d43c3.json","chc-hindi":"assets/data-chc-hindi.fa7c99a1ef.json","uphc-fix":"assets/data-uphc-fix.a1e44c80ea.json","phc-fix":"assets/data-phc-fix.4875d574ef.json","chc-fix":"assets/data-chc-fix.ad0f694a2c.json","uphc-lines-draft":"assets/data-uphc-lines-draft.2e0f1f4cb6.json","sc-checkpoints":"assets/data-sc-checkpoints.faf119347a.js","sign-font":"assets/vendor-sign-font.245deebf21.js","pdf-fonts":"assets/vendor-pdf-fonts.d24cedb333.js","sc-fix":"assets/data-sc-how-to-fix.370427c0e7.js"};</script>
+<script id="nf-assets">var NF_ASSETS={"uphc-checklist":"assets/data-uphc-checklist.09cb37887b.json","phc-checklist":"assets/data-phc-checklist.0f179b7980.json","chc-checklist":"assets/data-chc-checklist.1d22f2ed41.json","uphc-hindi":"assets/data-uphc-hindi.29e9e07d2c.json","phc-hindi":"assets/data-phc-hindi.32c71d43c3.json","chc-hindi":"assets/data-chc-hindi.fa7c99a1ef.json","uphc-fix":"assets/data-uphc-fix.a1e44c80ea.json","phc-fix":"assets/data-phc-fix.4875d574ef.json","chc-fix":"assets/data-chc-fix.ad0f694a2c.json","uphc-lines-draft":"assets/data-uphc-lines-draft.91c521e973.json","sc-checkpoints":"assets/data-sc-checkpoints.faf119347a.js","sign-font":"assets/vendor-sign-font.245deebf21.js","pdf-fonts":"assets/vendor-pdf-fonts.d24cedb333.js","sc-fix":"assets/data-sc-how-to-fix.370427c0e7.js"};</script>
 <script id="nf-data-loader">// Data files loaded on demand (phase 3): a facility type's checklist is fetched only when a facility of that type opens.
 // NF_ASSETS (written by app/build.js): name → 'assets/data-<name>.<hash>.json' (published page) or '#nf-data-<name>'
 // (single file: inline <script type="application/json">). nfLoadData(name) → Promise of the parsed data, fetched once
@@ -2678,7 +2678,7 @@ body.sus-on #ws-prestart-section{display:none!important}
 /* list rows: the name on its own line, the answers under it (long instrument / drug names) */
 .ndl-li{flex-wrap:wrap;row-gap:6px}.ndl-li>span{flex:1 1 100%}.ndl-li button.y,.ndl-li button.n{flex:1}
 </style>
-<script id="nf-ndl" src="assets/dept-lines.a602f62d28.js" onerror="nfAssetFail(this)"></script>
+<script id="nf-ndl" src="assets/dept-lines.7902e5f38e.js" onerror="nfAssetFail(this)"></script>
 <style id="nf-nlc-css">/* Content Manager — lines and questions drafts (1 Dec 2026) */
 .nlc-ban{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:10px 0;padding:12px 16px;border-radius:14px;border:1.5px solid #1E6B5E;background:#E6F2EF;color:#10302B;font:inherit;text-align:left;cursor:pointer}
 .nlc-ban span:first-child{display:flex;flex-direction:column;gap:2px}.nlc-ban small{font-size:12px;color:#3E5551}.nlc-ban>span:last-child{font-weight:600;color:#1E6B5E;white-space:nowrap}
@@ -2704,7 +2704,28 @@ body.sus-on #ws-prestart-section{display:none!important}
 .nlc-bun>span{flex:1;display:flex;flex-direction:column;gap:3px}.nlc-bun b{font-size:14px;color:#10302B}.nlc-bun small{font-size:12px;color:#5C706C;line-height:1.4}
 @media(max-width:520px){.nlc-bun{flex-direction:column;align-items:stretch}}
 </style>
-<script id="nf-nlc" src="assets/dept-lines-cm.764753f36e.js" onerror="nfAssetFail(this)"></script>
+<script id="nf-nlc" src="assets/dept-lines-cm.499694fb6a.js" onerror="nfAssetFail(this)"></script>
+<style id="nf-ndi-css">/* UPHC / PHC / CHC implementation with lines (H1–H4, 1 Dec 2026) */
+.ndl-fd{display:flex;flex-direction:column;margin:4px 0 6px}
+.ndl-fr{display:flex;gap:9px;align-items:flex-start;padding:6px 0;border-top:1px solid #EEF2F0}
+.ndl-fr:first-child{border-top:0}
+.ndl-fr>i{width:20px;height:20px;border-radius:6px;font-style:normal;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.ndl-fr.n>i{background:#FBEAE8;color:#A8322A}.ndl-fr.y>i{background:#E3F3EA;color:#1F7A4A}.ndl-fr.a>i{background:#FBEFD5;color:#8A5410}
+.ndl-fr>span{font-size:13px;line-height:1.4;color:#3E5551;display:flex;flex-direction:column;gap:1px}
+.ndl-fr b{font-weight:600;color:#10302B}.ndl-fr small{font-size:11px;font-weight:600;color:#1E6B5E}
+.ndl-part{display:flex;flex-direction:column;gap:4px;padding:6px 0}
+.ndl-st{margin:2px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:5px;font-size:13.5px;line-height:1.45}
+.ndl-learn{display:flex;flex-direction:column;gap:7px;padding:6px 0;border-top:1px solid #EEF2F0}
+.ndl-learn:first-of-type{border-top:0}
+.ndl-ans{border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.4}
+.ndl-ans.n{border:2px solid #A8322A;background:#FBEAE8;color:#A8322A}
+.ndl-ans.y{border:2px solid #1F7A4A;background:#E3F3EA;color:#1F7A4A;font-weight:600}
+.ndl-why{background:#F5F7F6;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.55;color:#10302B}
+.ndl-opt.ok{border:2px solid #1F7A4A;background:#E3F3EA;color:#1F7A4A;font-weight:600}
+.ndl-opt.no{border:2px solid #A8322A;background:#FBEAE8;color:#A8322A}
+.ndl-rc{display:flex;flex-direction:column;gap:2px;background:#F5F9FF;border:1px solid #D9E4F5;border-radius:12px;padding:10px 12px;margin-bottom:6px}
+</style>
+<script id="nf-ndi" src="assets/dept-impl-lines.e36f115ba7.js" onerror="nfAssetFail(this)"></script>
 <style id="nf-nss-css">/* UPHC / PHC / CHC sessions on Today (1 Dec 2026) — dept/sessions.js */
 .nss-r{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid #EEF2F0}.nss-r:last-child{border-bottom:0}
 .nss-r>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.nss-r b{font-size:13.5px;font-weight:600;line-height:1.35}.nss-r small{font-size:11.5px;color:#5C706C;line-height:1.4}.nss-note{font-style:italic}
