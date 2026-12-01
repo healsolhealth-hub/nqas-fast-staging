@@ -22,7 +22,7 @@ function nfAssetFail(el){ try{ console.warn('[NQAS] asset missing:',el&&(el.src|
 <!-- Razorpay checkout: loaded when someone pays (shared/payments.js) -->
 <title>NQAS | FAST · HealSol Academy</title>
 <script id="nf-level" src="assets/types-settings.7241570a21.js" onerror="nfAssetFail(this)"></script>
-<script id="nf-assets">var NF_ASSETS={"uphc-checklist":"assets/data-uphc-checklist.09cb37887b.json","phc-checklist":"assets/data-phc-checklist.0f179b7980.json","chc-checklist":"assets/data-chc-checklist.1d22f2ed41.json","uphc-hindi":"assets/data-uphc-hindi.29e9e07d2c.json","phc-hindi":"assets/data-phc-hindi.32c71d43c3.json","chc-hindi":"assets/data-chc-hindi.fa7c99a1ef.json","uphc-fix":"assets/data-uphc-fix.a1e44c80ea.json","phc-fix":"assets/data-phc-fix.4875d574ef.json","chc-fix":"assets/data-chc-fix.ad0f694a2c.json","sc-checkpoints":"assets/data-sc-checkpoints.faf119347a.js","sign-font":"assets/vendor-sign-font.245deebf21.js","pdf-fonts":"assets/vendor-pdf-fonts.d24cedb333.js","sc-fix":"assets/data-sc-how-to-fix.370427c0e7.js"};</script>
+<script id="nf-assets">var NF_ASSETS={"uphc-checklist":"assets/data-uphc-checklist.09cb37887b.json","phc-checklist":"assets/data-phc-checklist.0f179b7980.json","chc-checklist":"assets/data-chc-checklist.1d22f2ed41.json","uphc-hindi":"assets/data-uphc-hindi.29e9e07d2c.json","phc-hindi":"assets/data-phc-hindi.32c71d43c3.json","chc-hindi":"assets/data-chc-hindi.fa7c99a1ef.json","uphc-fix":"assets/data-uphc-fix.a1e44c80ea.json","phc-fix":"assets/data-phc-fix.4875d574ef.json","chc-fix":"assets/data-chc-fix.ad0f694a2c.json","uphc-lines-draft":"assets/data-uphc-lines-draft.2e0f1f4cb6.json","sc-checkpoints":"assets/data-sc-checkpoints.faf119347a.js","sign-font":"assets/vendor-sign-font.245deebf21.js","pdf-fonts":"assets/vendor-pdf-fonts.d24cedb333.js","sc-fix":"assets/data-sc-how-to-fix.370427c0e7.js"};</script>
 <script id="nf-data-loader">// Data files loaded on demand (phase 3): a facility type's checklist is fetched only when a facility of that type opens.
 // NF_ASSETS (written by app/build.js): name → 'assets/data-<name>.<hash>.json' (published page) or '#nf-data-<name>'
 // (single file: inline <script type="application/json">). nfLoadData(name) → Promise of the parsed data, fetched once
@@ -2651,6 +2651,73 @@ body.sus-on #ws-prestart-section{display:none!important}
 .ndr-ba{font-size:12.5px;color:#3E5551}
 </style>
 <script id="nf-ndr" src="assets/dept-day-result.a86b5b8394.js" onerror="nfAssetFail(this)"></script>
+<style id="nf-ndl-css">/* UPHC / PHC / CHC lines and knowledge questions (1 Dec 2026) — dept/lines.js */
+.ndl-ln,.ndl-q{display:flex;flex-direction:column;gap:8px}
+.ndl-hr{display:block;height:1px;background:#EEF2F0;margin:2px 0}
+.ndl-mh{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ndl-own{font-size:11px;font-weight:600;padding:3px 9px;border-radius:10px;background:#F1F4F3;color:#5C706C}.ndl-own.me{background:#E6F2EF;color:#1E6B5E}
+.ndl-k{font-size:11px;font-weight:600;letter-spacing:.8px;color:#5C706C}
+.ndl-txt{font-size:14px;line-height:1.45}
+.ndl-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ndl-2 button{min-height:46px;border-radius:12px;border:1.5px solid #DCE4E1;background:#fff;font:600 12.5px Poppins,sans-serif;color:#10302B;cursor:pointer;padding:4px 6px}
+.ndl-2 button.y.on{border:2px solid #1F7A4A;background:#E3F3EA;color:#1F7A4A}.ndl-2 button.n.on{border:2px solid #A8322A;background:#FBEAE8;color:#A8322A}
+.ndl-num{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.ndl-num button{height:44px;border-radius:11px;border:1.5px solid #DCE4E1;background:#fff;font:700 15px Poppins,sans-serif;color:#10302B;cursor:pointer}.ndl-num button.on{border:2px solid #1E6B5E;background:#E6F2EF;color:#1E6B5E}
+.ndl-list{display:flex;flex-direction:column}
+.ndl-li{display:flex;align-items:center;gap:6px;padding:6px 0;border-top:1px solid #EEF2F0}.ndl-li:first-child{border-top:0}
+.ndl-li>span{flex:1;min-width:0;font-size:13px;line-height:1.35}
+.ndl-li button{flex:none;font:600 11.5px Poppins,sans-serif;padding:7px 8px;border-radius:9px;border:1.5px solid #DCE4E1;background:#fff;color:#10302B;cursor:pointer}
+.ndl-li button.q{width:32px;padding:7px 0;color:#8A9896}
+.ndl-li button.y.on{border:2px solid #1F7A4A;background:#E3F3EA;color:#1F7A4A}.ndl-li button.n.on{border:2px solid #A8322A;background:#FBEAE8;color:#A8322A}.ndl-li button.q.on{border:2px solid #8A5410;background:#FBEFD5;color:#8A5410}
+.ndl-qh{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ndl-ask{font-size:11px;font-weight:600;color:#6A3FA0}.ndl-tp{font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:8px;background:#F7F3FC;color:#6A3FA0}
+.ndl-opt{text-align:left;border:1.5px solid #DCE4E1;background:#fff;border-radius:10px;padding:9px 12px;font:400 13px Poppins,sans-serif;color:#10302B;cursor:pointer;line-height:1.35}
+.ndl-opt.on{border-color:#1E6B5E;background:#E6F2EF}
+.ndl-nsq{align-self:flex-start;border:0;background:none;font:600 12px Poppins,sans-serif;color:#8A5410;cursor:pointer;padding:2px 0}.ndl-nsq.on{background:#FBEFD5;border-radius:8px;padding:5px 9px}
+.ndl-ln button:disabled,.ndl-q button:disabled{opacity:.6;cursor:default}
+/* list rows: the name on its own line, the answers under it (long instrument / drug names) */
+.ndl-li{flex-wrap:wrap;row-gap:6px}.ndl-li>span{flex:1 1 100%}.ndl-li button.y,.ndl-li button.n{flex:1}
+</style>
+<script id="nf-ndl" src="assets/dept-lines.a602f62d28.js" onerror="nfAssetFail(this)"></script>
+<style id="nf-nlc-css">/* Content Manager — lines and questions drafts (1 Dec 2026) */
+.nlc-ban{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:10px 0;padding:12px 16px;border-radius:14px;border:1.5px solid #1E6B5E;background:#E6F2EF;color:#10302B;font:inherit;text-align:left;cursor:pointer}
+.nlc-ban span:first-child{display:flex;flex-direction:column;gap:2px}.nlc-ban small{font-size:12px;color:#3E5551}.nlc-ban>span:last-child{font-weight:600;color:#1E6B5E;white-space:nowrap}
+.nlc-stats{display:flex;gap:8px;margin:10px 0}.nlc-stats span{flex:1;background:#fff;border:1px solid #E3EAE8;border-radius:12px;padding:10px;display:flex;flex-direction:column}.nlc-stats b{font-size:18px}.nlc-stats small{font-size:11.5px;color:#5C706C}.nlc-stats .g b{color:#1F7A4A}.nlc-stats .a b{color:#B4610B}
+.nlc-chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.nlc-chips button{font:600 12px Poppins,sans-serif;padding:6px 11px;border-radius:14px;border:1.5px solid #DCE4E1;background:#fff;color:#10302B;cursor:pointer}.nlc-chips button.on{background:#1E6B5E;border-color:#1E6B5E;color:#fff}
+.nlc-list{display:flex;flex-direction:column;background:#fff;border:1px solid #E3EAE8;border-radius:14px;padding:2px 14px;margin-top:8px}
+.nlc-row{display:flex;align-items:flex-start;gap:10px;padding:11px 0;border:0;border-bottom:1px solid #EEF2F0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}.nlc-row:last-child{border-bottom:0}
+.nlc-row>span:first-child{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.nlc-row b{font-size:13.5px;font-weight:600}.nlc-row small{font-size:11.5px;color:#5C706C}
+.nlc-st{flex:none;font-size:11px;font-weight:700;padding:3px 9px;border-radius:8px}.nlc-st.draft{background:#FBEFD5;color:#8A5410}.nlc-st.ok{background:#E3F3EA;color:#1F7A4A}.nlc-st.back{background:#FBEAE8;color:#A8322A}
+.nlc-card{background:#fff;border:1px solid #E3EAE8;border-radius:14px;padding:12px 14px;margin:8px 0;display:flex;flex-direction:column;gap:8px}.nlc-card.sub{margin-top:-4px;border-top-left-radius:4px;border-top-right-radius:4px;background:#FBFCFC}
+.nlc-ch{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.nlc-ch b{font-size:15px}
+.nlc-dim{font-size:12px;color:#5C706C;line-height:1.45}
+.nlc-k{font-size:11px;font-weight:600;letter-spacing:.8px;color:#5C706C}
+.nlc-f{display:flex;flex-direction:column;gap:3px;min-width:0}.nlc-f>span:first-child{font-size:10.5px;font-weight:600;letter-spacing:.8px;color:#5C706C}
+.nlc-v{font-size:13px;line-height:1.4;border:1px solid #E3EAE8;border-radius:9px;padding:7px 10px;background:#F8FAF9}
+.nlc-in{font:400 13px Poppins,sans-serif;border:1.5px solid #DCE4E1;border-radius:9px;padding:7px 10px;width:100%;box-sizing:border-box;background:#fff;color:#10302B}
+.nlc-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nlc-opt{display:flex;gap:8px;align-items:center;font-size:13px;padding:4px 0}.nlc-opt.ok>span:last-child{font-weight:600;color:#1F7A4A}.nlc-opt small{color:#5C706C}
+.nlc-ra{flex:none;width:26px;height:26px;border-radius:7px;border:1.5px solid #DCE4E1;background:#fff;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer}.nlc-ra.on{background:#1F7A4A;border-color:#1F7A4A}
+.nlc-act{display:flex;gap:8px;margin:10px 0}.nlc-act .nm-btn{flex:1}.nlc-act .nm-btn.p{flex:1.3;background:#1E6B5E;color:#fff;border-color:#1E6B5E}
+.nlc-note{background:#FFF7E6;color:#8A5410;border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.45}
+.nlc-bun{display:flex;align-items:center;gap:12px;background:#E8F3F0;border:1px solid #CFE3DD;border-radius:14px;padding:12px 14px;margin:10px 0}
+.nlc-bun>span{flex:1;display:flex;flex-direction:column;gap:3px}.nlc-bun b{font-size:14px;color:#10302B}.nlc-bun small{font-size:12px;color:#5C706C;line-height:1.4}
+@media(max-width:520px){.nlc-bun{flex-direction:column;align-items:stretch}}
+</style>
+<script id="nf-nlc" src="assets/dept-lines-cm.764753f36e.js" onerror="nfAssetFail(this)"></script>
+<style id="nf-nss-css">/* UPHC / PHC / CHC sessions on Today (1 Dec 2026) — dept/sessions.js */
+.nss-r{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid #EEF2F0}.nss-r:last-child{border-bottom:0}
+.nss-r>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.nss-r b{font-size:13.5px;font-weight:600;line-height:1.35}.nss-r small{font-size:11.5px;color:#5C706C;line-height:1.4}.nss-note{font-style:italic}
+.nss-st{flex:none;font-size:11px;font-weight:600;padding:4px 9px;border-radius:10px;white-space:nowrap}.nss-st.g{background:#E3F3EA;color:#1F7A4A}.nss-st.a{background:#FBEFD5;color:#8A5410}
+.nss-join{flex:none;font:600 12px Poppins,sans-serif;padding:8px 14px;border-radius:10px;border:0;background:#16A34A;color:#fff;cursor:pointer}
+.nss-det{flex:none;font:600 11.5px Poppins,sans-serif;padding:6px 10px;border-radius:10px;border:1.5px solid #1E6B5E;background:#fff;color:#1E6B5E;cursor:pointer}
+.nss-ag{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px solid #EEF2F0}.nss-ag>span:nth-child(2){font-size:13px;line-height:1.5}.nss-ag small{font-size:12px;color:#5C706C}
+.nss-fsec{display:flex;flex-direction:column;gap:8px;margin-top:14px}.nss-fn{font-size:12px;color:#5C706C;line-height:1.45}
+.nss-fc{background:#fff;border:1px solid #E3EAE8;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}.nss-fc small{font-size:12px;color:#5C706C}
+.nss-fh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.nss-fh b{font-size:15px;flex:1;min-width:60%}.nss-ty{font-size:10.5px;font-weight:700;color:#fff;background:#1E6B5E;padding:2px 7px;border-radius:6px}.nss-dy{font-size:11.5px;font-weight:600;color:#8A5410;background:#FBEFD5;padding:3px 9px;border-radius:10px}
+.nss-fa{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;font-size:12.5px;color:#3E5551}
+</style>
+<script id="nf-nss" src="assets/dept-sessions.c2c5ea0620.js" onerror="nfAssetFail(this)"></script>
 
 </body>
 </html>

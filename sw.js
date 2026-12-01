@@ -6,7 +6,7 @@
 // • Nothing else is touched: Firebase database / sign-in / functions, App Check, Razorpay, WhatsApp, the card page.
 // Emergency switch: open the app with ?nosw=reset (removes this worker and its caches on that phone), or publish a sw.js
 // that only unregisters itself.
-const BUILD = "0164c496d925";
+const BUILD = "90349f031485";
 const ASSETS = [
  "assets/data-sc-bl-data.6ea4835e81.js",
  "assets/data-sc-days.f202fca2e5.js",
@@ -21,6 +21,8 @@ const ASSETS = [
  "assets/dept-day-result.a86b5b8394.js",
  "assets/dept-grad.1ac7433c09.js",
  "assets/dept-grad.c07401b26c.css",
+ "assets/dept-lines-cm.764753f36e.js",
+ "assets/dept-lines.a602f62d28.js",
  "assets/dept-master-ui.e493849b6c.js",
  "assets/dept-master.1ceca8c5a8.css",
  "assets/dept-master.8cc7ea5f67.js",
@@ -31,6 +33,7 @@ const ASSETS = [
  "assets/dept-screens-sc.b8248f33de.css",
  "assets/dept-screens.2c800245d3.css",
  "assets/dept-screens.9c78e4007c.js",
+ "assets/dept-sessions.c2c5ea0620.js",
  "assets/dept-setup-start.4df98f42e2.js",
  "assets/dept-summary.5fb8e55baf.js",
  "assets/dept-unlock.122201474a.js",
@@ -215,6 +218,7 @@ const KEEP = [
  "assets/data-uphc-checklist.09cb37887b.json",
  "assets/data-uphc-fix.a1e44c80ea.json",
  "assets/data-uphc-hindi.29e9e07d2c.json",
+ "assets/data-uphc-lines-draft.2e0f1f4cb6.json",
  "assets/font-58dba357cb.woff2",
  "assets/font-6b986471df.woff2",
  "assets/font-7d93459d86.woff2",
