@@ -46919,6 +46919,14 @@ function ndsBodyHTML(withTop, fa) {
 #nf-dept-app .nx:has(> .ncs) > .nx-pills{margin-bottom:0}
 .ncs-more{flex:none;font-size:11.5px;color:#5C706C;padding:0 2px}
 .ncs-note.r{background:#FBEAE8;color:#A8322A}
+/* implementation journey (1 Dec 2026) */
+.ncs-tag.s2{color:#1F7A4A;background:#E3F3EA;border-color:#BFE3CD}.ncs-tag.s1{color:#8A5410;background:#FBEFD5;border-color:#F0D9A8}.ncs-tag.s0{color:#A8322A;background:#FBEAE8;border-color:#F2C4BF}
+.ncs-due.a{color:#8A5410;background:#FBEFD5}.ncs-due.b{color:#2B5A9B;background:#E8EEF8}.ncs-due.v{color:#6A3FA0;background:#F2ECF8}.ncs-due.g{color:#1F7A4A;background:#E3F3EA}
+.ncs-hf{background:#F5F7F6;border-radius:12px;padding:9px 12px}.ncs-hf summary{font:600 13px Poppins,sans-serif;color:#1E6B5E;cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px}.ncs-hf summary::-webkit-details-marker{display:none}.ncs-hf[open] summary{margin-bottom:6px}.ncs-hf .ncs-do{font-size:13px}
+.ncs-tlh{display:flex;flex-direction:column;gap:4px;background:#F5F7F6;border-radius:12px;padding:9px 12px}.ncs-tlh .nx-hist{margin:0}.ncs-tlh .nx-hist i.t{background:#1E6B5E}
+.ncs-hr{display:block;height:1px;background:#EEF2F0;margin:2px 0}
+.ncs-fl{display:block;font-size:12.5px;font-weight:600;margin-top:6px}
+.ncs-hf .ncs-do,.ncs-hf .ncs-dim{display:block;margin-top:4px}
 </style>
 <script id="nf-ncs">// ══════════════════════════════════════════════════════════════
 // UPHC / PHC / CHC CARDS LIKE THE SUB-CENTRE (approved 30 Nov 2026, canvas "UPHC / PHC / CHC — cards like the Sub-Centre", E1–E6)
@@ -46952,6 +46960,12 @@ function ncsState(dept, day, id, c) {
 }
 function ncsWin(n, ix) { var W = 13; if (n <= W) return [0, n]; var a = Math.max(0, Math.min(ix - 5, n - W)); return [a, a + W]; }   // long lists: a window of dots around the current one
 function ncsDotsWrap(html, n, ix) { var w = ncsWin(n, ix); return (w[0] > 0 ? '<span class="ncs-more">‹</span>' : '') + html + (w[1] < n ? '<span class="ncs-more">›</span>' : ''); }   // the count is beside the dots
+// the video button, as on the Sub-Centre implementation cards (pkg-team.js imvBtnHTML): always there — green with a video, grey without one yet
+function ncsVidBtn(id) {
+  var on = !!ndVideoUrl(id);
+  return '<button type="button" class="imv-b' + (on ? ' on' : '') + '"' + (on ? ' onclick="ndPlayVideo(\'' + id + '\')"' : ' disabled') + ' aria-label="' + (on ? 'Video for this checkpoint' : 'No video for this checkpoint yet') + '" title="' + (on ? 'Video' : 'No video yet') + '">'
+    + '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 10l4.55 -2.28a1 1 0 0 1 1.45 .9v6.76a1 1 0 0 1 -1.45 .9l-4.55 -2.28v-4z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg></button>';
+}
 function ncsKey(dept, day) { return dept + '|' + day; }
 // tick one thing (1 yes · 0 no · 'q' not sure); the score follows the usual rule
 function ncsTick(id, k, v) {
@@ -46991,10 +47005,11 @@ function ncsStaffHTML(dept, day, ids, c, locked) {
   else {
     var id = ids[ix], r = _nd.byId[id] || [], x = st[ix], col = ncsCol(ix), bg = NCS_BG[col] || '#E6F2EF', isRe = plan.indexOf(id) < 0 && re.indexOf(id) >= 0, its = ndCt(id).items;
     var kick = id + (isRe ? ' · RE-CHECK AFTER A FIX' : '') + ' · ' + (its.length > 1 ? its.length + ' THINGS TO CHECK' : '1 THING TO CHECK');
-    var vu = !bl && ndVideoUrl(id) ? '<button type="button" class="ncs-vid" aria-label="Watch the video" title="Watch the video" onclick="ndPlayVideo(\'' + id + '\')"><i class="ti ti-video"></i></button>' : '';
+    var vu = !bl ? ncsVidBtn(id) : '';   // implementation only, like the Sub-Centre
     h += '<div class="ncs-sl" id="ncs-sl" style="--c:' + col + ';--b:' + bg + '"><i class="ncs-bar"></i><div class="ncs-top"><span class="ncs-n">' + (x.done ? '<i class="ti ti-check"></i>' : ix + 1) + '</span><div><span class="ncs-kk">' + ncsE(kick) + '</span><b' + (ndLang() === 'hi' && ndCt(id).hi ? ' lang="hi"' : '') + '>' + ncsE(ndCpTextL(id)) + '</b></div>' + vu + '</div><div class="ncs-bd">';
     var a = (_nd.actions || {})[id]; if (isRe && a && a.fixed) h += '<div class="ncs-note b">Marked fixed by ' + ncsE(ndName(a.fixed.by)) + (a.fixed.day ? ' on Day ' + a.fixed.day : '') + (a.fixed.note ? ' — “' + ncsE(a.fixed.note) + '”' : '') + '. Look again: is it in place now?</div>';
-    h += ncsMeth(r).length ? '<span class="ncs-m">' + ncsE(ncsMethTxt(r)) + '</span>' : '';
+    if (!bl) h += ncsJourneyHTML(dept, day, id, a);   // implementation: what the baseline found, the fix and its timeline (like the Sub-Centre)
+    h += (!bl ? '<span class="ncs-k2">TODAY\'S CHECK</span>' : '') + (ncsMeth(r).length ? '<span class="ncs-m">' + ncsE(ncsMethTxt(r)) + '</span>' : '');
     if (its.length) {
       var raw = x.raw || '';
       h += '<div class="ncs-tl">' + its.map(function (it, k) { var t = x.tk[k], isq = raw.charAt(k) === 'q';
@@ -47015,6 +47030,40 @@ function ncsStaffHTML(dept, day, ids, c, locked) {
   var nxt = !last ? '<button type="button" class="ncs-b o" onclick="ncsGo(\'' + dept + '\',' + day + ',' + (ix + 1) + ')">' + (ix === n - 1 ? 'Review ›' : 'Next ›') + '</button>'
     : (!locked && !c.done ? '<button type="button" class="ncs-b p" id="nd-done"' + (ans < things ? ' disabled' : '') + ' onclick="ndDone()">' + (ans < things ? 'Send my card · ' + (things - ans) + ' left' : ndSolo(dept) ? 'Send · counts as checked' : 'Send my card') + '</button>' : '<button type="button" class="ncs-b o" onclick="ncsGo(\'' + dept + '\',' + day + ',0)">Back to the start</button>');
   return h + '<div class="ncs-sp"></div><div class="ncs-ft">' + prev + nxt + '</div></div>';
+}
+// ── implementation: the checkpoint's journey — baseline finding, the fix, the timeline (1 Dec 2026, like the Sub-Centre fix card) ──
+function ncsBaseOf(dept, id) {   // the baseline day on which this checkpoint was checked, and what was found
+  var S = ndShape(); for (var d = 1; d <= S.bN; d++) { var f = (ndRes(dept, d).f || {})[id]; if (f !== undefined) {
+    var cards = ndPc(dept, d), who = [], why = ''; Object.keys(cards).forEach(function (m) { var c = cards[m] || {}; if (c.done && (c.s || {})[id] !== undefined && (c.s || {})[id] < 2) { who.push(nxFirst(m)); if (!why) { var rr = (c.r || {})[id] === 'ns' ? { t: 'Not sure' } : ndReason((c.r || {})[id]); why = (c.note || {})[id] || (rr ? rr.t : ''); } } });
+    var miss = typeof ndMissed === 'function' ? ndMissed(id, dept, d) : [], its = ndCt(id).items;
+    return { day: d, f: f, who: who, why: why, miss: miss.map(function (k) { return its[k - 1] ? ndItemTxt(its[k - 1]) : ''; }).filter(Boolean) }; } }
+  return null;
+}
+function ncsFixesOf(dept, id, B) {   // How to fix: the whole checkpoint, else each thing that was not in place (built-in UPHC / PHC / CHC text, or HealSol's own)
+  try { var T = _nd.cfg && _nd.cfg.id; if (T && typeof ND_FIX !== 'undefined' && !ND_FIX[T] && typeof nfDeptFixLoad === 'function' && !_ncs.fixLoading) { _ncs.fixLoading = 1; nfDeptFixLoad(T).then(function () { _ncs.fixLoading = 0; _nd.ct = {}; if (document.getElementById('ncs-sl')) ndKeepScroll(); }); return []; } } catch (e) {}
+  var its = ndCt(id).items, out = [], one = ndFix(id, 0) || (its.length === 1 ? ndFix(id, 1) : null);
+  if (one) return [one];
+  var ks = []; if (B && B.miss && B.miss.length) its.forEach(function (it, k) { if (B.miss.indexOf(ndItemTxt(it)) >= 0) ks.push(k + 1); }); if (!ks.length) for (var k = 1; k <= its.length; k++) ks.push(k);
+  ks.slice(0, 3).forEach(function (k) { var f = ndFix(id, k); if (f) out.push(Object.assign({ lab: ndItemTxt(its[k - 1]) }, f)); });
+  return out;
+}
+function ncsJourneyHTML(dept, day, id, a) {
+  var B = ncsBaseOf(dept, id), h = '';
+  h += '<span class="ncs-k2">WHAT THE BASELINE FOUND</span>';
+  if (!B) h += '<div class="ncs-fd"><span class="ncs-tag">Not checked</span><span>This checkpoint was not on a baseline card.</span></div>';
+  else h += '<div class="ncs-fd"><span class="ncs-tag s' + B.f + '">' + ND_SNAME[B.f] + '</span><span>' + ncsE((B.miss.length ? 'Not in place: ' + B.miss.slice(0, 4).join(', ') + (B.miss.length > 4 ? ' +' + (B.miss.length - 4) : '') + '. ' : '') + (B.why ? '“' + B.why + '” ' : '') + (B.who.length ? 'Answered by ' + B.who.join(' & ') + ' on Day ' + B.day + '.' : 'Day ' + B.day + '.')) + '</span></div>';
+  if (a && a.status !== 'closed') {
+    var stp = typeof ndActSteps === 'function' ? ndActSteps(id, a) : { steps: a.how }, over = a.status === 'open' && a.due < ndToday();
+    var st = a.status === 'open' ? (over ? ['r', 'OVERDUE · WAS DUE ' + ndShortDate(a.due).toUpperCase()] : ['a', 'DUE ' + ndShortDate(a.due).toUpperCase()]) : a.status === 'fixed' ? ['b', 'MARKED FIXED · RE-CHECK'] : ['v', 'WITH THE FACILITY SUPERVISOR'];
+    h += '<div class="ncs-wh"><span class="ncs-k2">THE FIX</span><span class="ncs-due ' + st[0] + '">' + st[1] + '</span></div><span class="ncs-do">' + ncsE(stp.steps || a.how || '') + '</span>'
+      + '<span class="ncs-dim">' + ncsE((a.owners ? 'Each staff member' : 'Assigned to ' + (a.owner === ndMob() ? 'you' : ndName(a.owner))) + ' by ' + (a.level === 'sup' ? 'the Facility Supervisor' : (a.byName || ndName(a.by)) + ' (lead)')) + '</span>';
+  } else if (B && B.f < 2) h += '<div class="ncs-wh"><span class="ncs-k2">THE FIX</span><span class="ncs-due r">NO ACTION YET</span></div><span class="ncs-dim">' + ncsE(nxFirst(ndLead(dept) || ndChecker(dept)) || 'The lead') + ' assigns an action after comparing the cards.</span>';
+  else if (a && a.status === 'closed') h += '<div class="ncs-wh"><span class="ncs-k2">THE FIX</span><span class="ncs-due g">FIXED ✓</span></div>';
+  var fxs = ncsFixesOf(dept, id, B);
+  if (fxs.length && (!a || a.status !== 'closed') && (!B || B.f < 2)) h += '<details class="ncs-hf"><summary><i class="ti ti-tools"></i> How to fix</summary>' + fxs.map(function (fx) { return (fx.lab ? '<b class="ncs-fl">' + ncsE(fx.lab) + '</b>' : '') + '<span class="ncs-do">' + ncsE(fx.steps) + '</span>' + (fx.ev ? '<span class="ncs-dim"><b>What will be checked:</b> ' + ncsE(fx.ev) + '</span>' : '') + (fx.tm ? '<span class="ncs-dim">Usually ' + ncsE(fx.tm) + '</span>' : ''); }).join('') + '</details>';
+  var tl = a && typeof nxHistHTML === 'function' ? nxHistHTML(id, a) : (B ? '<div class="nx-hist"><i class="' + (B.f < 2 ? 'r' : 'g') + '"></i><span><b>Day ' + B.day + '</b> · Baseline: ' + ncsE(ND_SNAME[B.f]) + '</span></div>' : '');
+  if (tl) h += '<span class="ncs-k2">TIMELINE</span><div class="ncs-tlh">' + tl + '<div class="nx-hist"><i class="t"></i><span><b>Today · Day ' + day + '</b> · your check below</span></div></div>';
+  return h + '<i class="ncs-hr"></i>';
 }
 function ncsReviewHTML(dept, day, ids, st, c, locked, q, left) {
   var miss = [], unsure = []; st.forEach(function (x, i) { if (!x.done) miss.push(i); else if (x.q) unsure.push(i); });
@@ -47112,7 +47161,7 @@ function ncsActsHTML() {
   var over = a.due < ndToday(), fd = ncsFound(id, a), vu = ndVideoUrl(id), ck = ndChecker(a.dept), myPart = !!(a.owners && a.owners[me] && !(a.dn || {})[me]);
   var canFix = a.status === 'open' && (a.owners ? myPart || ndIsInCharge(me) : (a.owner === me || ndIsInCharge(me))), nOw = a.owners ? Object.keys(a.owners).length : 0, nDn = a.owners ? Object.keys(a.dn || {}).filter(function (m) { return a.owners[m]; }).length : 0;
   h += '<div class="ncs-sl" id="ncs-sl" style="--c:' + col + ';--b:' + bg + '"><i class="ncs-bar"></i><div class="ncs-top"><span class="ncs-n">' + (ix + 1) + '</span><div><span class="ncs-kk">' + ncsE(id + ' · ' + ndDeptDef(a.dept).name.toUpperCase()) + '</span><b>' + ncsE(ndCpTextL(id)) + '</b></div>'
-    + (vu ? '<button type="button" class="ncs-vid" aria-label="Watch: how to fix" title="Watch: how to fix" onclick="ndPlayVideo(\'' + id + '\')"><i class="ti ti-video"></i></button>' : '') + '</div><div class="ncs-bd">';
+    + ncsVidBtn(id) + '</div><div class="ncs-bd">';
   if (fd) h += '<span class="ncs-k2">WHAT THE CARDS FOUND</span><div class="ncs-fd"><span class="ncs-tag">' + ND_SNAME[fd.s] + '</span><span>' + ncsE(fd.t) + '</span></div>';
   h += '<div class="ncs-wh"><span class="ncs-k2">WHAT TO DO</span><span class="ncs-due' + (over ? ' r' : '') + '">' + (over ? 'OVERDUE · ' : 'DUE ') + ncsE(ndShortDate(a.due).toUpperCase()) + '</span></div>'
     + '<span class="ncs-do">' + ncsE(stp.steps || a.how) + '</span>'
