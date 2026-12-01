@@ -47727,7 +47727,7 @@ function nlcStats(T) { var D = _nlc.data[T] || {}, s = { lines: 0, q: 0, ok: 0, 
 function nlcOpen() { _nm.ui.screen = 'lines'; _nlc.sel = null; _nlc.edit = null; nmBox() && (nmBox().innerHTML = '<div class="nm-empty">Loading drafts…</div>'); var T = _nm.ui.type; Promise.all([nlcLoad(T, true), nlcBunLoad(T)]).then(function () { nmRender(); }); try { window.scrollTo(0, 0); } catch (e) {} }
 // HealSol Academy's drafted lines that ship with the app (data/<type>/lines-draft.json = {cp: [item…]}), loaded into review once
 var NLC_BUN = { uphc: 'uphc-lines-draft' }; _nlc.bun = {};
-function nlcBunLoad(T) { if (!NLC_BUN[T] || _nlc.bun[T]) return Promise.resolve(_nlc.bun[T] || null); return nfLoadData(NLC_BUN[T]).then(function (d) { _nlc.bun[T] = d || {}; return d; }).catch(function () { return null; }); }
+function nlcBunLoad(T) { if (!NLC_BUN[T] || _nlc.bun[T]) return Promise.resolve(_nlc.bun[T] || null); return nfLoadData(NLC_BUN[T]).then(function (d) { _nlc.bun[T] = d || {}; return d; }).catch(function () { _nlc.bun[T] = {}; return null; }); }
 function nlcBunNew(T) { var B = _nlc.bun[T] || {}, D = _nlc.data[T] || {}; return Object.keys(B).filter(function (id) { return !D[id] && nmGet(T, id); }); }
 function nlcBunHTML(T) { var n = nlcBunNew(T).length; if (!n) return '';
   return '<div class="nlc-bun"><span><b>' + n + ' drafted checkpoint' + (n === 1 ? '' : 's') + ' ready to load</b><small>Drafted by HealSol Academy for clinical review. Loading puts them here as drafts — nothing reaches staff until you approve and publish.</small></span><button type="button" class="nm-btn p" onclick="nlcBunImport()">Load for review ›</button></div>'; }
@@ -47826,9 +47826,10 @@ function nlcAfterTop(h, add) {   // put a block right after the page's top bar (
   if (typeof NM_FIELDS !== 'undefined' && NM_FIELDS.indexOf('linesFrom') < 0) NM_FIELDS.push('linesFrom');
   if (typeof nmRender === 'function') { var oR = nmRender; nmRender = function () { if (_nm.ui.screen === 'lines') { var box = nmBox(); if (box && _nm.base[_nm.ui.type]) { box.innerHTML = nlcHTML(); return; } } return oR.apply(this, arguments); }; }
   if (typeof nmListHTML === 'function') { var oL = nmListHTML; nmListHTML = function () {
-    var h = oL.apply(this, arguments), T = _nm.ui.type; if (!_nlc.data[T]) { nlcLoad(T).then(function () { if (_nm.ui.screen === 'list' && Object.keys(_nlc.data[T] || {}).length) nmRender(); }); return h; }
-    var S = nlcStats(T); if (!S.n) return h;
-    var b = '<button type="button" class="nlc-ban" onclick="nlcOpen()"><span><b>Lines and questions</b><small>' + (S.draft || 0) + ' checkpoints to review · ' + (S.ok || 0) + ' approved · ' + S.lines + ' lines · ' + S.q + ' questions</small></span><span>Review ›</span></button>';
+    var h = oL.apply(this, arguments), T = _nm.ui.type;
+    if (!_nlc.data[T] || (NLC_BUN[T] && !_nlc.bun[T])) { Promise.all([nlcLoad(T), nlcBunLoad(T)]).then(function () { if (_nm.ui.screen === 'list' && (Object.keys(_nlc.data[T] || {}).length || nlcBunNew(T).length)) nmRender(); }); return h; }
+    var S = nlcStats(T), nb = nlcBunNew(T).length; if (!S.n && !nb) return h;   // also when HealSol Academy's drafts are waiting to be loaded
+    var b = '<button type="button" class="nlc-ban" onclick="nlcOpen()"><span><b>Lines and questions</b><small>' + (S.n ? (S.draft || 0) + ' checkpoints to review · ' + (S.ok || 0) + ' approved · ' + S.lines + ' lines · ' + S.q + ' questions' : '') + (nb ? (S.n ? ' · ' : '') + nb + ' drafted checkpoints ready to load' : '') + '</small></span><span>' + (S.n ? 'Review ›' : 'Open ›') + '</span></button>';
     return nlcAfterTop(h, b); }; }
   // publishing stamps the day the lines apply from (facilities whose Day 1 is on or after it get them)
   if (typeof nmPublish === 'function') { var oP = nmPublish; nmPublish = async function (T, note) {
