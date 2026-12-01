@@ -6,7 +6,7 @@
 // • Nothing else is touched: Firebase database / sign-in / functions, App Check, Razorpay, WhatsApp, the card page.
 // Emergency switch: open the app with ?nosw=reset (removes this worker and its caches on that phone), or publish a sw.js
 // that only unregisters itself.
-const BUILD = "b94c97eefa23";
+const BUILD = "334f188c5529";
 const ASSETS = [
  "assets/data-sc-bl-data.6ea4835e81.js",
  "assets/data-sc-days.f202fca2e5.js",
@@ -22,7 +22,7 @@ const ASSETS = [
  "assets/dept-grad.1ac7433c09.js",
  "assets/dept-grad.c07401b26c.css",
  "assets/dept-impl-lines.e36f115ba7.js",
- "assets/dept-lines-cm.733485801f.js",
+ "assets/dept-lines-cm.115b9066b9.js",
  "assets/dept-lines.7902e5f38e.js",
  "assets/dept-master-ui.e493849b6c.js",
  "assets/dept-master.1ceca8c5a8.css",
@@ -211,9 +211,11 @@ const KEEP = [
  "assets/data-chc-checklist.1d22f2ed41.json",
  "assets/data-chc-fix.ad0f694a2c.json",
  "assets/data-chc-hindi.fa7c99a1ef.json",
+ "assets/data-chc-lines-draft.44136fa355.json",
  "assets/data-phc-checklist.0f179b7980.json",
  "assets/data-phc-fix.4875d574ef.json",
  "assets/data-phc-hindi.32c71d43c3.json",
+ "assets/data-phc-lines-draft.67dd147e2a.json",
  "assets/data-sc-checkpoints.faf119347a.js",
  "assets/data-sc-how-to-fix.370427c0e7.js",
  "assets/data-uphc-checklist.09cb37887b.json",
