@@ -47722,7 +47722,7 @@ function nlcPath(T) { return 'shared/dept_master/' + T + '/lines'; }
 async function nlcLoad(T, force) { if (_nlc.data[T] && !force) return _nlc.data[T]; var d = null; try { d = await fbGet(nlcPath(T)); } catch (e) { d = null; } _nlc.data[T] = d || {}; return _nlc.data[T]; }
 function nlcItems(r) { try { return typeof r.items === 'string' ? JSON.parse(r.items) : (r.items || []); } catch (e) { return []; } }
 function nlcStats(T) { var D = _nlc.data[T] || {}, s = { lines: 0, q: 0, ok: 0, draft: 0, back: 0, n: 0 };
-  Object.keys(D).forEach(function (id) { var r = D[id] || {}, its = nlcItems(r); s.n++; s[r.st || 'draft'] = (s[r.st || 'draft'] || 0) + 1;
+  Object.keys(D).forEach(function (id) { var r = D[id] || {}, its = nlcItems(r); s.n++; s[r.st || 'draft'] = (s[r.st || 'draft'] || 0) + 1; if (r.st === 'ok' && r.bulk) s.later = (s.later || 0) + 1;
     its.forEach(function (it, k) { if (it.k === 'mcq') s.q++; else if (!NDL_ITEM[it.k] || k === 0 || its[k - 1].g !== it.g) s.lines++; }); }); return s; }
 function nlcOpen() { _nm.ui.screen = 'lines'; _nlc.sel = null; _nlc.edit = null; nmBox() && (nmBox().innerHTML = '<div class="nm-empty">Loading drafts…</div>'); var T = _nm.ui.type; Promise.all([nlcLoad(T, true), nlcBunLoad(T)]).then(function () { nmRender(); }); try { window.scrollTo(0, 0); } catch (e) {} }
 // HealSol Academy's drafted lines that ship with the app (data/<type>/lines-draft.json = {cp: [item…]}), loaded into review once
@@ -47740,25 +47740,26 @@ async function nlcBunImport() {
 function nlcHTML() {
   var T = _nm.ui.type, D = _nlc.data[T] || {}, S = nlcStats(T), cfg = nmCfg(T), deps = (_nm.base[T] || {}).depts || [];
   if (_nlc.sel) return nlcCpHTML(T, _nlc.sel);
-  var ids = Object.keys(D).filter(function (id) { var r = D[id] || {}, c = nmGet(T, id) || {}; return (!_nlc.dept || c.dept === _nlc.dept) && (_nlc.st === 'all' || (r.st || 'draft') === _nlc.st); }).sort();
+  var ids = Object.keys(D).filter(function (id) { var r = D[id] || {}, c = nmGet(T, id) || {}; return (!_nlc.dept || c.dept === _nlc.dept) && (_nlc.st === 'all' || (_nlc.st === 'later' ? r.st === 'ok' && r.bulk : (r.st || 'draft') === _nlc.st)); }).sort();
   var byDept = {}; Object.keys(D).forEach(function (id) { var c = nmGet(T, id) || {}; byDept[c.dept] = (byDept[c.dept] || 0) + 1; });
   var h = '<div class="nm-top"><div><h1>Lines and questions — ' + nlcE(cfg.short || T.toUpperCase()) + '</h1><small>Drafts to review before staff see them</small></div><button type="button" class="nm-btn" onclick="nmGo(\'list\')">‹ Checkpoints</button></div>'
     + '<div class="nlc-stats"><span><b>' + S.lines + '</b><small>lines drafted</small></span><span><b>' + S.q + '</b><small>questions drafted</small></span><span class="g"><b>' + (S.ok || 0) + '</b><small>checkpoints approved</small></span><span class="a"><b>' + (S.back || 0) + '</b><small>sent back</small></span></div>'
-    + '<div class="nlc-chips">' + [['draft', 'To review · ' + (S.draft || 0)], ['back', 'Sent back · ' + (S.back || 0)], ['ok', 'Approved · ' + (S.ok || 0)], ['all', 'All · ' + S.n]].map(function (p) { return '<button type="button" class="' + (_nlc.st === p[0] ? 'on' : '') + '" onclick="_nlc.st=\'' + p[0] + '\';nmRender()">' + p[1] + '</button>'; }).join('') + '</div>'
+    + '<div class="nlc-chips">' + [['draft', 'To review · ' + (S.draft || 0)], ['later', 'Not reviewed yet · ' + (S.later || 0)], ['back', 'Sent back · ' + (S.back || 0)], ['ok', 'Approved · ' + (S.ok || 0)], ['all', 'All · ' + S.n]].filter(function (p) { return p[0] !== 'later' || S.later; }).map(function (p) { return '<button type="button" class="' + (_nlc.st === p[0] ? 'on' : '') + '" onclick="_nlc.st=\'' + p[0] + '\';nmRender()">' + p[1] + '</button>'; }).join('') + '</div>'
     + '<div class="nlc-chips">' + '<button type="button" class="' + (!_nlc.dept ? 'on' : '') + '" onclick="_nlc.dept=\'\';nmRender()">All departments</button>' + deps.filter(function (d) { return byDept[d.id]; }).map(function (d) { return '<button type="button" class="' + (_nlc.dept === d.id ? 'on' : '') + '" onclick="_nlc.dept=\'' + d.id + '\';nmRender()">' + nlcE(d.name) + ' · ' + byDept[d.id] + '</button>'; }).join('') + '</div>';
   h += nlcBunHTML(T);
+  if (S.draft && !nlcBunNew(T).length) h += '<div class="nlc-bun"><span><b>Approve all ' + S.draft + ' drafts now, review later</b><small>They go into the Content Manager draft marked “Not reviewed yet”. Open each one later and approve it again to mark it reviewed. Staff see nothing until Review &amp; publish.</small></span><button type="button" class="nm-btn p" onclick="nlcApproveAll()">Approve all ›</button></div>';
   if (!S.n) return h + '<div class="nm-empty">No drafts yet for ' + nlcE(cfg.short || T) + '. HealSol Academy loads them here department by department.</div>';
   if (!ids.length) return h + '<div class="nm-empty">Nothing here.</div>';
   h += '<div class="nlc-list">' + ids.slice(0, 300).map(function (id) { var r = D[id], c = nmGet(T, id) || {}, its = nlcItems(r), q = its.filter(function (x) { return x.k === 'mcq'; }).length;
-    return '<button type="button" class="nlc-row" onclick="_nlc.sel=\'' + nmJ(id) + '\';nmRender();window.scrollTo(0,0)"><span><small>' + nlcE(id + ' · ' + (c.me || '')) + '</small><b>' + nlcE(c.t || '') + '</b><small>' + (its.length - q) + ' line items · ' + q + ' question' + (q === 1 ? '' : 's') + '</small></span>' + nlcSt(r.st) + '</button>'; }).join('') + '</div>';
+    return '<button type="button" class="nlc-row" onclick="_nlc.sel=\'' + nmJ(id) + '\';nmRender();window.scrollTo(0,0)"><span><small>' + nlcE(id + ' · ' + (c.me || '')) + '</small><b>' + nlcE(c.t || '') + '</b><small>' + (its.length - q) + ' line items · ' + q + ' question' + (q === 1 ? '' : 's') + '</small></span>' + nlcSt(r.st, r.bulk) + '</button>'; }).join('') + '</div>';
   return h + (ids.length > 300 ? '<div class="nm-empty">Showing 300 of ' + ids.length + ' — pick a department.</div>' : '');
 }
-function nlcSt(st) { st = st || 'draft'; return '<span class="nlc-st ' + st + '">' + (st === 'ok' ? 'Approved' : st === 'back' ? 'Sent back' : 'Draft') + '</span>'; }
+function nlcSt(st, bulk) { st = st || 'draft'; return '<span class="nlc-st ' + (st === 'ok' && bulk ? 'back' : st) + '">' + (st === 'ok' ? (bulk ? 'Approved · not reviewed yet' : 'Approved') : st === 'back' ? 'Sent back' : 'Draft') + '</span>'; }
 function nlcRole(T, r) { var R = (nmCfg(T).roles || []).find(function (x) { return x.id === r; }); return R ? R.label : (r || '—'); }
 function nlcCpHTML(T, id) {
   var r = (_nlc.data[T] || {})[id] || {}, c = nmGet(T, id) || {}, its = _nlc.edit || nlcItems(r), ed = !!_nlc.edit, ln = 0, qn = 0;
   var h = '<div class="nm-top"><div><h1>' + nlcE(id) + '</h1><small>' + nlcE((c.me || '') + ' · ' + nmDeptName(T, c.dept)) + '</small></div><button type="button" class="nm-btn" onclick="_nlc.sel=null;_nlc.edit=null;nmRender()">‹ All drafts</button></div>'
-    + '<div class="nlc-card"><div class="nlc-ch"><b>' + nlcE(c.t || '') + '</b>' + nlcSt(r.st) + '</div><small class="nlc-dim">Checklist: ' + nlcE(c.what || '') + '</small>'
+    + '<div class="nlc-card"><div class="nlc-ch"><b>' + nlcE(c.t || '') + '</b>' + nlcSt(r.st, r.bulk) + '</div><small class="nlc-dim">Checklist: ' + nlcE(c.what || '') + '</small>'
     + (r.note ? '<div class="nlc-note">Sent back: “' + nlcE(r.note) + '”</div>' : '') + '</div>';
   its.forEach(function (it, k) {
     var isQ = it.k === 'mcq', grp = NDL_ITEM[it.k] && k > 0 && its[k - 1].g === it.g && its[k - 1].k === it.k;
@@ -47787,7 +47788,7 @@ function nlcCpHTML(T, id) {
     h += '</div>';
   });
   if (ed) return h + '<div class="nlc-act"><button type="button" class="nm-btn" onclick="_nlc.edit=null;nmRender()">Cancel</button><button type="button" class="nm-btn p" onclick="nlcSaveEdit(\'' + nmJ(id) + '\')">Save the changes</button></div>';
-  return h + '<div class="nlc-act"><button type="button" class="nm-btn" onclick="nlcBack(\'' + nmJ(id) + '\')">Send back</button><button type="button" class="nm-btn" onclick="_nlc.edit=nlcItems((_nlc.data[_nm.ui.type]||{})[\'' + nmJ(id) + '\']||{});nmRender()">Edit</button><button type="button" class="nm-btn p" onclick="nlcApprove(\'' + nmJ(id) + '\')">' + (r.st === 'ok' ? 'Approved ✓ — approve again' : 'Approve ›') + '</button></div>'
+  return h + '<div class="nlc-act"><button type="button" class="nm-btn" onclick="nlcBack(\'' + nmJ(id) + '\')">Send back</button><button type="button" class="nm-btn" onclick="_nlc.edit=nlcItems((_nlc.data[_nm.ui.type]||{})[\'' + nmJ(id) + '\']||{});nmRender()">Edit</button><button type="button" class="nm-btn p" onclick="nlcApprove(\'' + nmJ(id) + '\')">' + (r.st === 'ok' ? (r.bulk ? 'Reviewed — approve ✓' : 'Approved ✓ — approve again') : 'Approve ›') + '</button></div>'
     + '<div class="nlc-note">Approved lines go to staff with the next Publish, for facilities whose Day 1 is on or after that day. A programme already running keeps its questions to the end-line, so its baseline and end-line stay comparable.</div>';
 }
 function nlcTa(ed, k, f, v, ph) { return '<div class="nlc-f">' + (ed ? '<textarea class="nlc-in w" rows="3" placeholder="' + nlcE(ph) + '" onchange="nlcSet(' + k + ',\'' + f + '\',this.value)">' + nlcE(v || '') + '</textarea>' : '<span class="nlc-v" style="white-space:pre-line">' + (v ? nlcE(v) : '<i>—</i>') + '</span>') + '</div>'; }
@@ -47804,16 +47805,34 @@ async function nlcBack(id) {
   var note = typeof scPrompt === 'function' ? await scPrompt('What should change?', '') : window.prompt('What should change?', ''); if (note === null || note === undefined) return;
   var T = _nm.ui.type; if (await nlcWrite(T, id, { st: 'back', note: String(note).slice(0, 300) })) { showToast('Sent back', 'ok'); _nlc.sel = null; nmRender(); }
 }
-async function nlcApprove(id) {
-  var T = _nm.ui.type, r = (_nlc.data[T] || {})[id] || {}, its = nlcItems(r); if (!its.length) return;
-  var bad = its.find(function (it) { return !it.t || (it.k === 'mcq' && (!(it.opts || []).length || it.a == null || !(it.opts[+it.a]))); });
-  if (bad) { showToast('A line has no wording, or a question has no right answer — edit it first', 'err'); return; }
+// a draft made ready for the Content Manager: its items without fx, and fix[k] from each line's How to fix (null when a line has no wording / a question no right answer)
+function nlcPrep(its) {
+  if (!its.length || its.find(function (it) { return !it.t || (it.k === 'mcq' && (!(it.opts || []).length || it.a == null || !(it.opts[+it.a]))); })) return null;
   // How to fix per line goes into the checkpoint's How to fix (fix[k], k = the line's first item, 1-based); a second question needs a right answer and 2+ options
-  var fix = {}, clean = its.map(function (it, k) { var c = Object.assign({}, it); if (c.fx && (c.fx.f || c.fx.fh)) fix[String(k + 1)] = { w: 'S', f: c.fx.f || '', fh: c.fx.fh || '', e: c.ev || '', eh: '', tm: c.fx.tm || '' }; delete c.fx;
+  var fix = {}, clean = its.map(function (it, k) { var c = JSON.parse(JSON.stringify(it)); if (c.fx && (c.fx.f || c.fx.fh)) fix[String(k + 1)] = { w: 'S', f: c.fx.f || '', fh: c.fx.fh || '', e: c.ev || '', eh: '', tm: c.fx.tm || '' }; delete c.fx;
     if (c.alt) { c.alt.opts = (c.alt.opts || []).filter(function (o) { return o && o[0]; }); if (!c.alt.t || c.alt.opts.length < 2 || !c.alt.opts[+c.alt.a]) delete c.alt; }
     if (c.y && !c.y[0] && !c.y[1]) delete c.y; return c; });
-  var ok = await nmSave(T, id, { items: clean, fix: fix }, 'Lines and questions approved'); if (ok === false) return;
-  if (await nlcWrite(T, id, { st: 'ok', note: null })) { showToast('Approved — goes live with the next Publish', 'ok'); _nlc.sel = null; nmRender(); }
+  return { items: clean, fix: fix };
+}
+async function nlcApprove(id) {
+  var T = _nm.ui.type, r = (_nlc.data[T] || {})[id] || {}, P = nlcPrep(nlcItems(r));
+  if (!P) { showToast('A line has no wording, or a question has no right answer — edit it first', 'err'); return; }
+  var ok = await nmSave(T, id, P, 'Lines and questions approved'); if (ok === false) return;
+  if (await nlcWrite(T, id, { st: 'ok', note: null, bulk: null })) { showToast(r.bulk ? 'Reviewed ✓' : 'Approved — goes live with the next Publish', 'ok'); _nlc.sel = null; nmRender(); }
+}
+// approve every draft in one go (1 Dec 2026): they go into the Content Manager draft now and stay marked "Not reviewed yet"
+// until someone opens each one and approves it again; nothing reaches staff before Review & publish
+async function nlcApproveAll() {
+  var T = _nm.ui.type, D = _nlc.data[T] || {}, ids = Object.keys(D).filter(function (id) { var r = D[id] || {}, c = nmGet(T, id) || {}; return (r.st || 'draft') === 'draft' && (!_nlc.dept || c.dept === _nlc.dept); }).sort();
+  if (!ids.length) return; var recs = {}, skip = [];
+  ids.forEach(function (id) { var P = nlcPrep(nlcItems(D[id])); if (P) recs[id] = P; else skip.push(id); });
+  var n = Object.keys(recs).length; if (!n) { showToast('Nothing to approve — each draft needs editing first', 'err'); return; }
+  var msg = 'Approve ' + n + ' drafted checkpoint' + (n === 1 ? '' : 's') + ' now and review them later?\n\nThey go into the Content Manager draft, marked "Not reviewed yet". Staff see them only after Review & publish, and only facilities whose Day 1 is after that day.' + (skip.length ? '\n\n' + skip.length + ' need editing first and stay as drafts: ' + skip.slice(0, 5).join(', ') + (skip.length > 5 ? '…' : '') : '');
+  var yes = typeof showConfirm === 'function' ? await showConfirm(msg, '✅', 'Approve all', 'Approve ' + n) : window.confirm(msg); if (!yes) return;
+  var ok = await nmSaveMany(T, recs, 'Lines and questions approved (' + n + ', to review later)'); if (ok === false) return;
+  var up = {}, at = scNowIso(), by = nmBy(); Object.keys(recs).forEach(function (id) { up[id + '/st'] = 'ok'; up[id + '/bulk'] = true; up[id + '/note'] = null; up[id + '/at'] = at; up[id + '/by'] = by; });
+  try { await db.ref(nlcPath(T)).update(up); Object.keys(recs).forEach(function (id) { Object.assign(D[id], { st: 'ok', bulk: true, note: null, at: at, by: by }); }); showToast(n + ' approved — marked "Not reviewed yet"', 'ok'); _nlc.st = 'later'; nmRender(); }
+  catch (e) { showToast('Could not save: ' + e.message, 'err'); }
 }
 
 function nlcAfterTop(h, add) {   // put a block right after the page's top bar (<div class="nm-top">…</div>)
