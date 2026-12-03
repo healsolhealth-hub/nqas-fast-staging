@@ -22844,6 +22844,30 @@ body.nd-on .toast{bottom:96px;white-space:normal;max-width:calc(100vw - 32px);te
 #nf-dept-app .nx-hero-n{flex-wrap:wrap;row-gap:10px;}
 #nf-dept-app .nx-hero-n b{font-size:clamp(20px,7vw,26px);overflow-wrap:anywhere;}
 #nf-dept-app .nx-hero-n>div{min-width:0;}
+/* ═══ phase colours (3 Dec 2026): baseline blue · implementation green · end-line purple · readiness brown. The day chips keep
+   their status colours; the phase is the bar on top of each chip, the label over each phase and the colour of headings. ═══ */
+#nf-dept-app .ph-b{--ph:#2563EB;--phl:#EAF1FE;--phd:#1D4ED8;--phs:rgba(37,99,235,.35);}
+#nf-dept-app .ph-i{--ph:#1E6B5E;--phl:#E6F2EF;--phd:#135A55;--phs:rgba(30,107,94,.35);}
+#nf-dept-app .ph-e{--ph:#7C3AED;--phl:#F3EEFE;--phd:#6D28D9;--phs:rgba(124,58,237,.35);}
+#nf-dept-app .ph-r{--ph:#B45309;--phl:#FEF3E2;--phd:#92400E;--phs:rgba(180,83,9,.35);}
+#nf-dept-app .ph-c{--ph:#475569;--phl:#F1F5F9;--phd:#334155;--phs:rgba(71,85,105,.35);}
+#nf-dept-app .nx-strip:has(> .nx-dg){gap:14px;align-items:flex-end;}
+#nf-dept-app .nx-dg{flex:none;display:flex;flex-direction:column;gap:5px;}
+#nf-dept-app .nx-dgl{border-bottom:2px solid var(--ph);line-height:1;}
+#nf-dept-app .nx-dgl span{position:sticky;left:0;display:inline-block;padding:0 2px 3px;font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--phd);white-space:nowrap;}
+#nf-dept-app .nx-dgr{display:flex;gap:8px;}
+#nf-dept-app .nx-d[class*="ph-"]{box-shadow:inset 0 4px 0 var(--ph);}
+#nf-dept-app .nx-d.sel[class*="ph-"]{background:var(--ph)!important;border-color:var(--ph)!important;box-shadow:0 4px 10px var(--phs)!important;}
+#nf-dept-app .nx-d.today[class*="ph-"]:not(.sel){border-color:var(--ph);}
+#nf-dept-app .nx-chip.nx-phc{background:var(--phl);color:var(--phd);border:1px solid var(--ph);}
+#nf-dept-app .nx-ban.nx-phb{background:var(--phl);border-color:var(--ph);color:var(--phd);}
+#nf-dept-app .nx-ban.nx-phb span{color:var(--phd)!important;}
+#nf-dept-app .nx-ban.nx-phb .nx-bar > span{background:var(--ph);}
+#nf-dept-app .nx-wk.nx-phw{box-shadow:inset 4px 0 0 var(--ph);}
+#nf-dept-app .nx-pht{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#fff;background:var(--ph);border-radius:6px;padding:2px 6px;margin-right:8px;vertical-align:1px;}
+#nf-dept-app .nx-wk.nx-phw b{color:var(--phd);}
+#nf-dept-app .nx-tr.nx-phr{box-shadow:inset 4px 0 0 var(--phl);}
+#nf-dept-app .ndr-k[class*="ph-"],#nf-dept-app .ncs-k[class*="ph-"]{color:var(--phd);}
 </style>
 <script id="nf-dept-plan">// ══════════════════════════════════════════════════════════════
 // DEPARTMENT CORE — day plan (UPHC, PHC, CHC). Plain functions, no screen code.
@@ -23043,6 +23067,11 @@ function nfMovSplit(s) {
 // ══════════════════════════════════════════════════════════════
 var _nd = null;
 var ND_SCORE = [{ v: 2, k: 'met', t: 'Met' }, { v: 1, k: 'part', t: 'Partial' }, { v: 0, k: 'not', t: 'Not met' }];
+// phase colours (3 Dec 2026, HealSol: tell baseline days from implementation days at a glance). The day chips keep their
+// status colours (checked / waiting / missed); the phase shows as a coloured bar on each chip, a label over each phase,
+// and the colour of the header chip and the result heading. Red / orange stay for Overdue / To do.
+var ND_PHC = { b: 'Baseline', i: 'Implementation', e: 'End-line', r: 'Readiness week', c: 'Catch-up' };
+function ndPhKey(day) { if (day > 100) return 'c'; var S = ndShape(); return day <= S.bN ? 'b' : day <= S.iN ? 'i' : day <= S.eN ? 'e' : 'r'; }
 var ND_PHASE = { baseline: 'Baseline', impl: 'Implementation', endline: 'End-line', ready: 'Readiness week', before: 'Not started', after: 'Programme closed', catchup: 'Catch-up', recheck: 'Catch-up re-check' };
 var ND_METHOD = { SI: 'Staff interview', RR: 'Record review', OB: 'Observation', PI: 'Patient interview' };
 
@@ -24176,7 +24205,8 @@ function ndRemindHTML() {
 function nxCardsHead() {
   var today = Math.min(ndDay(), ndLastDay()), cv = _nd.cv || 'day';
   return '<div class="nx-ph"><div class="nx-ph-in"><div class="nx-ph-r"><h1>Cards</h1><span class="nd-qb" id="nd-q" hidden></span>'
-    + '<span class="nx-chip o">' + (today > 100 ? 'Catch-up · day ' + (today - 100) : ndEsc(ndWeekLabel(Math.max(today, 1))) + ' · Day ' + Math.max(today, 0) + ' / ' + _nd.cfg.days) + '</span></div>'
+    + (function () { var t1 = Math.max(today, 1), k = ndPhKey(t1), wl = ndWeekLabel(t1);   // "Implementation · Week 5 · Day 30 / 60", in the phase colour
+      return '<span class="nx-chip nx-phc ph-' + k + '">' + (today > 100 ? '<span>Catch-up</span> · <span>day ' + (today - 100) + '</span>' : '<span>' + ndEsc(ND_PHC[k]) + '</span>' + (/^Week/.test(wl) ? ' · <span>' + ndEsc(wl) + '</span>' : '') + ' · <span>Day ' + Math.max(today, 0) + ' / ' + _nd.cfg.days + '</span>') + '</span>'; })() + '</div>'
     + '<div class="nx-ul"><button type="button" class="' + (cv === 'day' ? 'on' : '') + '" onclick="ndCv(\'day\')">Daily Cards</button><button type="button" class="' + (cv === 'timeline' ? 'on' : '') + '" onclick="ndCv(\'timeline\')">Timeline</button></div></div></div>';
 }
 function ndCardsHTML() {
@@ -24188,18 +24218,20 @@ function ndCardsHTML() {
   var cuOn = ndCuStarted(), seg = cuOn ? (day > 100 ? 'cu' : 'prog') : 'prog', d1 = seg === 'cu' ? 101 : 1, dN = seg === 'cu' ? ndLastDay() : n;   // Step 3: catch-up days
   if (cuOn) h += '<div class="nx-seg ng-seg"><button type="button" class="' + (seg === 'prog' ? 'on' : '') + '" onclick="_nd.cday=' + n + ';ndRender()">Programme · ' + n + ' days</button><button type="button" class="' + (seg === 'cu' ? 'on' : '') + '" onclick="_nd.cday=' + Math.min(today, ndLastDay()) + ';ndRender()">Catch-up · ' + ND_GRAD.cuDays + ' days</button></div>';
   h += '<div class="nx-strip" id="nd-ds">';
+  var gk = null;   // days grouped by phase: a label over each phase (it stays in view while its days scroll by)
   for (var d = d1; d <= dN; d++) {
-    var st = _nd.view ? nxFacSt(d) : ndDaySt(d), can = d <= today;
-    h += '<button type="button" class="nx-d ds-day ' + st + (d === day ? ' sel' : '') + '" title="' + (d > 100 ? 'Catch-up day ' + (d - 100) : 'Day ' + d) + ' · ' + ndEsc(nxLongDate(nxDateOf(d))) + ' · ' + ndEsc(ND_ST[st].t) + '"' + (can ? ' onclick="ndOpenDay(' + d + ')"' : ' disabled') + '><small>' + ndEsc(nxWd(d)) + '</small><b>' + (d > 100 ? d - 100 : d) + '</b><small>' + ndEsc(String(nxLongDate(nxDateOf(d))).replace(/ \d{4}$/, '')) + '</small></button>';
+    var st = _nd.view ? nxFacSt(d) : ndDaySt(d), can = d <= today, pk = ndPhKey(d);
+    if (pk !== gk) { h += (gk ? '</div></div>' : '') + '<div class="nx-dg ph-' + pk + '"><div class="nx-dgl"><span>' + ndEsc(ND_PHC[pk]) + '</span></div><div class="nx-dgr">'; gk = pk; }
+    h += '<button type="button" class="nx-d ds-day ph-' + pk + ' ' + st + (d === day ? ' sel' : '') + '" title="' + (d > 100 ? 'Catch-up day ' + (d - 100) : 'Day ' + d) + ' · ' + ndEsc(nxLongDate(nxDateOf(d))) + ' · ' + ndEsc(ND_ST[st].t) + '"' + (can ? ' onclick="ndOpenDay(' + d + ')"' : ' disabled') + '><small>' + ndEsc(nxWd(d)) + '</small><b>' + (d > 100 ? d - 100 : d) + '</b><small>' + ndEsc(String(nxLongDate(nxDateOf(d))).replace(/ \d{4}$/, '')) + '</small></button>';
   }
-  h += '</div><div class="nx-leg"><span><i class="g">●</i> Checked</span><span><i class="a">●</i> Waiting for the check</span><span><i class="r">●</i> Missed — still open</span></div>';
+  h += (gk ? '</div></div>' : '') + '</div><div class="nx-leg"><span><i class="g">●</i> Checked</span><span><i class="a">●</i> Waiting for the check</span><span><i class="r">●</i> Missed — still open</span></div>';
   var depts = ndCardDepts(day);
   if (!depts.length) return h + '<div class="nx-card"><div class="nx-empty"><i class="ti ti-calendar"></i>No card for you on Day ' + day + '<br><small>' + ndEsc(ndDayTitle(day)) + '</small></div></div></div>';
   if (!_nd.cdept || !depts.some(function (x) { return x.id === _nd.cdept; })) _nd.cdept = depts[0].id;
   var me = ndMob(), fillD = depts.filter(function (x) { return !_nd.view && ndFills(x.id, me); }), sc = 0, tot = 0;
   fillD.forEach(function (x) { var c = ndPc(x.id, day)[me] || {}, ids = ndMyIds(x.id, day, me); tot += ids.length; sc += ids.filter(function (i) { return (c.s || {})[i] !== undefined; }).length; });
   var info = ndDayInfo(_nd.cdept, day), cur = ndDeptDef(_nd.cdept);
-  h += '<div class="nx-ban b"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:13.5px">' + ndEsc(ND_PHASE[info.phase] || ndWeekLabel(day)) + ' · ' + (day > 100 ? 'Catch-up day ' + (day - 100) : 'Day ' + day) + ' · ' + ndEsc(cur.name) + '</b>' + (tot ? '<b style="font-size:12.5px">' + sc + '/' + tot + '</b>' : '') + '</div>'
+  h += '<div class="nx-ban b nx-phb ph-' + ndPhKey(day) + '"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:13.5px">' + ndEsc(ND_PHASE[info.phase] || ndWeekLabel(day)) + ' · ' + (day > 100 ? 'Catch-up day ' + (day - 100) : 'Day ' + day) + ' · ' + ndEsc(cur.name) + '</b>' + (tot ? '<b style="font-size:12.5px">' + sc + '/' + tot + '</b>' : '') + '</div>'
     + (tot ? '<span class="nx-bar b"><span style="width:' + Math.round(100 * sc / tot) + '%"></span></span>' : '')
     + '<span style="font-size:11.5px;color:#1E3A8A">' + (day === Math.min(today, ndLastDay()) ? 'Today' : day > 100 ? 'Catch-up day ' + (day - 100) : 'Day ' + day) + ': ' + depts.length + ' department' + (depts.length > 1 ? 's' : '') + (fillD.length ? ' for your role' : '') + ' · ' + ndEsc(depts.map(function (x) { return x.id; }).join(', ')) + '</span></div>';
   if (depts.length > 1) h += '<div class="nx-pills">' + depts.map(function (x) {
@@ -24295,7 +24327,7 @@ function ndTimelineHTML() {
   for (var w = cw; w >= 0; w--) {
     var wd = rows.slice(w * 7, w * 7 + 7), a = wd[0], z = wd[wd.length - 1], open = !!_ndWkOpen[w];
     var nck = wd.filter(function (x) { return x.st === 'verified'; }).length, nmiss = wd.filter(function (x) { return x.st === 'overdue'; }).length;
-    h += '<button type="button" class="nx-wk" id="nd-wk-' + w + '" onclick="ndWeek(' + w + ')"><b>Week ' + (w + 1) + ' · ' + ndEsc(/^Week/.test(ndWeekLabel(a.day)) ? nxTheme(a.day) : ndWeekLabel(a.day)) + '</b><span>Day ' + a.day + '–' + z.day + (!open ? ' · ' + (nmiss ? nmiss + ' to catch up' : nck + ' checked') : '') + ' <i class="ti ' + (open ? 'ti-chevron-down' : 'ti-chevron-right') + '"></i></span></button>';
+    h += '<button type="button" class="nx-wk nx-phw ph-' + ndPhKey(a.day) + '" id="nd-wk-' + w + '" onclick="ndWeek(' + w + ')"><b><em class="nx-pht">' + ndEsc(ND_PHC[ndPhKey(a.day)]) + '</em>Week ' + (w + 1) + (/^Week/.test(ndWeekLabel(a.day)) ? ' · ' + ndEsc(nxTheme(a.day)) : '') + '</b><span>Day ' + a.day + '–' + z.day + (!open ? ' · ' + (nmiss ? nmiss + ' to catch up' : nck + ' checked') : '') + ' <i class="ti ' + (open ? 'ti-chevron-down' : 'ti-chevron-right') + '"></i></span></button>';
     if (open) wd.forEach(function (m) { if (m.day <= today || w === cw) h += nxTlRow(m, fac); });
   }
   if (cw + 1 < weeks) h += '<div class="nx-wk" style="cursor:default"><b style="color:#64748B">Coming next · Week ' + (cw + 2) + (weeks > cw + 2 ? '–' + weeks : '') + '</b><span>Day ' + ((cw + 1) * 7 + 1) + '–' + n + '</span></div>';
@@ -24310,7 +24342,7 @@ function nxTlRow(m, fac) {
   var lab = m.st === 'verified' ? 'Checked' : m.st === 'awaiting' ? (fac ? 'Being checked' : 'With ' + (depts[0] ? nxCheckerLabel(depts[0].id) : 'checker')) : m.st === 'overdue' ? (fac ? 'Not checked' : 'Catch up') : m.st === 'today' ? 'Today' : m.st === 'upcoming' ? nxWd(m.day) : 'No card';
   if (m.st === 'verified') { var p = nxDayPct(m.day, depts.map(function (d) { return d.id; })); if (p !== null) lab += ' · ' + p + '%'; }
   if (m.st === 'today' && !fac) { var sc = 0, tot = 0; depts.filter(function (d) { return ndFills(d.id, me); }).forEach(function (d) { var c = ndPc(d.id, m.day)[me] || {}, ids = ndMyIds(d.id, m.day, me); tot += ids.length; sc += ids.filter(function (i) { return (c.s || {})[i] !== undefined; }).length; }); if (tot) lab += ' · ' + sc + '/' + tot; }
-  return '<button type="button" class="nx-tr' + (m.day === today ? ' now' : '') + '"' + (m.day <= today ? ' onclick="ndOpenDay(' + m.day + ')"' : ' disabled') + '><span class="nx-tdn ' + m.st + '"><small>DAY</small>' + m.day + '</span><span><b' + (m.day > today ? ' style="color:#64748B"' : '') + '>' + ndEsc(title) + '</b><span class="nx-tg">' + chips + '</span></span><em class="' + m.st + '">' + ndEsc(lab) + '</em></button>';
+  return '<button type="button" class="nx-tr nx-phr ph-' + ndPhKey(m.day) + (m.day === today ? ' now' : '') + '"' + (m.day <= today ? ' onclick="ndOpenDay(' + m.day + ')"' : ' disabled') + '><span class="nx-tdn ' + m.st + '"><small>DAY</small>' + m.day + '</span><span><b' + (m.day > today ? ' style="color:#64748B"' : '') + '>' + ndEsc(title) + '</b><span class="nx-tg">' + chips + '</span></span><em class="' + m.st + '">' + ndEsc(lab) + '</em></button>';
 }
 function ndWeek(w) { _ndWkOpen[w] = !_ndWkOpen[w]; ndKeepScroll(); }
 
@@ -35183,7 +35215,8 @@ if (typeof HINDI_UI === "object") Object.assign(HINDI_UI, {"Full programme (cont
 "TODAY'S CHECK":"आज की जाँच",
 "COUNTED AS CHECKED":"जाँचा हुआ माना गया",
 "Not marked fixed yet.":"अभी सुधार दर्ज नहीं हुआ।",
-"This day is on record — the answers can no longer be changed. Gaps are closed through the fixes.":"यह दिन दर्ज हो चुका है — उत्तर अब नहीं बदले जा सकते। कमियाँ सुधार से बंद होती हैं।"});
+"This day is on record — the answers can no longer be changed. Gaps are closed through the fixes.":"यह दिन दर्ज हो चुका है — उत्तर अब नहीं बदले जा सकते। कमियाँ सुधार से बंद होती हैं।",
+"Readiness week":"तैयारी सप्ताह"});
 </script>
 <script id="nf-hindi-dom">// ══════════════════════════════════════════════════════════════
 // HINDI ON THE PHONE SCREENS (24 Oct 2026)
@@ -47462,7 +47495,7 @@ function ndrKey(dept, day) { return dept + '|' + day; }
 function ndrOn(dept, day) { try { return ncsOn() && !!ndRes(dept, day).chk; } catch (e) { return false; } }
 function ndrIds(dept, day) { var r = ndRes(dept, day).f || {}, plan = ndDayIds(dept, day).concat(ndRecheckIds(dept, day)), seen = {}, out = [];
   plan.concat(Object.keys(r)).forEach(function (id) { if (!seen[id] && r[id] !== undefined) { seen[id] = 1; out.push(id); } }); return out; }
-function ndrPhase(day) { var S = ndShape(); return day <= S.bN ? 'BASELINE · DAY ' + day + ' · RESULT' : 'DAY ' + day + ' · RESULT'; }
+function ndrPhase(day) { return ND_PHC[ndPhKey(day)].toUpperCase() + ' · DAY ' + (day > 100 ? day - 100 : day) + ' · RESULT'; }   // every phase named (3 Dec 2026)
 function ndrGapSt(id) {   // where a gap stands now: [class, label]
   var a = (_nd.actions || {})[id]; if (!a) return ['r', 'No action yet'];
   if (a.status === 'closed') return ['g', 'Fixed ✓']; if (a.status === 'fixed') return ['b', 'Re-check']; if (a.status === 'sup') return ['v', 'Supervisor'];
@@ -47475,7 +47508,7 @@ function ndrDayHTML(dept, day) {
   var key = ndrKey(dept, day), ids = ndrIds(dept, day), f = ndRes(dept, day).f || {}, chk = ndRes(dept, day).chk || {}, A = _nd.actions || {};
   var full = ids.filter(function (id) { return f[id] === 2; }).length, gaps = ids.filter(function (id) { return f[id] < 2; }), sum = 0; ids.forEach(function (id) { sum += f[id] || 0; });
   var pct = ids.length ? Math.round(100 * sum / (2 * ids.length)) : 0, tab = _ndr.tab[key] || (gaps.length ? 'gaps' : 'cps'), d = ndDeptDef(dept);
-  var h = '<div class="ndr"><span class="ndr-k">' + ndrE(ndrPhase(day) + ' · ' + d.name.toUpperCase()) + '</span>'
+  var h = '<div class="ndr"><span class="ndr-k ph-' + ndPhKey(day) + '">' + ndrE(ndrPhase(day) + ' · ' + d.name.toUpperCase()) + '</span>'
     + '<div class="ndr-hero"><div><b>' + pct + '%</b><span>Day ' + day + ' score</span></div><div class="ndr-chips"><span>' + ids.length + ' checked</span><span>' + full + ' full</span><span>' + gaps.length + ' gap' + (gaps.length === 1 ? '' : 's') + '</span></div>'
     + '<small>' + ndrE((ndSolo(dept) ? 'Counted as checked when sent' : 'Compared by ' + (chk.byName || ndName(chk.by))) + (chk.at ? ' · ' + ndShortDate(String(chk.at).slice(0, 10)) : '')) + '</small></div>'
     + '<div class="ndr-seg"><button type="button" class="' + (tab === 'cps' ? 'on' : '') + '" onclick="_ndr.tab[\'' + key + '\']=\'cps\';ndKeepScroll()">Checkpoints · ' + ids.length + '</button><button type="button" class="' + (tab === 'gaps' ? 'on' : '') + '" onclick="_ndr.tab[\'' + key + '\']=\'gaps\';ndKeepScroll()">Gaps to close · ' + gaps.length + '</button></div>';
@@ -47507,7 +47540,7 @@ function ndrGapLine(dept, day, id) {   // "Gap: …" — the things that were no
 function ndrCpHTML(dept, day, id) {
   var f = (ndRes(dept, day).f || {})[id], via = (ndRes(dept, day).via || {})[id], cards = ndPc(dept, day), its = ndCt(id).items, fil = Object.keys(cards).filter(function (m) { var c = cards[m] || {}; return c.done && (c.s || {})[id] !== undefined; });
   var col = f === 2 ? '#2E8B57' : f === 1 ? '#E9A23B' : '#C2553D', bg = f === 2 ? '#E7F4EC' : f === 1 ? '#FBF3E4' : '#FAECE8', a = (_nd.actions || {})[id], chk = ndRes(dept, day).chk || {};
-  var h = '<div class="ndr"><span class="ndr-k">' + ndrE(ndrPhase(day) + ' · ' + ndDeptDef(dept).name.toUpperCase()) + '</span><button type="button" class="ndr-back" onclick="ndrBack()">‹ Day ' + day + ' result</button>'
+  var h = '<div class="ndr"><span class="ndr-k ph-' + ndPhKey(day) + '">' + ndrE(ndrPhase(day) + ' · ' + ndDeptDef(dept).name.toUpperCase()) + '</span><button type="button" class="ndr-back" onclick="ndrBack()">‹ Day ' + day + ' result</button>'
     + '<div class="ncs-sl" style="--c:' + col + ';--b:' + bg + '"><i class="ncs-bar"></i><div class="ncs-top"><div><span class="ncs-kk">' + ndrE(id + ' · ' + ND_SNAME[f].toUpperCase()) + '</span><b>' + ndrE(ndCpTextL(id)) + '</b></div></div><div class="ncs-bd">';
   var mark = function (m, k) { var c = cards[m] || {}, raw = String((c.t || {})[id] || ''), v; if (k === null) { v = (c.s || {})[id]; return (c.r || {})[id] === 'ns' ? ['q', 'Not sure'] : [v === 2 ? 'y' : v === 1 ? 'p' : 'n', ND_SNAME[v]]; }
     if (raw.charAt(k) === 'q') return ['q', 'Not sure']; v = ndTk(raw, its.length)[k]; return v === 1 ? ['y', 'Yes'] : v === 0 ? ['n', 'No'] : ['', 'Not answered']; };
@@ -47528,7 +47561,7 @@ function ndrCpHTML(dept, day, id) {
 function ndrFixHTML(dept, day, id) {
   var a = (_nd.actions || {})[id] || {}, B = typeof ncsBaseOf === 'function' ? ncsBaseOf(dept, id) : null, st = ndrGapSt(id), stp = typeof ndActSteps === 'function' ? ndActSteps(id, a) : { steps: a.how };
   var col = st[0] === 'g' ? '#2E8B57' : '#2B5A9B', bg = st[0] === 'g' ? '#E7F4EC' : '#E8EEF8', fx1 = a.prev ? a.prev.fixed : a.fixed, rc = a.rc || (a.prev || {}).rc;
-  var h = '<div class="ndr"><span class="ndr-k">' + ndrE((day <= ndShape().bN ? 'BASELINE' : 'DAY ' + day) + ' · ' + ndDeptDef(dept).name.toUpperCase()) + '</span><button type="button" class="ndr-back" onclick="ndrBack()">‹ ' + ndrE(id) + ' result</button>'
+  var h = '<div class="ndr"><span class="ndr-k ph-' + ndPhKey(day) + '">' + ndrE((day <= ndShape().bN ? 'BASELINE' : 'DAY ' + day) + ' · ' + ndDeptDef(dept).name.toUpperCase()) + '</span><button type="button" class="ndr-back" onclick="ndrBack()">‹ ' + ndrE(id) + ' result</button>'
     + '<div class="ncs-sl" style="--c:' + col + ';--b:' + bg + '"><i class="ncs-bar"></i><div class="ncs-top"><div><span class="ncs-kk">' + ndrE(id + ' · ' + st[1].toUpperCase()) + '</span><b>' + ndrE(ndCpTextL(id)) + '</b></div>' + (typeof ncsVidBtn === 'function' ? ncsVidBtn(id) : '') + '</div><div class="ncs-bd">';
   h += '<span class="ncs-k2">WHAT THE BASELINE FOUND</span>' + (B ? '<div class="ncs-fd"><span class="ncs-tag s' + B.f + '">' + ND_SNAME[B.f] + '</span><span>' + ndrE((B.miss.length ? 'Not in place: ' + B.miss.slice(0, 4).join(', ') + '. ' : '') + (B.why ? '“' + B.why + '” ' : '') + (B.who.length ? B.who.join(' & ') + ' · baseline Day ' + B.day : 'Baseline Day ' + B.day)) + '</span></div>' : '<span class="ndr-dim">Found after the baseline.</span>');
   h += '<span class="ncs-k2">THE FIX</span><span class="ncs-do">' + ndrE(stp.steps || a.how || '') + '</span><span class="ndr-dim">' + ndrE((a.owners ? 'Each staff member' : ndName(a.owner)) + ' · fix by ' + ndShortDate(a.due) + ' · from ' + (a.level === 'sup' ? 'the Facility Supervisor' : (a.byName || ndName(a.by)) + ' (lead)')) + '</span>';
