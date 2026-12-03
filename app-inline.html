@@ -32648,9 +32648,27 @@ function dmLineFlow(out, staff, present, pid, start, ch) {
 }
 
 // ── UPHC / PHC / CHC: department cards, team checks and actions ──
+// ── UPHC / PHC / CHC lines (2 Dec 2026): the demo answers every published line and knowledge question, so the demo shows the
+//   newest content (demo facilities get it whatever their start date — dept/lines.js). One answer per item, as the app stores it:
+//   1 in place · 0 not · q not sure · 0–5 a sample · a–e the option chosen (A–E the second question at a re-check).
+async function dmLive(t) { try { return (await fbGet('shared/dept_master/' + t + '/live')) || {}; } catch (e) { return {}; } }
+function dmLineItems(L, id) { var e = (L.added || {})[id] || (L.edits || {})[id] || {}; if (e.items === undefined) return null; var its = e.items;
+  if (typeof its === 'string') { try { its = JSON.parse(its); } catch (x) { return null; } } return (its || []).some(function (it) { return it && it.k; }) ? its : null; }
+function dmLineVal(it, ch) { if (it.k === 'sample') return +ch / 5; if (it.k === 'mcq') { var i = 'abcde'.indexOf(ch), I = 'ABCDE'.indexOf(ch); return I >= 0 ? (I === +((it.alt || {}).a) ? 1 : 0) : (i === +it.a ? 1 : 0); } return ch === '1' ? 1 : 0; }
+function dmLineX(its, lvl, seed, re, base) {   // answers aiming at lvl (2 all in place · 1 most · 0 few); returns {x, t, s}
+  var n = its.length, order = its.map(function (_, k) { return k; }).sort(function (a, b) { return dmH(seed + ':' + a) - dmH(seed + ':' + b); });
+  var nBad = lvl === 2 ? 0 : lvl === 1 ? Math.max(1, Math.floor(n * 0.3)) : Math.max(1, Math.ceil(n * 0.6)), bad = {}; order.slice(0, nBad).forEach(function (k) { bad[k] = true; });
+  var x = '', t = '', sum = 0;
+  its.forEach(function (it, k) { var ch, h = dmH(seed + '#' + k), alt = re && it.k === 'mcq' && it.alt && it.alt.opts;
+    if (it.k === 'mcq') { var no = ((alt ? it.alt.opts : it.opts) || []).length || 3, a = +(alt ? it.alt.a : it.a) || 0, pick = bad[k] ? (a + 1 + h % Math.max(1, no - 1)) % no : a; ch = (alt ? 'ABCDE' : 'abcde').charAt(pick); }
+    else if (it.k === 'sample') ch = bad[k] ? String(h % 3) : (h % 4 ? '5' : '4');
+    else ch = bad[k] ? (base && h % 5 === 0 ? 'q' : '0') : '1';
+    var v = dmLineVal(it, ch); sum += v; x += ch; t += ch === 'q' ? 'q' : v >= 0.999 ? '1' : '0'; });
+  var m = n ? sum / n : 0; return { x: x, t: t, s: m >= 0.999 ? 2 : m >= 0.5 ? 1 : 0 };
+}
 async function dmBuildDept(t, start) {
-  var cfg = NF_LEVELS[t], F = DM_FAC[t], staff = dmStaff(t), S = nfDeptShape(cfg), cl = await nfLoadData(cfg.checklist), items = cl.items;
-  var inCharge = F.staff[0][0], pool = F.staff.map(function (s) { return s[0]; }), deps = (cfg.departments || []).filter(function (d) { return !(t === 'chc' && d.id === 'BSU'); });
+  var cfg = NF_LEVELS[t], F = DM_FAC[t], staff = dmStaff(t), S = nfDeptShape(cfg), cl = await nfLoadData(cfg.checklist), items = cl.items, LV = await dmLive(t);
+  var inCharge = F.staff[0][0], pool = F.staff.map(function (s) { return s[0]; }), deps = (cfg.departments || []).slice();   // every department, the Blood Storage Unit too (2 Dec 2026)
   var depts = {}, pc = {}, dc = {}, act = {}, nAct = 0;
   deps.forEach(function (d, i) {
     var lead = d.clinical === false ? pool[pool.length - 1] : pool[i % Math.min(pool.length, t === 'chc' ? 6 : 3)], team = {};
@@ -32659,10 +32677,13 @@ async function dmBuildDept(t, start) {
     var plan = nfDeptPlan(items, d.id, S, {}), latest = {}, gapDay = {}, P = pc[d.id] = {}, D = dc[d.id] = {};
     for (var n = 1; n <= DM_DAY - 1; n++) {
       var day = nfDeptDay(plan, n, S); if (!day.ids.length) continue;
-      var s = {}, f = {}, prog = n <= S.bN ? 0 : Math.min(9, 7 + Math.floor((n - S.bN) / 5));
+      var s = {}, f = {}, xs = {}, ts = {}, prog = n <= S.bN ? 0 : Math.min(9, 7 + Math.floor((n - S.bN) / 5));
       day.ids.forEach(function (id) { var b = dmH(t + id) % 10, base = b < 5 ? 0 : b < 7 ? 1 : 2, v = n <= S.bN ? base : Math.max(latest[id] == null ? base : latest[id], dmH(t + id + n) % 10 < prog ? 2 : base);
+        var its = dmLineItems(LV, id);
+        if (its) { var r = dmLineX(its, v, t + id + ':' + n, n > S.bN && gapDay[id] != null, n <= S.bN); xs[id] = r.x; ts[id] = r.t; v = r.s; }   // the score follows the answers
         s[id] = v; f[id] = v; latest[id] = v; });
-      P['day_' + n] = {}; P['day_' + n][filler] = { s: s, done: { at: dmIso(start, n - 1, 11) } };
+      var card = { s: s, done: { at: dmIso(start, n - 1, 11) } }; if (Object.keys(xs).length) { card.x = xs; card.t = ts; }
+      P['day_' + n] = {}; P['day_' + n][filler] = card;
       D['day_' + n] = { f: f, chk: { by: lead, at: dmIso(start, n - 1, 15) } };
       if (n <= S.bN) day.ids.forEach(function (id) { if (s[id] < 2) gapDay[id] = n; });
     }
@@ -32674,7 +32695,7 @@ async function dmBuildDept(t, start) {
   });
   var fac = { name: F.name, type: t, block: F.block, progId: F.progId, nin: F.nin, choName: F.staff[0][1], contactMobile: inCharge, staff: staff, depts: depts, population: { n: F.pop[0], villages: F.pop[1], at: dmIso(start, 0) }, geo: dmGeo(t, start) };
   if (F.chcKind) fac.chcKind = F.chcKind;
-  if (t === 'chc') { fac.depts.BSU = { off: true }; fac.laqshya = { status: 'state_certified' }; }
+  if (t === 'chc') fac.laqshya = { status: 'state_certified' };
   if (t === 'phc') fac.certs = { c1: { name: 'Kayakalp', note: '2024 · commendation', at: dmIso(start, 0) } };
   return { fac: fac, data: { sc_pcards: pc, sc_dcards: dc, sc_dactions: act } };
 }
@@ -47660,12 +47681,14 @@ function ndlKick(id) { var its = ndCt(id).items, q = its.filter(function (it) { 
 // ── wiring ──
 (function () {
   // which facilities get lines: Day 1 on or after the date they were published (linesFrom); others keep the checklist's things
+  // (demo facilities always get them, so every screen can be checked with the newest content)
   if (typeof ndCt === 'function') { var o = ndCt; ndCt = function (id) {
     _nd.ct = _nd.ct || {}; if (_nd.ct[id]) return _nd.ct[id];
     var c = o.apply(this, arguments);
     try { if (ndlIsLines(c.items)) {
       var L = _nd.live || {}, e = (L.added || {})[id] || (L.edits || {})[id] || {}, from = e.linesFrom || '', st = (_nd.fac && _nd.fac.startDate) || '';
-      if (from && st && st < from) { var b = (_nd.base0 || {})[id], row = _nd.byId[id] || [], m = String(row[6] || '').split('/').filter(Boolean);
+      var demo = !!((_nd.fac || {}).showcase || /-DMO-/.test(_nd.code || ''));   // demo facilities always show the newest content (2 Dec 2026)
+      if (from && st && st < from && !demo) { var b = (_nd.base0 || {})[id], row = _nd.byId[id] || [], m = String(row[6] || '').split('/').filter(Boolean);
         c.items = nfMovSplit(b ? b[7] : '').map(function (t) { return { t: t, h: (typeof nfDeptHi === 'function' ? nfDeptHi(t) : ''), m: m.slice() }; }); c.lines = false; }
       else c.lines = true; } } catch (e2) {}
     return c; }; }
