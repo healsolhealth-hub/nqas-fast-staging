@@ -8781,7 +8781,7 @@ function scb2RenderTimeline(){
     var wd=M.days.slice(w*7,w*7+7), a=wd[0], z=wd[wd.length-1];
     h+='<div class="scb2-wk'+(_scb2Open[w]?' open':'')+'" id="scb2-wk-'+w+'">'
       +'<button type="button" class="scb2-wk-hd" onclick="scb2ToggleWeek('+w+')">'
-      +'<div class="scb2-wk-t"><div class="scb2-wk-n">'+scEsc(scb2L('Week'))+' '+(w+1)+'</div>'
+      +'<div class="scb2-wk-t"><div class="scb2-wk-n">'+scEsc(w===0?scb2L('Baseline'):w<=6?scb2L('Implementation')+' · '+scb2L('Week')+' '+w:w===7?scb2L('End-line'):scb2L('Readiness week'))+'</div>'   // phase + implementation week (3 Dec 2026)
       +'<div class="scb2-wk-d">'+scEsc(scb2L('Days'))+' '+a.day+'–'+z.day+(a.date?' · '+scEsc(a.date)+' – '+scEsc(z.date):'')+'</div></div>'
       +'<div class="scb2-sq">'+wd.map(function(m){ return '<span class="scb2-st-'+m.status+(m.isToday?' scb2-now':'')+'"></span>'; }).join('')+'</div>'
       +'<i class="ti ti-chevron-down"></i></button><div class="scb2-wk-b">'
@@ -12887,7 +12887,7 @@ function scRvActCardHTML(st,a,opts){
     +(a.itemText?'<div class="scrv-item">MoV: '+scEsc(a.itemText)+'</div>':'')
     +(a.itemText&&a.action==='Make this met: '+a.itemText?'':'<div class="scrv-text">'+scEsc(a.action||'')+'</div>')
     +'<div class="scq-muted">'+scEsc(t('Re-check by'))+' '+scEsc(a.dueDate?scFmtDate(a.dueDate):'—')+' · '+scEsc(t('Assigned by'))+' '+scEsc(a.assignedBy||'—')+(a.assignedByRole?' ('+scEsc(a.assignedByRole)+')':'')
-    +(a.source==='peer-review'?' · from peer review':a.source==='recheck'?' · re-check request':a.source==='baseline-plan'?' · baseline plan':a.source==='week-plan'?' · Week '+scEsc(a.week)+' focus':'')+'</div>'
+    +(a.source==='peer-review'?' · from peer review':a.source==='recheck'?' · re-check request':a.source==='baseline-plan'?' · baseline plan':a.source==='week-plan'?' · Week '+scEsc(+a.week-1)+' focus':'')+'</div>'
     +(a.doneAt?'<div class="scrv-note">✓ Done '+scEsc(scFmtDate(a.doneAt))+' by '+scEsc(a.doneBy||'')+(a.doneNote?' — '+scEsc(a.doneNote):'')+'</div>':'')
     +(a.reviewNote&&s!=='closed'?'<div class="scrv-note bad">Supervisor: '+scEsc(a.reviewNote)+'</div>':'')
     +(a.closedAt?'<div class="scrv-note ok">Closed '+scEsc(scFmtDate(a.closedAt))+' by '+scEsc(a.closedBy||'')+'</div>':'')
@@ -13130,7 +13130,7 @@ Object.assign(HINDI_UI,{'Implementation':'क्रियान्वयन','Re
   'Nothing to fix today — re-check any Full checkpoint if you are unsure, then mark the card done.':'आज सुधारने को कुछ नहीं — किसी पूर्ण चेकपॉइंट पर संदेह हो तो दोबारा जाँचें, फिर कार्ड पूरा करें।',
   'Re-score every item of your checkpoints. This is the end-line, compared with your baseline.':'अपने चेकपॉइंट की हर बात दोबारा स्कोर करें। यह एंड-लाइन है, जिसकी तुलना बेसलाइन से होगी।',
   'Last time':'पिछली बार','Action':'कार्य'});
-SC_IMPL_WEEKS.forEach(function(w,i){ HINDI_UI['Implementation · Week '+(i+2)+' · '+w.title]='क्रियान्वयन · सप्ताह '+(i+2)+' · '+w.hi; });
+SC_IMPL_WEEKS.forEach(function(w,i){ HINDI_UI['Implementation · Week '+(i+1)+' · '+w.title]='क्रियान्वयन · सप्ताह '+(i+1)+' · '+w.hi; });
 SC_BASELINE.forEach(function(g){ HINDI_UI['Revision (end-line) — '+g.title]='पुनरीक्षण (एंड-लाइन) — '+g.hi; });
 
 // ── fixed daily slices ─────────────────────────────────────────
@@ -13161,9 +13161,9 @@ function scImplDay(progId,di){
   var w=SC_IMPL_WEEKS[p.week], cps=p.ids.map(function(id){ return scCpmApply({},id); });
   var stds=[]; cps.forEach(function(c){ if(c.std&&stds.indexOf(c.std)<0) stds.push(c.std); });
   var roles={}; cps.forEach(function(c){ scCpRoles(c).forEach(function(r){ roles[r]=1; }); });
-  var title='Implementation · Week '+(p.week+2)+' · '+w.title;
-  var day={day:di+1,aoc:w.key,service:'Implementation',title:title,titleHi:'क्रियान्वयन · सप्ताह '+(p.week+2)+' · '+w.hi,
-    task:'Week '+(p.week+2)+', day '+(p.k+1)+' of 7 ('+stds.join(', ')+'): fix your gaps and finish the actions your Supervisor assigned, then re-score those checkpoints. Full checkpoints only need a re-check if you are unsure.',
+  var title='Implementation · Week '+(p.week+1)+' · '+w.title;   // implementation weeks 1–6 (Days 8–49), 3 Dec 2026
+  var day={day:di+1,aoc:w.key,service:'Implementation',title:title,titleHi:'क्रियान्वयन · सप्ताह '+(p.week+1)+' · '+w.hi,
+    task:'Week '+(p.week+1)+', day '+(p.k+1)+' of 7 ('+stds.join(', ')+'): fix your gaps and finish the actions your Supervisor assigned, then re-score those checkpoints. Full checkpoints only need a re-check if you are unsure.',
     me:'',aocTags:w.key.split('+'),methods:['SI','RR','OB','CI'],roles:scDayRoles(roles),cps:cps,isImpl:true,phase:'implementation',week:p.week+2,weekDay:p.k+1,stds:stds};
   _scImplDayCache[key]=day; return day;
 }
@@ -13246,7 +13246,7 @@ function scFocusFor(di,ci){
       if(d.isImpl){
         var focus=scMyCpIdx(di), own=oMine(di), opt=own.filter(function(ci){ return focus.indexOf(ci)<0; });
         var answered=focus.filter(function(ci){ return scNormScore((c.cpScores||[])[ci])!==null; }).length;
-        ban.innerHTML='<div class="scd-b-t"><i class="ti ti-tools"></i> '+scEsc(t('Implementation'))+' · '+scEsc(t('Week'))+' '+d.week+' · '+scEsc(t('Day'))+' '+(di+1)+'</div>'
+        ban.innerHTML='<div class="scd-b-t"><i class="ti ti-tools"></i> '+scEsc(t('Implementation'))+' · '+scEsc(t('Week'))+' '+(d.week-1)+' · '+scEsc(t('Day'))+' '+(di+1)+'</div>'
           +'<div class="scd-b-s">'+scEsc(hi?d.titleHi.replace(/^क्रियान्वयन · सप्ताह \d+ · /,''):SC_IMPL_WEEKS[d.week-2].title)+' · '+scEsc(d.stds.join(', '))+'</div>'
           +'<div class="scd-b-p"><div><div style="width:'+(focus.length?Math.round(answered/focus.length*100):100)+'%"></div></div><b>'+answered+'/'+focus.length+'</b> '+scEsc(t('to work on today'))+'</div>'
           +(focus.length?'':'<div class="scd-b-h">'+scEsc(t('Nothing to fix today — re-check any Full checkpoint if you are unsure, then mark the card done.'))+'</div>');
@@ -13356,7 +13356,7 @@ function scCpDays(progId,cpId){
 function scDpWeekOf(day){ return Math.floor((day-8)/7); }
 function scDpDayLabel(day){
   if(day<=7) return 'Day '+day+' · Baseline · '+SC_BASELINE[day-1].title;
-  if(day<=49){ var w=scDpWeekOf(day); return 'Day '+day+' · Week '+(w+2)+' · '+SC_IMPL_WEEKS[w].title; }
+  if(day<=49){ var w=scDpWeekOf(day); return 'Day '+day+' · Week '+(w+1)+' · '+SC_IMPL_WEEKS[w].title; }
   return 'Day '+day;
 }
 // facilities with saved progress on given days (to warn before a move)
@@ -13389,7 +13389,7 @@ async function scCpMoveDay(id){
   var oldImpl=cur.impl;
   if(newImpl&&newImpl!==oldImpl){ days.push(oldImpl,newImpl);
     var themeW=(function(){ for(var i=0;i<SC_IMPL_WEEKS.length;i++){ if(SC_IMPL_WEEKS[i].match(c)) return i; } return -1; })();
-    if(scDpWeekOf(newImpl)!==themeW) notes.push('Implementation Day '+newImpl+' is outside its theme week (Week '+(themeW+2)+' · '+SC_IMPL_WEEKS[themeW].title+').'); }
+    if(scDpWeekOf(newImpl)!==themeW) notes.push('Implementation Day '+newImpl+' is outside its theme week (Week '+(themeW+1)+' · '+SC_IMPL_WEEKS[themeW].title+').'); }
   if(!newImpl&&c.implDay) days.push(oldImpl);
   var facs=scDpFacilitiesOn(days.filter(function(x,i,a){ return a.indexOf(x)===i; }),'*');
   if(facs.length) notes.push(facs.length+' facilit'+(facs.length===1?'y has':'ies have')+' saved progress on these days ('+facs.slice(0,5).join(', ')+(facs.length>5?' …':'')+'). Scores on those two days may attach to the wrong checkpoint — reset that test progress after moving.');
@@ -14461,7 +14461,7 @@ function nfRenderToday(){
   var focus=pre?[]:scMyCpIdx(today), c=getCHOCard(today), d=getDay(today);
   var answered=focus.filter(function(ci){ return scNormScore((c.cpScores||[])[ci])!==null; }).length;
   var theme=today<7?(hi?SC_BASELINE[today].hi:SC_BASELINE[today].title):today<49?(hi?SC_IMPL_WEEKS[Math.floor((today-7)/7)].hi:SC_IMPL_WEEKS[Math.floor((today-7)/7)].title):today<56?(hi?SC_BASELINE[today-49].hi:SC_BASELINE[today-49].title):(d.title||'');
-  var wk=today<7?'':today<49?t('Week')+' '+(Math.floor((today-7)/7)+2)+' · ':'';
+  var wk=today<7?'':today<49?t('Week')+' '+(Math.floor((today-7)/7)+1)+' · ':'';   // implementation week: Days 8–14 = Week 1 (3 Dec 2026)
   var role=choState.roleId||'CHO', fname=(((choState.facility||{}).name||''));
   var html='<div class="nf-top"><div class="nf-top-l"><small>'+scEsc(fname)+nfProBadge(choState.facility)+' · '+scEsc(role)+'</small><h1>'+scEsc(typeof blsGreet==='function'?blsGreet():t('Namaste'))+', '+scEsc(nfFirstName())+'</h1></div>'
     +'<button type="button" class="nf-streak" onclick="nfTab(\'progress\')" title="'+scEsc(t('days on time in a row'))+'"><i class="ti ti-flame"></i>'+st.current+'</button></div>';
@@ -14611,7 +14611,7 @@ function nfTab(tab){
 function nfCardsHead(){
   var nav=document.getElementById('cho-nav'); if(!nav) return;
   var h=document.getElementById('nf-cards-head'); if(!h){ h=document.createElement('div'); h.id='nf-cards-head'; nav.insertBefore(h,nav.firstChild); }
-  var today=scb1TodayIdx(), wk=today<7?t('Baseline'):today<49?t('Week')+' '+(Math.floor((today-7)/7)+2):today<56?(_appLang==='hi'?'एंड-लाइन':'End-line'):t('Readiness week');
+  var today=scb1TodayIdx(), wk=today<7?t('Baseline'):today<49?t('Implementation')+' · '+t('Week')+' '+(Math.floor((today-7)/7)+1):today<56?(_appLang==='hi'?'एंड-लाइन':'End-line'):t('Readiness week');
   h.innerHTML='<h1>'+scEsc(t('Cards'))+'</h1><span class="nf-chip o">'+scEsc(wk)+' · '+scEsc(t('Day'))+' '+(today+1)+' / 60</span>';
 }
 (function(){
@@ -15635,7 +15635,7 @@ function nfPhaseCardHTML(fac,day,blDone){
   var start=fac&&fac.startDate, idx=day==null?-1:day<1?-1:day<=7?0:day<=49?1:day<=56?2:day<=60?3:4;
   var dt=function(d){ return start?scFmtDate(scAddDays(start,d-1)).replace(/ \d{4}$/,''):''; };
   var name=idx<0?'Not started':idx>3?'Programme complete':NF_PHASES[idx].k;
-  var sub=idx<0?(start?'Starts '+scFmtDate(start):'Start date not set'):idx===0?'Day '+day+' of 7 · rapid audit of every checkpoint':idx===1?'Week '+(2+Math.floor((day-8)/7))+' of 7 · Day '+day+' / 60<br>This week: '+scEsc(SC_IMPL_WEEKS[Math.floor((day-8)/7)].title)+' · '+(6-((day-8)%7))+' day'+(6-((day-8)%7)===1?'':'s')+' left':idx===2?'Day '+day+' / 60 · end-line re-score of every checkpoint':idx===3?'Day '+day+' / 60 · end-line verification, final review and graduation':'All 60 days done';
+  var sub=idx<0?(start?'Starts '+scFmtDate(start):'Start date not set'):idx===0?'Day '+day+' of 7 · rapid audit of every checkpoint':idx===1?'Implementation week '+(1+Math.floor((day-8)/7))+' of 6 · Day '+day+' / 60<br>This week: '+scEsc(SC_IMPL_WEEKS[Math.floor((day-8)/7)].title)+' · '+(6-((day-8)%7))+' day'+(6-((day-8)%7)===1?'':'s')+' left':idx===2?'Day '+day+' / 60 · end-line re-score of every checkpoint':idx===3?'Day '+day+' / 60 · end-line verification, final review and graduation':'All 60 days done';
   var pct=day==null||day<1?0:Math.min(100,Math.round(day/60*100));
   if(fac&&fac.blDoneOn) blDone=7;   // the baseline closed with a result (28 Nov 2026)
   var warn=(day!=null&&day>7&&blDone!=null&&blDone<7)?'<div class="phx-w">⚠ Baseline incomplete: '+blDone+' of 7 days done</div>':'';
@@ -19756,14 +19756,14 @@ async function nfWpSuggest(hostId){
     upd[scUid('ca')]=scRvNewAction(st,c.cp,c.k,owner,{status:'draft',source:'week-plan',week:P.wk.n,dueDate:P.wk.toDate<scTodayStr()?scAddDays(scTodayStr(),3):P.wk.toDate,members:mem,memberGaps:mg,shared:c.shared||null});
   });
   try{ await db.ref('sc_corrective/'+st.code).update(upd); }catch(e){ showToast('Could not create the focus actions — check connection.','err'); return; }
-  showToast(P.picks.length+' focus action'+(P.picks.length===1?'':'s')+' suggested for Week '+P.wk.n+' — check them, then Publish week plan.','ok');
+  showToast(P.picks.length+' focus action'+(P.picks.length===1?'':'s')+' suggested for Week '+(P.wk.n-1)+' — check them, then Publish week plan.','ok');
   st.tab='gaps'; await scRvRefresh(hostId);
 }
 function nfWpCardHTML(st){
   var P=nfWpPlan(st); if(!P) return '';
   var H=scJs(st.hostId), can=scRvCanAssign(st.code), wk=P.wk;
   var dots=function(n){ var h=''; for(var i=0;i<NF_WP.perWeek;i++) h+='<i class="'+(i<n?'on':'')+'"></i>'; return '<span class="nfwp-dots">'+h+'</span>'; };
-  return '<div class="nfwp" id="nfwp-'+scEsc(st.hostId)+'"><div class="nfwp-h">🎯 Week '+wk.n+' focus plan <small>Day '+wk.from+'–'+wk.to+(wk.upcoming?' · starts '+scFmtDate(wk.fromDate):'')+'</small></div>'
+  return '<div class="nfwp" id="nfwp-'+scEsc(st.hostId)+'"><div class="nfwp-h">🎯 Week '+(wk.n-1)+' focus plan <small>Day '+wk.from+'–'+wk.to+(wk.upcoming?' · starts '+scFmtDate(wk.fromDate):'')+'</small></div>'
     +'<div class="nfwp-th">Theme: <b>'+scEsc(wk.w.title)+'</b></div>'
     +'<div class="nfwp-intro">Up to '+NF_WP.perWeek+' actions per person each week — this week\'s theme first, then the weakest items. A fix the whole team shares (register, display, stock) goes once to the role\'s Lead, together with the others; knowledge and skill items go to each person.</div>'
     +P.people.map(function(p){ return '<div class="nfwp-p"><div><b>'+scEsc(p.name)+'</b><span class="fa-chip">'+scEsc(p.role)+'</span>'+(p.isLead?'<span class="fa-chip lead">⭐ Lead</span>':'')+'</div>'
@@ -23748,7 +23748,7 @@ function ndDayTitle(day) {
 // ═══ Cards tab in the SC design (17 Oct): Cards head · Day / Timeline switch · facility bar · day strip · the day card ═══
 function ndCur() { return _nd.card || { dept: _nd.cdept, day: _nd.cday }; }
 function ndAocColor(a) { try { if (typeof getAoCDef === 'function') { var c = (getAoCDef(a) || {}).color; if (c) return c; } } catch (e) {} return '#1E6B5E'; }
-function ndWeekLabel(day) { var S = ndShape(); if (day > 100) return day - 100 > ND_GRAD.cuWork ? 'Catch-up re-check' : 'Catch-up week ' + Math.ceil((day - 100) / 7); return day <= S.bN ? 'Baseline' : day <= S.iN ? 'Week ' + (Math.floor((day - S.i1) / 7) + 1 + Math.ceil(S.base / 7)) : day <= S.eN ? 'End-line' : 'Readiness week'; }
+function ndWeekLabel(day) { var S = ndShape(); if (day > 100) return day - 100 > ND_GRAD.cuWork ? 'Catch-up re-check' : 'Catch-up week ' + Math.ceil((day - 100) / 7); return day <= S.bN ? 'Baseline' : day <= S.iN ? 'Week ' + (Math.floor((day - S.i1) / 7) + 1) : day <= S.eN ? 'End-line' : 'Readiness week'; }
 function ndCardDepts(day) {   // my departments with a card on this day: the ones I fill first, then the ones I check
   var me = ndMob();
   return ndMyDepts().filter(function (d) { return ndDayIds(d.id, day).length && (_nd.view || (ndFills(d.id, me) && ndMyIds(d.id, day, me).length) || ndCanCheck(d.id, me)); })
@@ -24327,10 +24327,10 @@ function ndTimelineHTML() {
   for (var w = cw; w >= 0; w--) {
     var wd = rows.slice(w * 7, w * 7 + 7), a = wd[0], z = wd[wd.length - 1], open = !!_ndWkOpen[w];
     var nck = wd.filter(function (x) { return x.st === 'verified'; }).length, nmiss = wd.filter(function (x) { return x.st === 'overdue'; }).length;
-    h += '<button type="button" class="nx-wk nx-phw ph-' + ndPhKey(a.day) + '" id="nd-wk-' + w + '" onclick="ndWeek(' + w + ')"><b><em class="nx-pht">' + ndEsc(ND_PHC[ndPhKey(a.day)]) + '</em>Week ' + (w + 1) + (/^Week/.test(ndWeekLabel(a.day)) ? ' · ' + ndEsc(nxTheme(a.day)) : '') + '</b><span>Day ' + a.day + '–' + z.day + (!open ? ' · ' + (nmiss ? nmiss + ' to catch up' : nck + ' checked') : '') + ' <i class="ti ' + (open ? 'ti-chevron-down' : 'ti-chevron-right') + '"></i></span></button>';
+    h += '<button type="button" class="nx-wk nx-phw ph-' + ndPhKey(a.day) + '" id="nd-wk-' + w + '" onclick="ndWeek(' + w + ')"><b><em class="nx-pht">' + ndEsc(ND_PHC[ndPhKey(a.day)]) + '</em>' + (/^Week/.test(ndWeekLabel(a.day)) ? ndEsc(ndWeekLabel(a.day)) + ' · ' + ndEsc(nxTheme(a.day)) : '') + '</b><span>Day ' + a.day + '–' + z.day + (!open ? ' · ' + (nmiss ? nmiss + ' to catch up' : nck + ' checked') : '') + ' <i class="ti ' + (open ? 'ti-chevron-down' : 'ti-chevron-right') + '"></i></span></button>';
     if (open) wd.forEach(function (m) { if (m.day <= today || w === cw) h += nxTlRow(m, fac); });
   }
-  if (cw + 1 < weeks) h += '<div class="nx-wk" style="cursor:default"><b style="color:#64748B">Coming next · Week ' + (cw + 2) + (weeks > cw + 2 ? '–' + weeks : '') + '</b><span>Day ' + ((cw + 1) * 7 + 1) + '–' + n + '</span></div>';
+  if (cw + 1 < weeks) h += '<div class="nx-wk" style="cursor:default"><b style="color:#64748B">Coming next</b><span>Day ' + ((cw + 1) * 7 + 1) + '–' + n + '</span></div>';
   h += '</div>';
   if (sum.overdue && !fac) h += '<div class="nx-dim nx-c">A missed day stays open until ' + ndEsc(ckLab) + ' has checked that day — tap it to catch up.</div>';
   return h;
@@ -29490,8 +29490,8 @@ function sccPlanHTML() {
   if (_scCpmUi.pkg === 'all') _scCpmUi.pkg = '12B';
   var pk = sccPk(), cols = sccPlanCols(), sel = _scc.psel ? scCpmGet(_scc.psel) : null, sd = sel ? sccDays(sel) : null, ro = typeof ceRO === 'function' && ceRO();
   var ph = function (k, l, fr) { return '<button type="button" class="ph-' + ({ bl: 'baseline', impl: 'impl', rev: 'endline', rd: 'ready' })[k] + (_scc.ph === k ? ' on' : '') + '" style="flex:' + fr + '" onclick="_scc.ph=\'' + k + '\';_scc.psel=null;scCpmRender()">' + l + '</button>'; };
-  var wk = _scc.ph === 'impl' ? '<div class="nm-wk" role="tablist" aria-label="Implementation week">' + SC_IMPL_WEEKS.map(function (w, i) { return '<button type="button" role="tab" aria-selected="' + (_scc.wk === i) + '" class="' + (_scc.wk === i ? 'on' : '') + '" title="' + sccE(w.title) + '" onclick="_scc.wk=' + i + ';_scc.psel=null;scCpmRender()">Week ' + (i + 2) + ' <small>· ' + (8 + i * 7) + '–' + (14 + i * 7) + '</small></button>'; }).join('') + '</div>'
-    + '<div class="nm-hint">Week ' + (_scc.wk + 2) + ' · ' + sccE(SC_IMPL_WEEKS[_scc.wk].title) + '</div>' : '';
+  var wk = _scc.ph === 'impl' ? '<div class="nm-wk" role="tablist" aria-label="Implementation week">' + SC_IMPL_WEEKS.map(function (w, i) { return '<button type="button" role="tab" aria-selected="' + (_scc.wk === i) + '" class="' + (_scc.wk === i ? 'on' : '') + '" title="' + sccE(w.title) + '" onclick="_scc.wk=' + i + ';_scc.psel=null;scCpmRender()">Week ' + (i + 1) + ' <small>· ' + (8 + i * 7) + '–' + (14 + i * 7) + '</small></button>'; }).join('') + '</div>'
+    + '<div class="nm-hint">Week ' + (_scc.wk + 1) + ' · ' + sccE(SC_IMPL_WEEKS[_scc.wk].title) + '</div>' : '';
   return '<div class="scc"><p class="ce-lead"><b>Day plans · Sub-Centre ' + pk.slice(5) + ' · 60 days</b> — moves are saved in the draft and reach facilities when you publish</p>'
     + '<section class="nm-card"><div class="nm-phases">' + ph('bl', 'Baseline · 1–7', 7) + ph('impl', 'Implementation · 6 theme weeks · 8–49', 42) + ph('rev', 'End-line · 50–56', 7) + ph('rd', 'Readiness · 57–60', 5) + '</div>' + wk + '</section>'
     + '<div class="nm-psplit"><div class="nm-pcols-wrap"><div class="nm-pcols" style="grid-template-columns:repeat(' + cols.length + ',minmax(104px,1fr));min-width:' + (cols.length * 112) + 'px">'
@@ -43689,7 +43689,7 @@ function imfRender(di) {
   if (!ctx.loaded) { cont.innerHTML = '<div class="bls imf"><div class="nf-card"><span class="nf-skel" style="width:60%;height:16px"></span><span class="nf-skel" style="width:90%;height:12px;margin-top:10px"></span><span class="nf-skel" style="width:80%;height:12px;margin-top:8px"></span></div></div>';
     if (typeof nfLoadFacility === 'function') nfLoadFacility().then(function () { if (_imf.di === di || _imf.di == null) imfRender(di); }); return; }
   var today = scb1TodayIdx(), F = imfFlowList(ctx, di), L = F.list;
-  var head = '<div class="bls-hd"><small>' + imfE(imfT('IMPLEMENTATION · WEEK ' + (Math.floor((di - 7) / 7) + 2) + ' · DAY ' + (di + 1), 'क्रियान्वयन · सप्ताह ' + (Math.floor((di - 7) / 7) + 2) + ' · दिन ' + (di + 1))) + '</small><b>' + imfE(typeof blsTheme === 'function' ? (function () { var w = SC_IMPL_WEEKS[Math.floor((di - 7) / 7)]; return w ? imfT(w.title, w.hi) : ''; })() : '') + '</b></div>';
+  var head = '<div class="bls-hd"><small>' + imfE(imfT('IMPLEMENTATION · WEEK ' + (Math.floor((di - 7) / 7) + 1) + ' · DAY ' + (di + 1), 'क्रियान्वयन · सप्ताह ' + (Math.floor((di - 7) / 7) + 1) + ' · दिन ' + (di + 1))) + '</small><b>' + imfE(typeof blsTheme === 'function' ? (function () { var w = SC_IMPL_WEEKS[Math.floor((di - 7) / 7)]; return w ? imfT(w.title, w.hi) : ''; })() : '') + '</b></div>';
   if (_imf.mode === 'full' && _imf.fullDi === di) { var fi = (F.items.full || []).filter(function (x) { return x.cp.id === _imf.fullId; })[0];
     if (fi) { cont.innerHTML = '<div class="bls imf">' + head + '<button type="button" class="imf-back" onclick="imfFullClose()">‹ ' + imfE(di < today ? imfT('Day ' + (di + 1) + ' fixes', 'दिन ' + (di + 1) + ' के सुधार') : imfT('Back', 'वापस')) + '</button>' + imfFullHTML(fi, ctx) + '</div>'; return; }
     _imf.mode = 'fix'; _imf.fullId = null; }
@@ -45136,7 +45136,7 @@ function imtRender() {
     return '<div class="imt-try"><small>' + pkgE(pkgT('TRY THE QUESTION YOURSELF · NOT SCORED', 'ख़ुद सवाल आज़माएँ · अंक नहीं')) + '</small><b>' + pkgE(hi && q.qh ? q.qh : q.q) + '</b>'
       + o.map(function (t, j) { var cls = p == null ? '' : j === q.a ? ' ok' : j === p ? ' no' : ''; return '<button type="button" class="imt-o' + cls + '" onclick="imtPick(\'' + pkgE(s.id) + '\',' + j + ')">' + (p == null ? '○ ' : j === q.a ? '✓ ' : j === p ? '✗ ' : '○ ') + pkgE(t) + '</button>'; }).join('')
       + (p != null && (q.x || q.xh) ? '<p class="imt-x">' + pkgE(hi && q.xh ? q.xh : q.x) + '</p>' : '') + '</div>'; }).join('');
-  cont.innerHTML = '<div class="bls imf"><div class="bls-hd"><small>' + pkgE(pkgT('IMPLEMENTATION · WEEK ' + (Math.floor(di / 7) + 1) + ' · DAY ' + (di + 1), 'कार्यान्वयन · सप्ताह ' + (Math.floor(di / 7) + 1) + ' · दिन ' + (di + 1))) + '</small></div>'
+  cont.innerHTML = '<div class="bls imf"><div class="bls-hd"><small>' + pkgE(pkgT('IMPLEMENTATION · WEEK ' + Math.max(1, Math.floor((di - 7) / 7) + 1) + ' · DAY ' + (di + 1), 'कार्यान्वयन · सप्ताह ' + Math.max(1, Math.floor((di - 7) / 7) + 1) + ' · दिन ' + (di + 1))) + '</small></div>'
     + '<button type="button" class="imf-back" onclick="imfBackToDay(' + di + ')">‹ ' + pkgE(pkgT('Day ' + (di + 1) + ' fixes', 'दिन ' + (di + 1) + ' के सुधार')) + '</button>'
     + '<div class="bls-slide"><div class="bls-card bls-acc imt-card" style="--acc:#8E6BC4;--acc-t:#F7F3FC"><i class="bls-band"></i><div class="bls-chd"><span class="bls-num">' + (_imt.i + 1) + '</span><div class="bls-chm"><span class="bls-k">' + pkgE(it.cp.id + pkgT(' · TEAM\'S FIX · LEARN HOW', ' · टीम का सुधार · सीखें')) + '</span><div class="bls-cpt">' + pkgE(imfTitle(it.cp)) + '</div><small class="imt-by">' + pkgE(pkgT(imtWho(ctx, x) + ' fix' + (x.who.length > 1 ? '' : 'es') + ' this', imtWho(ctx, x) + ' इसे सुधारते हैं')) + ' · <b class="imt-st imt-st-' + st[0] + '">' + pkgE(stTxt) + '</b></small></div></div>'
     + '<div class="bls-cbody imf-body"><div class="imf-sec"><small>' + pkgE(pkgT('WHAT THE BASELINE FOUND', 'बेसलाइन में क्या मिला')) + '</small>' + found + '</div>' + imfHowHTML(H, done)
@@ -46311,6 +46311,8 @@ function rqChampAll() {
   return out;
 }
 function rqWeekNo(d) { return d == null ? null : Math.max(1, Math.ceil(d / 7)); }
+// the phase and week for a day, as on the staff screens (3 Dec 2026): Baseline · Implementation · Week 4 · End-line · Readiness week
+function rqPhaseWk(d) { return d == null ? null : d <= 7 ? rqT('Baseline', 'बेसलाइन') : d <= 49 ? rqT('Implementation · Week ' + (Math.floor((d - 8) / 7) + 1), 'क्रियान्वयन · सप्ताह ' + (Math.floor((d - 8) / 7) + 1)) : d <= 56 ? rqT('End-line', 'एंड-लाइन') : rqT('Readiness week', 'तैयारी सप्ताह'); }
 function rqOldest(L) { var o = ''; L.forEach(function (x) { if (!o || String(x.at) < o) o = String(x.at); }); if (!o) return null; return Math.max(0, Math.round((Date.parse(new Date().toISOString().slice(0, 10)) - Date.parse(rqIst(o))) / 864e5)); }
 function rqPersonRows(F) {
   var by = {}; F.check.concat(F.sample).forEach(function (x) { var k = x.mob; (by[k] = by[k] || { name: x.name, role: x.role, n: 0, s: 0, list: [] }); by[k].list.push(x); if (x.kind === 'sample') by[k].s++; else by[k].n++; });
@@ -46324,7 +46326,7 @@ function rqWeak(F) { try { var A = scFacilityReadiness(F.f.progId, F.P, F.f.staf
 function rqChampTodayHTML() {
   var me = (_scq.me || {}), A = rqChampAll(), nC = 0, nS = 0, all = []; A.forEach(function (F) { nC += F.check.length; nS += F.sample.length; all = all.concat(F.check, F.sample); });
   var old = rqOldest(A.reduce(function (L, F) { return L.concat(F.check); }, [])), wk = A.length ? rqWeekNo(A[0].day) : null, nf = Object.keys(_scq.facs || {}).length;
-  var h = '<div class="rq-hdr"><span><small>' + rqE(rqT('Quality Champion · ' + nf + ' facilit' + (nf === 1 ? 'y' : 'ies'), 'क्वालिटी चैंपियन · ' + nf + ' केंद्र')) + '</small><b>' + rqE(rqT('Namaste, ', 'नमस्ते, ') + String(me.name || '').split(' ')[0]) + '</b></span>' + (wk ? '<em>' + rqE(rqT('Week ' + wk, 'सप्ताह ' + wk)) + '</em>' : '') + '</div>';
+  var h = '<div class="rq-hdr"><span><small>' + rqE(rqT('Quality Champion · ' + nf + ' facilit' + (nf === 1 ? 'y' : 'ies'), 'क्वालिटी चैंपियन · ' + nf + ' केंद्र')) + '</small><b>' + rqE(rqT('Namaste, ', 'नमस्ते, ') + String(me.name || '').split(' ')[0]) + '</b></span>' + (wk ? '<em>' + rqE(rqPhaseWk(A[0].day)) + '</em>' : '') + '</div>';
   h += '<div class="rq-hero"><small>' + rqE(rqT('TO CHECK THIS WEEK', 'इस सप्ताह जाँचना')) + '</small><b>' + (nC + nS) + ' <span>' + rqE(rqT('fixes' + (old != null && all.length ? ' · oldest waiting ' + old + ' day' + (old === 1 ? '' : 's') : ''), 'सुधार')) + '</span></b>'
     + '<div class="rq-split"><span>' + nC + ' · ' + rqE(rqT('the CHO’s fixes', 'CHO के सुधार')) + '</span><span>' + nS + ' · ' + rqE(rqT('staff fixes picked by the app', 'ऐप ने चुने स्टाफ़ के सुधार')) + '</span></div>'
     + (all.length ? '<button type="button" onclick="rqStartAll()">' + rqE(rqT('Start checking', 'जाँच शुरू करें')) + '</button>' : '<p>' + rqE(rqT('Nothing waiting. The CHO’s fixes appear here when they are done.', 'अभी कुछ नहीं। CHO के सुधार पूरे होने पर यहाँ आएँगे।')) + '</p>') + '</div>';
