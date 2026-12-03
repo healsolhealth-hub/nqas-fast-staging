@@ -32698,11 +32698,12 @@ function dmLineX(its, lvl, seed, re, base) {   // answers aiming at lvl (2 all i
     var v = dmLineVal(it, ch); sum += v; x += ch; t += ch === 'q' ? 'q' : v >= 0.999 ? '1' : '0'; });
   var m = n ? sum / n : 0; return { x: x, t: t, s: m >= 0.999 ? 2 : m >= 0.5 ? 1 : 0 };
 }
-function dmLineFix(its, tt) {   // the fix the app would assign for a baseline: the lines not in place (first item of each, 1-based) and their How to fix
+function dmLineFixes(L, id) { var e = (L.added || {})[id] || (L.edits || {})[id] || {}, f = e.fix; if (typeof f === 'string') { try { f = JSON.parse(f); } catch (x) { f = null; } } return f || {}; }   // published How to fix, by line (Publish moves each line's fx here)
+function dmLineFix(its, tt, FX) {   // the fix the app would assign for a baseline: the lines not in place (first item of each, 1-based) and their How to fix
   if (!its || !tt) return null; var ks = [], how = [];
   for (var i = 0; i < its.length;) { var it = its[i], j = i + 1; if (it.g) while (j < its.length && its[j].g === it.g) j++;
     var miss = false; for (var q = i; q < j; q++) if (tt.charAt(q) !== '1') miss = true;
-    if (miss) { ks.push(i + 1); var fx = it.fx || {};
+    if (miss) { ks.push(i + 1); var fx = it.fx || (FX || {})[String(i + 1)] || {};
       how.push(it.k === 'mcq' ? 'Learn: ' + ((it.tp || [])[0] || it.t) : (it.g || it.t) + (fx.f ? ' — ' + String(fx.f).replace(/\n/g, ' ') : ' — put it in place')); }
     i = j; }
   return ks.length ? { k: ks.join(','), how: how.join('\n').slice(0, 1500) } : null;
@@ -32731,7 +32732,7 @@ async function dmBuildDept(t, start) {
     // an action for every baseline gap: closed once it is Met, otherwise open (due in the coming weeks) or done and waiting for the check
     Object.keys(gapDay).forEach(function (id, k) { var n0 = gapDay[id], met = latest[id] === 2, st = met ? 'closed' : (k % 10 === 0 ? 'fixed' : 'open');
       var o = { dept: d.id, how: DM_HOW[dmH(id) % DM_HOW.length], owner: k % 2 ? filler : lead, due: dmDate(start, Math.max(n0 + 10, DM_DAY - 3 + (k % 20))), status: st, level: 'lead', at: dmIso(start, n0, 10), by: lead };
-      var lf = dmLineFix(dmLineItems(LV, id), baseT[id]); if (lf) { o.how = lf.how; o.k = lf.k; o.lp = {}; o.lp[o.owner] = lf.k; }   // as the app assigns it: one fix per line not in place, with its How to fix
+      var lf = dmLineFix(dmLineItems(LV, id), baseT[id], dmLineFixes(LV, id)); if (lf) { o.how = lf.how; o.k = lf.k; o.lp = {}; o.lp[o.owner] = lf.k; }   // as the app assigns it: one fix per line not in place, with its How to fix
       if (met) o.closedAt = dmIso(start, Math.min(DM_DAY - 2, n0 + 12 + (k % 8)), 12);
       act[id] = o; nAct++; });
   });
@@ -35216,7 +35217,68 @@ if (typeof HINDI_UI === "object") Object.assign(HINDI_UI, {"Full programme (cont
 "COUNTED AS CHECKED":"जाँचा हुआ माना गया",
 "Not marked fixed yet.":"अभी सुधार दर्ज नहीं हुआ।",
 "This day is on record — the answers can no longer be changed. Gaps are closed through the fixes.":"यह दिन दर्ज हो चुका है — उत्तर अब नहीं बदले जा सकते। कमियाँ सुधार से बंद होती हैं।",
-"Readiness week":"तैयारी सप्ताह"});
+"Readiness week":"तैयारी सप्ताह",
+"You lead {n} department":"आप {n} विभाग की लीड हैं",
+"You lead {n} departments":"आप {n} विभागों की लीड हैं",
+"Your team today":"आज आपकी टीम",
+"{n} line":"{n} पंक्ति",
+"{n} lines":"{n} पंक्तियाँ",
+"{n} of {n} things · {n} re-checks after a fix":"{2} में से {1} बातें · सुधार के बाद {3} दोबारा जाँच",
+"{n} of {n} things answered":"{2} में से {1} बातों का उत्तर दिया",
+"{n} of {n} · not started":"{2} में से {1} · शुरू नहीं",
+"NQAS needs {n} overall and in each department":"NQAS को कुल और हर विभाग में {n} चाहिए",
+"your {n} departments {n}":"आपके {1} विभाग {2}",
+"your {n} department {n}":"आपका {1} विभाग {2}",
+"{n} departments below {n}":"{1} विभाग {2} से कम",
+"your check below":"आपकी जाँच नीचे",
+"Fix by {x}":"{x} तक सुधारें",
+"{n} to do":"{n} बाकी",
+"Counted as checked when sent":"भेजते ही जाँचा हुआ माना गया",
+"Gap: {x}":"कमी: {x}",
+"was due {x}":"{x} तक था",
+"Only you fill {x}, so your card counts as checked when you send it; {x} spot-checks a few.":"{1} केवल आप भरते हैं, इसलिए भेजते ही आपका कार्ड जाँचा हुआ माना जाता है; {2} कुछ की जाँच करते हैं।",
+"Facility home":"केंद्र होम",
+"Added":"जोड़ा गया",
+"fix {n} actions":"{n} काम सुधारें",
+"{n} late":"{n} देर से",
+"Closed":"बंद",
+"{n} job":"{n} काम",
+"{n} jobs":"{n} काम",
+"{n} fixes to look at":"देखने के लिए {n} सुधार",
+"{n} fix to look at":"देखने के लिए {n} सुधार",
+"Marked fixed":"सुधार दर्ज",
+"they come up on the next card to compare":"तुलना के लिए अगले कार्ड पर आते हैं",
+"action":"काम",
+"{n} in my departments":"मेरे विभागों में {n}",
+"Coming next":"आगे आने वाले",
+"Not yet at the NQAS criteria":"अभी NQAS मानदंडों पर नहीं",
+"{n} actions overdue — {x}":"{1} काम देर से — {2}",
+"Assigned to {x} by {x} (lead)":"{2} (लीड) ने {1} को सौंपा",
+"What will be checked:":"क्या जाँचा जाएगा:",
+"Usually {n} week":"आमतौर पर {n} सप्ताह",
+"Usually {n} weeks":"आमतौर पर {n} सप्ताह",
+"Usually {n} day":"आमतौर पर {n} दिन",
+"Usually {n} days":"आमतौर पर {n} दिन",
+"Not in place: {x}. Answered by {x} on Day {n}.":"पूरा नहीं: {1}। {2} ने दिन {3} पर उत्तर दिया।",
+"Answered by {x} on Day {n}.":"{1} ने दिन {2} पर उत्तर दिया।",
+"Paediatrician":"बाल रोग विशेषज्ञ",
+"Staff Nurse (IPD)":"स्टाफ नर्स (IPD)",
+"Photo":"फ़ोटो",
+"Sub-Centre":"उप-केंद्र",
+"New here? See how it works":"नए हैं? देखें यह कैसे काम करता है",
+"A {n}-minute tour of the app — no login":"ऐप का {n} मिनट का टूर — बिना लॉगिन",
+"No video for this checkpoint yet":"इस चेकपॉइंट का वीडियो अभी नहीं",
+"No video yet":"अभी वीडियो नहीं",
+"Action {n}":"काम {n}",
+"Checkpoint {n}":"चेकपॉइंट {n}",
+"Action {n} of {n}":"काम {1} / {2}",
+"Baseline: {x}":"बेसलाइन: {x}",
+"Coming up":"आगे आने वाले",
+"{n} overdue actions":"{n} काम देर से",
+"{n} overdue action":"{n} काम देर से",
+"Day {n} of the programme":"कार्यक्रम का दिन {n}",
+"{n} departments":"{n} विभाग",
+"compare":"तुलना करें"});
 </script>
 <script id="nf-hindi-dom">// ══════════════════════════════════════════════════════════════
 // HINDI ON THE PHONE SCREENS (24 Oct 2026)
@@ -35286,8 +35348,8 @@ function nfHiSplitParts(s) {   // split on ' · ' ' | ' ' — ' ' – ', not ins
 function nfHiLine0(s, depth) {
   var d = nfHiDict(s); if (d) return d;
   // dates and days: '30 Nov 2026', 'Sat, 25 Oct'
-  if (/^[\d\s,.\-–\/]*(?:\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|January|February|March|April|June|July|August|September|October|November|December|Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b[\d\s,.\-–\/]*)+$/.test(s))
-    return s.replace(/\b[A-Z][a-z]+\b/g, function (m) { return NF_HI_MON[m] || m; });
+  if (/^[\d\s,.\-–\/]*(?:\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|January|February|March|April|June|July|August|September|October|November|December|Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b[\d\s,.\-–\/]*)+$/i.test(s))
+    return s.replace(/\b[A-Za-z]+\b/g, function (m) { var k = m.charAt(0).toUpperCase() + m.slice(1).toLowerCase(); return NF_HI_MON[k] || m; });
   // numbers: 'Day 4 of 60' → 'Day {n} of {n}'
   var nums = [], key = s.replace(/\d+(?:[.,]\d+)*%?/g, function (m) { nums.push(m); return '{n}'; });
   if (nums.length) { var t = nfHiDict(key); if (t) return nfHiFill(t, nums); }
@@ -35307,7 +35369,21 @@ function nfHiLine0(s, depth) {
   mm = /^([^A-Za-z0-9]*)(.*?)([^A-Za-z0-9.:…!?)]*)$/.exec(s); if (mm && (mm[1] || mm[3]) && mm[2] && mm[2] !== s) { var v = nfHiLine(mm[2].trim(), depth + 1); if (v) return mm[1] + v + mm[3]; }
   // a list: 'Maternity Health, Immunization, Family Planning' — only when every item is known
   if (/,\s/.test(s)) { var L = s.split(/,\s+/), outL = []; for (var q = 0; q < L.length; q++) { var y = nfHiLine(L[q].trim(), depth + 1); if (!y) { outL = null; break; } outL.push(y); } if (outL) return outL.join(', '); }
+  // CAPITALS (3 Dec 2026): eyebrows like 'IMPLEMENTATION · DAY 30 · MATERNITY HEALTH', 'DUE 16 DEC' — the word list in any case
+  if (!/[a-z]/.test(s) && /[A-Z]{3,}/.test(s)) {
+    var c = nfHiDictCI(s); if (c) return c;
+    var nums2 = [], key2 = s.replace(/\d+(?:[.,]\d+)*%?/g, function (m) { nums2.push(m); return '{n}'; });
+    if (nums2.length) { var t2 = nfHiDictCI(key2); if (t2) return nfHiFill(t2, nums2); }
+    if (!/\s[·|—–]\s/.test(s)) { var tc = s.toLowerCase().replace(/(^|[\s(\/&-])([a-z])/g, function (m0, a1, a2) { return a1 + a2.toUpperCase(); });
+      if (tc !== s) { var r2 = nfHiLine(tc, depth + 1); if (r2 && !/[a-z]{2,}/.test(r2)) return r2; } }
+  }
   return null;
+}
+var _nfHiCI = null, _nfHiCIn = -1;
+function nfHiDictCI(k) {   // the word list, ignoring case (for text shown in capitals)
+  var n = (typeof HINDI_UI === 'object' ? Object.keys(HINDI_UI).length : 0) + Object.keys(NF_HI_OVR).length;
+  if (!_nfHiCI || n !== _nfHiCIn) { _nfHiCI = {}; _nfHiCIn = n; var add = function (o) { if (o) Object.keys(o).forEach(function (x) { var l = x.toLowerCase(); if (!_nfHiCI[l]) _nfHiCI[l] = x; }); }; add(NF_HI_OVR); add(typeof HINDI_UI === 'object' ? HINDI_UI : null); }
+  var orig = _nfHiCI[String(k).toLowerCase()]; return orig ? nfHiDict(orig) : null;
 }
 function nfHiText(node) {
   var cur = node.nodeValue; if (!cur || !/[A-Za-z]{2,}/.test(cur)) return;
