@@ -32666,6 +32666,15 @@ function dmLineX(its, lvl, seed, re, base) {   // answers aiming at lvl (2 all i
     var v = dmLineVal(it, ch); sum += v; x += ch; t += ch === 'q' ? 'q' : v >= 0.999 ? '1' : '0'; });
   var m = n ? sum / n : 0; return { x: x, t: t, s: m >= 0.999 ? 2 : m >= 0.5 ? 1 : 0 };
 }
+function dmLineFix(its, tt) {   // the fix the app would assign for a baseline: the lines not in place (first item of each, 1-based) and their How to fix
+  if (!its || !tt) return null; var ks = [], how = [];
+  for (var i = 0; i < its.length;) { var it = its[i], j = i + 1; if (it.g) while (j < its.length && its[j].g === it.g) j++;
+    var miss = false; for (var q = i; q < j; q++) if (tt.charAt(q) !== '1') miss = true;
+    if (miss) { ks.push(i + 1); var fx = it.fx || {};
+      how.push(it.k === 'mcq' ? 'Learn: ' + ((it.tp || [])[0] || it.t) : (it.g || it.t) + (fx.f ? ' — ' + String(fx.f).replace(/\n/g, ' ') : ' — put it in place')); }
+    i = j; }
+  return ks.length ? { k: ks.join(','), how: how.join('\n').slice(0, 1500) } : null;
+}
 async function dmBuildDept(t, start) {
   var cfg = NF_LEVELS[t], F = DM_FAC[t], staff = dmStaff(t), S = nfDeptShape(cfg), cl = await nfLoadData(cfg.checklist), items = cl.items, LV = await dmLive(t);
   var inCharge = F.staff[0][0], pool = F.staff.map(function (s) { return s[0]; }), deps = (cfg.departments || []).slice();   // every department, the Blood Storage Unit too (2 Dec 2026)
@@ -32674,13 +32683,13 @@ async function dmBuildDept(t, start) {
     var lead = d.clinical === false ? pool[pool.length - 1] : pool[i % Math.min(pool.length, t === 'chc' ? 6 : 3)], team = {};
     pool.filter(function (m) { return m !== lead; }).forEach(function (m, j) { if ((j + i) % 3 === 0) team[m] = true; });
     var filler = Object.keys(team)[0] || lead; depts[d.id] = { lead: lead, team: team };
-    var plan = nfDeptPlan(items, d.id, S, {}), latest = {}, gapDay = {}, P = pc[d.id] = {}, D = dc[d.id] = {};
+    var plan = nfDeptPlan(items, d.id, S, {}), latest = {}, gapDay = {}, baseT = {}, P = pc[d.id] = {}, D = dc[d.id] = {};
     for (var n = 1; n <= DM_DAY - 1; n++) {
       var day = nfDeptDay(plan, n, S); if (!day.ids.length) continue;
       var s = {}, f = {}, xs = {}, ts = {}, prog = n <= S.bN ? 0 : Math.min(9, 7 + Math.floor((n - S.bN) / 5));
       day.ids.forEach(function (id) { var b = dmH(t + id) % 10, base = b < 5 ? 0 : b < 7 ? 1 : 2, v = n <= S.bN ? base : Math.max(latest[id] == null ? base : latest[id], dmH(t + id + n) % 10 < prog ? 2 : base);
         var its = dmLineItems(LV, id);
-        if (its) { var r = dmLineX(its, v, t + id + ':' + n, n > S.bN && gapDay[id] != null, n <= S.bN); xs[id] = r.x; ts[id] = r.t; v = r.s; }   // the score follows the answers
+        if (its) { var r = dmLineX(its, v, t + id + ':' + n, n > S.bN && gapDay[id] != null, n <= S.bN); xs[id] = r.x; ts[id] = r.t; v = r.s; if (n <= S.bN) baseT[id] = r.t; }   // the score follows the answers
         s[id] = v; f[id] = v; latest[id] = v; });
       var card = { s: s, done: { at: dmIso(start, n - 1, 11) } }; if (Object.keys(xs).length) { card.x = xs; card.t = ts; }
       P['day_' + n] = {}; P['day_' + n][filler] = card;
@@ -32690,6 +32699,7 @@ async function dmBuildDept(t, start) {
     // an action for every baseline gap: closed once it is Met, otherwise open (due in the coming weeks) or done and waiting for the check
     Object.keys(gapDay).forEach(function (id, k) { var n0 = gapDay[id], met = latest[id] === 2, st = met ? 'closed' : (k % 10 === 0 ? 'fixed' : 'open');
       var o = { dept: d.id, how: DM_HOW[dmH(id) % DM_HOW.length], owner: k % 2 ? filler : lead, due: dmDate(start, Math.max(n0 + 10, DM_DAY - 3 + (k % 20))), status: st, level: 'lead', at: dmIso(start, n0, 10), by: lead };
+      var lf = dmLineFix(dmLineItems(LV, id), baseT[id]); if (lf) { o.how = lf.how; o.k = lf.k; o.lp = {}; o.lp[o.owner] = lf.k; }   // as the app assigns it: one fix per line not in place, with its How to fix
       if (met) o.closedAt = dmIso(start, Math.min(DM_DAY - 2, n0 + 12 + (k % 8)), 12);
       act[id] = o; nAct++; });
   });
