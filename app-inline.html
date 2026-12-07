@@ -8549,6 +8549,23 @@ function scb1Lighten(){
 .scb2-cp-m span.r{background:var(--teal-lt);color:var(--teal-dk);}
 .scb2-foot{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;}
 body.scb1-role-mo #bnav-timeline{display:none;}
+
+/* ═══ phase colours (7 Dec 2026), as in the department app. The day chips keep their status colours; the phase is the bar on
+   top of each chip, the label over the first day of each phase, the header chip, the card kicker and the timeline groups. ═══ */
+.scph-b{--ph:#2563EB;--phl:#EAF1FE;--phd:#1D4ED8;}
+.scph-i{--ph:#1E6B5E;--phl:#E6F2EF;--phd:#135A55;}
+.scph-e{--ph:#7C3AED;--phl:#F3EEFE;--phd:#6D28D9;}
+.scph-r{--ph:#B45309;--phl:#FEF3E2;--phd:#92400E;}
+.ds-scroll.scph-strip{padding-top:17px;}
+.ds-day.scb2-d.scph{overflow:visible;}
+.ds-day.scb2-d.scph::after{content:"";position:absolute;left:7px;right:7px;top:-1.5px;height:3px;border-radius:0 0 3px 3px;background:var(--ph);}
+.ds-day.scb2-d.scph-start{margin-left:10px;}
+.ds-day.scb2-d.scph-start:first-child{margin-left:0;}
+.ds-day.scb2-d.scph-start::before{content:attr(data-ph);position:absolute;left:0;top:-17px;font-size:9.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--phd);white-space:nowrap;line-height:1;}
+.nf-chip.scph{background:var(--phl);color:var(--phd);}
+.bls-hd.scph small{color:var(--phd);}
+.scb2-wk.scph{border-left:4px solid var(--ph);}
+.scb2-wk.scph .scb2-wk-n{color:var(--phd);}
 </style>
 <script>
 // ══════════════════════════════════════════════════════════════
@@ -8713,6 +8730,9 @@ function scb2BuildModel(){
 // DAY STRIP (Daily Cards) — replaces buildDaySelector
 // ══════════════════════════════════════════════════════════════
 function scb2Wd(di){ try{ var iso=nfDayISO(di); if(!iso) return ''; var w=new Date(iso+'T00:00:00').getDay(); return (_appLang==='hi'?['रवि','सोम','मंगल','बुध','गुरु','शुक्र','शनि']:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])[w]; }catch(e){ return ''; } }
+// phase colours (7 Dec 2026), same palette as the department app: baseline blue · implementation green · end-line purple · readiness brown
+function scPhCls(di){ var d=(+di||0)+1; return d<=7?'scph-b':d<=49?'scph-i':d<=56?'scph-e':'scph-r'; }
+function scPhName(di){ var d=(+di||0)+1; return d<=7?scb2L('Baseline'):d<=49?scb2L('Implementation'):d<=56?(_appLang==='hi'?'एंड-लाइन':'End-line'):scb2L('Readiness week'); }
 buildDaySelector=function(){
   var scroll=document.getElementById('ds-scroll'); if(!scroll) return;
   var M=scb2BuildModel(); scroll.innerHTML='';
@@ -8722,6 +8742,7 @@ buildDaySelector=function(){
     var cls='ds-day scb2-d scb2-st-'+m.status+(m.isBoss?' boss-day':'');
     if(m.isToday) cls+=' active today-ring'; else if(m.di===sel) cls+=' scb2-sel';
     if(!M.fac&&!m.mine) cls+=' scx-no-cps';
+    cls+=' scph '+scPhCls(m.di); if(m.day===1||m.day===8||m.day===50||m.day===57){ cls+=' scph-start'; div.setAttribute('data-ph',scPhName(m.di)); }
     div.className=cls;
     var mid=m.date||('AoC '+(m.isBoss?'★':''));
     var low=m.status==='trial'?'<i class="ti ti-lock"></i>':(!M.fac?(m.mine?'<i class="ti ti-user"></i>'+m.mine:'—'):'');
@@ -8732,6 +8753,7 @@ buildDaySelector=function(){
     div.onclick=function(){ scb2DayTap(m.di,'strip'); };
     scroll.appendChild(div);
   });
+  scroll.classList.add('scph-strip');
   scb2StripTo(sel,false);   // 27 Nov: a rebuilt strip stays on the day being shown (it used to jump back)
 };
 // keep the strip on the day whose card is shown — not always today
@@ -8779,7 +8801,7 @@ function scb2RenderTimeline(){
   if(_scb2Open[todayWk]===undefined) _scb2Open[todayWk]=true;
   for(var w=0;w*7<n;w++){
     var wd=M.days.slice(w*7,w*7+7), a=wd[0], z=wd[wd.length-1];
-    h+='<div class="scb2-wk'+(_scb2Open[w]?' open':'')+'" id="scb2-wk-'+w+'">'
+    h+='<div class="scb2-wk scph '+(w===0?'scph-b':w<=6?'scph-i':w===7?'scph-e':'scph-r')+(_scb2Open[w]?' open':'')+'" id="scb2-wk-'+w+'">'
       +'<button type="button" class="scb2-wk-hd" onclick="scb2ToggleWeek('+w+')">'
       +'<div class="scb2-wk-t"><div class="scb2-wk-n">'+scEsc(w===0?scb2L('Baseline'):w<=6?scb2L('Implementation')+' · '+scb2L('Week')+' '+w:w===7?scb2L('End-line'):scb2L('Readiness week'))+'</div>'   // phase + implementation week (3 Dec 2026)
       +'<div class="scb2-wk-d">'+scEsc(scb2L('Days'))+' '+a.day+'–'+z.day+(a.date?' · '+scEsc(a.date)+' – '+scEsc(z.date):'')+'</div></div>'
@@ -14616,7 +14638,7 @@ function nfCardsHead(){
   var nav=document.getElementById('cho-nav'); if(!nav) return;
   var h=document.getElementById('nf-cards-head'); if(!h){ h=document.createElement('div'); h.id='nf-cards-head'; nav.insertBefore(h,nav.firstChild); }
   var today=scb1TodayIdx(), wk=today<7?t('Baseline'):today<49?t('Implementation')+' · '+t('Week')+' '+(Math.floor((today-7)/7)+1):today<56?(_appLang==='hi'?'एंड-लाइन':'End-line'):t('Readiness week');
-  h.innerHTML='<h1>'+scEsc(t('Cards'))+'</h1><span class="nf-chip o">'+scEsc(wk)+' · '+scEsc(t('Day'))+' '+(today+1)+' / 60</span>';
+  h.innerHTML='<h1>'+scEsc(t('Cards'))+'</h1><span class="nf-chip scph '+(typeof scPhCls==='function'?scPhCls(today):'')+'">'+scEsc(wk)+' · '+scEsc(t('Day'))+' '+(today+1)+' / 60</span>';
 }
 (function(){
   var oWel=showWelcomeScreen; showWelcomeScreen=function(){ var r=oWel.apply(this,arguments); try{ if(nfIsStaff()){ _nfTab='today'; nfRenderToday(); nfLoadFacility().then(function(){ if(_nfTab==='today') nfRenderToday(); }); } nfSync(); }catch(e){ console.warn(e); } return r; };
@@ -14953,6 +14975,10 @@ function nfRenderChampOverview(){
           {l:'Upcoming sessions',v:ph('upcoming').length+ph('proposed').length,s:'proposed or scheduled',c:'var(--teal-dk)',onclick:"nfChampView('sessions')"},
           {l:'Needs your action',v:attention.length,s:'sessions to finish',c:attention.length?'var(--red-dk)':'var(--t3)'}],
     attention:null,extraSide:att?'<div class="nfo-card" id="nfc-att-host"></div>':''});
+  if(!rows.length){ var hi=typeof _appLang!=='undefined'&&_appLang==='hi', sup=me.supervisorId?((typeof _scSupervisors!=='undefined'&&_scSupervisors||{})[me.supervisorId]||{}).name||me.supervisorId:'';   // 7 Dec 2026: added now, allotted later
+    var w=document.createElement('div'); w.className='nfo-card'; w.style.cssText='background:#fff3e0;border:1px solid #f3c98b;color:#7a4a00;display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;';
+    w.innerHTML='<i class="ti ti-hourglass" style="font-size:20px;margin-top:2px;"></i><span><b>'+scEsc(hi?'आवंटन की प्रतीक्षा':'Waiting for allotment')+'</b><br><small>'+scEsc(hi?('HealSol Academy आपको '+(sup?'':'सुपरवाइज़र और ')+'केंद्र सौंपेगी। सौंपे जाने के बाद यहाँ जाँचने के कार्ड और पीयर-रिव्यू सत्र दिखेंगे।'):('HealSol Academy will allot '+(sup?'':'your Supervisor and ')+'the facilities you will guide'+(sup?' (Supervisor: '+sup+')':'')+'. Once allotted, the cards to verify and your peer review sessions appear here.'))+'</small></span>';
+    var hd=ov.querySelector('.nfo-head,.nfo-top,h1,h2'); var host=hd&&hd.parentNode===ov?hd:null; if(host&&host.nextSibling) ov.insertBefore(w,host.nextSibling); else ov.insertBefore(w,ov.firstChild); }
   if(att){ var host=document.getElementById('nfc-att-host'); if(host) host.appendChild(att); }
   nfChampApply();
 }
@@ -16758,7 +16784,7 @@ select.jn-in{padding:0 8px;}
 //   approves (Business → Enquiries & sign-ups), or — when Settings switches that type open — enrolled at once with its free baseline.
 //   → I work in a facility: "your in-charge adds you", Check my number (checkMobile), WhatsApp to the in-charge.
 //   → District, State or Organisation: bulk enquiry with counts per facility type (submitEnquiry).
-var JN_HI={'Already applied? Check my request':'पहले आवेदन किया है? अपना अनुरोध देखें','Check my request':'अपना अनुरोध देखें','CHECK MY REQUEST':'अनुरोध की स्थिति','Where is my request?':'मेरा अनुरोध कहाँ है?','Enter the reference you received (REQ-, ENQ- or QC-) and the mobile number you applied with.':'आपको मिला संदर्भ नंबर (REQ-, ENQ- या QC-) और आवेदन वाला मोबाइल नंबर लिखें।','Reference *':'संदर्भ नंबर *','Check status':'स्थिति देखें','Checking…':'देख रहे हैं…','Enter the reference exactly as you received it, e.g. REQ-2611-1234.':'संदर्भ नंबर ठीक वैसे ही लिखें जैसा मिला था, जैसे REQ-2611-1234।','Facility sign-up':'स्वास्थ्य केंद्र पंजीकरण','Quality Champion application':'क्वालिटी चैंपियन आवेदन','Request to join':'जुड़ने का अनुरोध','District / bulk enquiry':'ज़िला / बल्क पूछताछ','You have been selected':'आपका चयन हो गया है','HealSol Academy will set up your Quality Champion login and call you.':'HealSol Academy आपका क्वालिटी चैंपियन लॉगिन बनाकर आपको कॉल करेगी।','Approved':'स्वीकृत','is enrolled in NQAS FAST. Log in with your mobile number and the one-time password HealSol Academy sent you. Forgot it? Tap "Forgot?" on the log-in screen or WhatsApp us.':'NQAS FAST में जुड़ गया है। अपने मोबाइल नंबर और HealSol Academy द्वारा भेजे गए एक-बार के पासवर्ड से लॉग इन करें। भूल गए? लॉग इन स्क्रीन पर "भूल गए?" दबाएँ या हमें WhatsApp करें।','Not approved':'स्वीकृत नहीं','Reason':'कारण','Questions? WhatsApp HealSol Academy.':'कोई सवाल? HealSol Academy को WhatsApp करें।','Closed':'बंद','Thank you for your interest in NQAS FAST.':'NQAS FAST में रुचि के लिए धन्यवाद।','In review':'जाँच में','HealSol Academy has contacted you and is checking the details.':'HealSol Academy ने आपसे संपर्क किया है और विवरण जाँच रही है।','Received':'प्राप्त','Your request is with HealSol Academy. We will contact you within 1–2 working days.':'आपका अनुरोध HealSol Academy के पास है। हम 1–2 कार्य-दिवस में संपर्क करेंगे।','Your request':'आपका अनुरोध','is still waiting for approval by HealSol Academy. You will get your password once it is approved.':'अभी HealSol Academy की स्वीकृति की प्रतीक्षा में है। स्वीकृति के बाद आपको पासवर्ड मिलेगा।','save it (take a screenshot). Use it with your mobile number to check your request any time.':'इसे सहेज लें (स्क्रीनशॉट लें)। अपने मोबाइल नंबर के साथ इससे कभी भी अनुरोध की स्थिति देखें।','Become a Quality Champion':'क्वालिटी चैंपियन बनें','Help nearby facilities get NQAS-ready · any facility staff':'आस-पास के स्वास्थ्य केंद्रों को NQAS-रेडी बनाने में मदद करें · कोई भी स्टाफ','QUALITY CHAMPION':'क्वालिटी चैंपियन','Champions guide nearby facilities on their NQAS journey and are recognised by HealSol Academy. Tell us about yourself — we will call the people we select.':'चैंपियन आस-पास के स्वास्थ्य केंद्रों को NQAS की राह पर मार्गदर्शन देते हैं और HealSol Academy उन्हें सम्मानित करती है। अपने बारे में बताएँ — चुने गए लोगों को हम कॉल करेंगे।','Your name *':'आपका नाम *','Mobile *':'मोबाइल *','Email':'ईमेल','Your role *':'आपकी भूमिका *','Your role (type it)':'आपकी भूमिका (लिखें)','Your facility type *':'आपके स्वास्थ्य केंद्र का प्रकार *','Facility name *':'स्वास्थ्य केंद्र का नाम *','NIN of the facility (if you know it)':'स्वास्थ्य केंद्र का NIN (यदि पता हो)','Choose':'चुनें','Years in this role':'इस भूमिका में वर्ष','Less than 1':'1 से कम','Has your facility been NQAS-certified?':'क्या आपका स्वास्थ्य केंद्र NQAS-प्रमाणित है?','Yes, certified':'हाँ, प्रमाणित','In process':'प्रक्रिया में','Not yet':'अभी नहीं','Languages you can guide in':'जिन भाषाओं में आप मार्गदर्शन कर सकते हैं','How many nearby facilities could you support?':'आप कितने आस-पास के केंद्रों की मदद कर सकते हैं?','7 or more':'7 या अधिक','Why do you want to be a Quality Champion? (optional)':'आप क्वालिटी चैंपियन क्यों बनना चाहते हैं? (वैकल्पिक)','Send my application':'मेरा आवेदन भेजें','Sending…':'भेजा जा रहा है…','Application received':'आवेदन मिल गया','Thank you for offering to be a Quality Champion. HealSol Academy will review your application and call you on':'क्वालिटी चैंपियन बनने की पेशकश के लिए धन्यवाद। HealSol Academy आपका आवेदन देखकर आपको इस नंबर पर कॉल करेगी:','Reference':'संदर्भ','Enter your name.':'अपना नाम लिखें।','Enter a 10-digit mobile number.':'10 अंकों का मोबाइल नंबर लिखें।','Choose your role.':'अपनी भूमिका चुनें।','Enter your facility name.':'अपने स्वास्थ्य केंद्र का नाम लिखें।','Choose your district.':'अपना ज़िला चुनें।','Join NQAS FAST':'NQAS FAST से जुड़ें','New to NQAS FAST?':'NQAS FAST में नए हैं?','Facilities, staff, districts and partners':'स्वास्थ्य केंद्र, स्टाफ, ज़िले और साझेदार',
+var JN_HI={'+ {n} more — type more of the name':'+ {n} और — नाम के कुछ और अक्षर लिखें','Nothing found in the list':'सूची में कुछ नहीं मिला','Find your facility *':'अपना स्वास्थ्य केंद्र खोजें *','Staff don\'t register. Your CHO, MO in-charge or MOIC adds your mobile in the app (Settings → Staff). Then you log in with your mobile.':'स्टाफ़ को पंजीकरण नहीं करना होता। आपके CHO, MO प्रभारी या MOIC ऐप में आपका मोबाइल जोड़ते हैं (सेटिंग्स → स्टाफ़)। फिर आप अपने मोबाइल से लॉग इन करते हैं।','Opens WhatsApp with a ready message: "Please add me to NQAS FAST — name, role, mobile."':'तैयार संदेश के साथ WhatsApp खुलता है: "कृपया मुझे NQAS FAST में जोड़ें — नाम, भूमिका, मोबाइल।"','Is your facility not in NQAS FAST yet? Tell your in-charge — they can':'आपका स्वास्थ्य केंद्र अभी NQAS FAST में नहीं है? अपने प्रभारी को बताएँ — वे','register it':'उसका पंजीकरण कर सकते हैं','Sub-Centres':'उप-केंद्र','Urban PHC':'शहरी PHC','incl. Block PHCs':'ब्लॉक PHC सहित','+ add district':'+ ज़िला जोड़ें','facilities':'स्वास्थ्य केंद्र','Tell us who you are and what you\'d like to cover. HealSol Academy will call you with a plan and pricing.':'बताइए आप कौन हैं और किन केंद्रों को जोड़ना चाहते हैं। HealSol Academy योजना और शुल्क के साथ आपको कॉल करेगी।','Timeline, funding, which blocks first…':'समय-सीमा, बजट, पहले कौन-से ब्लॉक…','District Health Society':'ज़िला स्वास्थ्य समिति','State NHM':'राज्य NHM','NGO / Partner':'NGO / सहयोगी','Donor / CSR':'दानदाता / CSR','Other':'अन्य','Choose your state and district.':'अपना राज्य और ज़िला चुनें।','Pick your facility from the list, or choose "Not in the list" and type its name.':'सूची से अपना स्वास्थ्य केंद्र चुनें, या "सूची में नहीं" चुनकर उसका नाम लिखें।','Type the facility name.':'स्वास्थ्य केंद्र का नाम लिखें।','NIN is digits only.':'NIN में केवल अंक होते हैं।','Enter your 10-digit mobile number.':'अपना 10 अंकों का मोबाइल नंबर लिखें।','Tick the box to confirm you are the in-charge.':'पुष्टि के लिए बॉक्स पर टिक करें कि आप प्रभारी हैं।','Enter the organisation name.':'संस्था का नाम लिखें।','Enter your designation.':'अपना पद लिखें।','Could not send.':'भेजा नहीं जा सका।','enrolled in NQAS FAST':'NQAS FAST में जुड़ा हुआ','Already applied? Check my request':'पहले आवेदन किया है? अपना अनुरोध देखें','Check my request':'अपना अनुरोध देखें','CHECK MY REQUEST':'अनुरोध की स्थिति','Where is my request?':'मेरा अनुरोध कहाँ है?','Enter the reference you received (REQ-, ENQ- or QC-) and the mobile number you applied with.':'आपको मिला संदर्भ नंबर (REQ-, ENQ- या QC-) और आवेदन वाला मोबाइल नंबर लिखें।','Reference *':'संदर्भ नंबर *','Check status':'स्थिति देखें','Checking…':'देख रहे हैं…','Enter the reference exactly as you received it, e.g. REQ-2611-1234.':'संदर्भ नंबर ठीक वैसे ही लिखें जैसा मिला था, जैसे REQ-2611-1234।','Facility sign-up':'स्वास्थ्य केंद्र पंजीकरण','Quality Champion application':'क्वालिटी चैंपियन आवेदन','Request to join':'जुड़ने का अनुरोध','District / bulk enquiry':'ज़िला / बल्क पूछताछ','You have been selected':'आपका चयन हो गया है','HealSol Academy will set up your Quality Champion login and call you.':'HealSol Academy आपका क्वालिटी चैंपियन लॉगिन बनाकर आपको कॉल करेगी।','Approved':'स्वीकृत','is enrolled in NQAS FAST. Log in with your mobile number and the one-time password HealSol Academy sent you. Forgot it? Tap "Forgot?" on the log-in screen or WhatsApp us.':'NQAS FAST में जुड़ गया है। अपने मोबाइल नंबर और HealSol Academy द्वारा भेजे गए एक-बार के पासवर्ड से लॉग इन करें। भूल गए? लॉग इन स्क्रीन पर "भूल गए?" दबाएँ या हमें WhatsApp करें।','Not approved':'स्वीकृत नहीं','Reason':'कारण','Questions? WhatsApp HealSol Academy.':'कोई सवाल? HealSol Academy को WhatsApp करें।','Closed':'बंद','Thank you for your interest in NQAS FAST.':'NQAS FAST में रुचि के लिए धन्यवाद।','In review':'जाँच में','HealSol Academy has contacted you and is checking the details.':'HealSol Academy ने आपसे संपर्क किया है और विवरण जाँच रही है।','Received':'प्राप्त','Your request is with HealSol Academy. We will contact you within 1–2 working days.':'आपका अनुरोध HealSol Academy के पास है। हम 1–2 कार्य-दिवस में संपर्क करेंगे।','Your request':'आपका अनुरोध','is still waiting for approval by HealSol Academy. You will get your password once it is approved.':'अभी HealSol Academy की स्वीकृति की प्रतीक्षा में है। स्वीकृति के बाद आपको पासवर्ड मिलेगा।','save it (take a screenshot). Use it with your mobile number to check your request any time.':'इसे सहेज लें (स्क्रीनशॉट लें)। अपने मोबाइल नंबर के साथ इससे कभी भी अनुरोध की स्थिति देखें।','Become a Quality Champion':'क्वालिटी चैंपियन बनें','Help nearby facilities get NQAS-ready · any facility staff':'आस-पास के स्वास्थ्य केंद्रों को NQAS-रेडी बनाने में मदद करें · कोई भी स्टाफ','QUALITY CHAMPION':'क्वालिटी चैंपियन','Champions guide nearby facilities on their NQAS journey and are recognised by HealSol Academy. Tell us about yourself — we will call the people we select.':'चैंपियन आस-पास के स्वास्थ्य केंद्रों को NQAS की राह पर मार्गदर्शन देते हैं और HealSol Academy उन्हें सम्मानित करती है। अपने बारे में बताएँ — चुने गए लोगों को हम कॉल करेंगे।','Your name *':'आपका नाम *','Mobile *':'मोबाइल *','Email':'ईमेल','Your role *':'आपकी भूमिका *','Your role (type it)':'आपकी भूमिका (लिखें)','Your facility type *':'आपके स्वास्थ्य केंद्र का प्रकार *','Facility name *':'स्वास्थ्य केंद्र का नाम *','NIN of the facility (if you know it)':'स्वास्थ्य केंद्र का NIN (यदि पता हो)','Choose':'चुनें','Years in this role':'इस भूमिका में वर्ष','Less than 1':'1 से कम','Has your facility been NQAS-certified?':'क्या आपका स्वास्थ्य केंद्र NQAS-प्रमाणित है?','Yes, certified':'हाँ, प्रमाणित','In process':'प्रक्रिया में','Not yet':'अभी नहीं','Languages you can guide in':'जिन भाषाओं में आप मार्गदर्शन कर सकते हैं','How many nearby facilities could you support?':'आप कितने आस-पास के केंद्रों की मदद कर सकते हैं?','7 or more':'7 या अधिक','Why do you want to be a Quality Champion? (optional)':'आप क्वालिटी चैंपियन क्यों बनना चाहते हैं? (वैकल्पिक)','Send my application':'मेरा आवेदन भेजें','Sending…':'भेजा जा रहा है…','Application received':'आवेदन मिल गया','Thank you for offering to be a Quality Champion. HealSol Academy will review your application and call you on':'क्वालिटी चैंपियन बनने की पेशकश के लिए धन्यवाद। HealSol Academy आपका आवेदन देखकर आपको इस नंबर पर कॉल करेगी:','Reference':'संदर्भ','Enter your name.':'अपना नाम लिखें।','Enter a 10-digit mobile number.':'10 अंकों का मोबाइल नंबर लिखें।','Choose your role.':'अपनी भूमिका चुनें।','Enter your facility name.':'अपने स्वास्थ्य केंद्र का नाम लिखें।','Choose your district.':'अपना ज़िला चुनें।','Join NQAS FAST':'NQAS FAST से जुड़ें','New to NQAS FAST?':'NQAS FAST में नए हैं?','Facilities, staff, districts and partners':'स्वास्थ्य केंद्र, स्टाफ, ज़िले और साझेदार',
   'Make your facility NQAS-ready':'अपने स्वास्थ्य केंद्र को NQAS के लिए तैयार करें','Back to log in':'लॉग इन पर वापस','Back':'वापस','Who are you?':'आप कौन हैं?',
   'Pick the one that fits. It takes about 2 minutes.':'जो आप पर लागू हो, उसे चुनें। लगभग 2 मिनट लगेंगे।','I run a facility':'मैं स्वास्थ्य केंद्र का प्रभारी हूँ',
   'CHO of a Sub-Centre · MO in-charge of a UPHC or PHC · MOIC of a CHC':'उप-केंद्र के CHO · UPHC या PHC के MO प्रभारी · CHC के MOIC','I work in a facility':'मैं स्वास्थ्य केंद्र में काम करता/करती हूँ',
@@ -16816,7 +16842,7 @@ function jnRender(){
 }
 function jnTop(back,step){ return '<div class="jn-top"><button type="button" class="nf-l-back" onclick="'+back+'"><i class="ti ti-arrow-left"></i> '+jE(jt(back==='jnClose()'?'Back to log in':'Back'))+'</button>'+(step?'<span class="jn-stepn">'+jE(jt(step))+'</span>':'')+'</div>'
   +(step?'<div class="jn-bar"><i style="width:'+(step==='Step 1 of 2'?50:100)+'%"></i></div>':''); }
-function jnErr(){ return '<div class="nf-l-err" id="jn-err" role="alert" style="display:'+(_jn.err?'block':'none')+'">'+jE(_jn.err)+'</div>'; }
+function jnErr(){ return '<div class="nf-l-err" id="jn-err" role="alert" style="display:'+(_jn.err?'block':'none')+'">'+jE(jt(_jn.err))+'</div>'; }
 // ── Who are you? ───────────────────────────────────────────────
 function jnWho(){
   var card=function(go,cls,icon,title,sub){ return '<button type="button" class="nf-l-role jn-who" onclick="jnGo(\''+go+'\')"><span class="nf-l-ri '+cls+'"><i class="ti '+icon+'"></i></span><span class="nf-l-rt"><b>'+jE(jt(title))+'</b><small>'+jE(jt(sub))+'</small></span><i class="ti ti-chevron-right"></i></button>'; };
@@ -16847,8 +16873,8 @@ function jnResHTML(){
   var enOk=_jn.step==='champ';   // a Champion may come from an enrolled facility
   shown.forEach(function(x){ var on=_jn.pick===x.rid, off=x.enrolled&&!enOk;
     h+='<button type="button" class="jn-ri'+(on?' on':'')+(off?' off':'')+'"'+(off?' disabled':'')+' onclick="jnPick(\''+jE(x.rid)+'\')"><span class="jn-rd">'+(on?'<i class="ti ti-check"></i>':'')+'</span><span class="jn-rt"><b>'+jE(x.name)+'</b><small>'+(x.nin?'NIN '+jE(x.nin)+' · ':'')+(x.block?jE(x.block)+' '+jE(jt('Block').toLowerCase())+' · ':'')+(x.enrolled?jE(jt(enOk?'enrolled in NQAS FAST':'already in NQAS FAST — ask your in-charge')):(x.under?jE(jt('Under'))+' '+jE(x.under):''))+'</small></span></button>'; });
-  if(it.length>shown.length) h+='<div class="jn-more">+ '+(it.length-shown.length)+' more — type more of the name</div>';
-  if(!it.length&&!L.err) h+='<div class="jn-empty">No '+jE((jnLv(_jn.type).short||_jn.type.toUpperCase()))+' found'+(q?' for "'+jE(_jn.q)+'"':'')+'.</div>';
+  if(it.length>shown.length) h+='<div class="jn-more">'+jE(jt('+ {n} more — type more of the name').replace('{n}',it.length-shown.length))+'</div>';
+  if(!it.length&&!L.err) h+='<div class="jn-empty">'+jE(jt('Nothing found in the list')+(q?' — "'+_jn.q+'"':''))+'</div>';
   if(L.err) h+='<div class="jn-empty">'+jE(L.err)+'</div>';
   h+='<button type="button" class="jn-ri jn-typed'+(_jn.typed?' on':'')+'" onclick="jnPick(\'typed\')"><span class="jn-rd">'+(_jn.typed?'<i class="ti ti-check"></i>':'+')+'</span><span class="jn-rt"><b>'+jE(jt('Not in the list — type its name and NIN'))+'</b></span></button></div>';
   if(_jn.typed) h+='<label class="nf-l-lbl" for="jn-tname">'+jE(jt('Facility name *'))+'</label><input class="jn-in" id="jn-tname" value="'+jE(_jn.tname)+'" oninput="_jn.tname=this.value"><label class="nf-l-lbl" for="jn-tnin">'+jE(jt('NIN (if known)'))+'</label><input class="jn-in" id="jn-tnin" inputmode="numeric" value="'+jE(_jn.tnin)+'" oninput="_jn.tnin=this.value">';
@@ -16866,7 +16892,7 @@ function jnFac(){
     +'<div class="jn-2"><div><label class="nf-l-lbl" for="jn-st">'+jE(jt('State *'))+'</label><select class="jn-in" id="jn-st" onchange="jnSet(\'state\',this.value,1)">'+jnOpts(jnStates(),_jn.state)+'</select></div>'
     +'<div><label class="nf-l-lbl" for="jn-di">'+jE(jt('District *'))+'</label><select class="jn-in" id="jn-di" onchange="jnSet(\'district\',this.value,1)">'+jnOpts(jnDistricts(_jn.state),_jn.district,'—')+'</select></div></div>'
     +((L.blocks||[]).length?'<label class="nf-l-lbl" for="jn-bl">'+jE(jt('Block'))+'</label><select class="jn-in" id="jn-bl" onchange="jnSet(\'block\',this.value,1)">'+jnOpts(L.blocks,_jn.block,jt('All blocks'))+'</select>':'')
-    +(_jn.district?'<label class="nf-l-lbl" for="jn-q">Find your '+jE(lv.short||_jn.type.toUpperCase())+' *</label><input class="jn-in jn-q" id="jn-q" placeholder="'+jE(jt('Name or NIN'))+'" value="'+jE(_jn.q)+'" oninput="jnQ(this.value)">':'')
+    +(_jn.district?'<label class="nf-l-lbl" for="jn-q">'+jE(jt('Find your facility *'))+' ('+jE(lv.short||_jn.type.toUpperCase())+')</label><input class="jn-in jn-q" id="jn-q" placeholder="'+jE(jt('Name or NIN'))+'" value="'+jE(_jn.q)+'" oninput="jnQ(this.value)">':'')
     +'<div id="jn-resbox">'+jnResHTML()+'</div>'
     +'<label class="nf-l-lbl" for="jn-pk">'+jE(jt('Package *'))+'</label><select class="jn-in" id="jn-pk" onchange="_jn.pkg=this.value">'+jnOpts(pk,_jn.pkg)+'</select>'
     +jnErr()+'<button type="button" class="nf-l-btn" onclick="jnNext()">'+jE(jt('Next — about you'))+'</button>';
@@ -16880,7 +16906,7 @@ function jnNext(){
   else if(!s.name) _jn.err='Type the facility name.';
   else if(_jn.typed&&s.nin&&!/^\d{6,20}$/.test(s.nin)) _jn.err='NIN is digits only.';
   else { jnGo('you'); return; }
-  var e=document.getElementById('jn-err'); if(e){ e.textContent=_jn.err; e.style.display='block'; }
+  var e=document.getElementById('jn-err'); if(e){ e.textContent=jt(_jn.err); e.style.display='block'; }
 }
 // ── Step 2: about you ──────────────────────────────────────────
 function jnRoles(t){ var lv=jnLv(t), r=[lv.inChargeLabel||'In-charge']; if(t==='uphc') r.push('Medical Officer In-charge'); return r; }
@@ -16904,7 +16930,7 @@ function jnYou(){
 async function jnSend(){
   var s=jnSel()||{}, mob=String(_jn.mob||'').replace(/\D/g,'').replace(/^(91|0)(?=\d{10}$)/,'');
   var bad=!String(_jn.name||'').trim()?'Enter your name.':!/^[6-9]\d{9}$/.test(mob)?'Enter your 10-digit mobile number.':!_jn.agree?'Tick the box to confirm you are the in-charge.':'';
-  if(bad){ _jn.err=bad; var e=document.getElementById('jn-err'); if(e){ e.textContent=bad; e.style.display='block'; } return; }
+  if(bad){ _jn.err=bad; var e=document.getElementById('jn-err'); if(e){ e.textContent=jt(bad); e.style.display='block'; } return; }
   _jn.busy=true; var b=document.getElementById('jn-send'); if(b){ b.disabled=true; b.textContent='Sending…'; }
   var d={type:_jn.type,state:_jn.state,district:_jn.district,block:s.block||_jn.block||'',contactName:String(_jn.name).trim(),role:_jn.role,mobile:mob,email:String(_jn.email||'').trim()};
   if(_jn.type==='chc'){ d.chcKind=_jn.pkg==='nonfru'?'nonfru':'fru'; d.progId='nqas_chc'; } else d.progId=_jn.pkg;
@@ -16932,11 +16958,11 @@ function jnStaff(){
   else if(r==='no') res='<div class="jn-msg warn"><b>No login yet for this number.</b> Ask your in-charge to add you.</div>';
   else if(r) res='<div class="jn-msg warn">'+jE(r)+'</div>';
   return jnTop("jnGo('who')")+'<div class="nf-l-hi">'+jE(jt('Your in-charge adds you'))+'</div>'
-    +'<div class="nf-l-sub">Staff don\'t register. Your CHO, MO in-charge or MOIC adds your mobile in the app (Settings → Staff). Then you log in with your mobile.</div>'
+    +'<div class="nf-l-sub">'+jE(jt('Staff don\'t register. Your CHO, MO in-charge or MOIC adds your mobile in the app (Settings → Staff). Then you log in with your mobile.'))+'</div>'
     +'<div class="jn-box"><label class="nf-l-lbl" for="jn-sm" style="margin-top:0">'+jE(jt('Check my number'))+'</label><div class="jn-row"><input class="jn-in" id="jn-sm" type="tel" inputmode="numeric" value="'+jE(_jn.staffMob)+'" oninput="_jn.staffMob=this.value"><button type="button" class="jn-btn2" onclick="jnCheck()">'+jE(jt('Check'))+'</button></div>'+res+'</div>'
     +'<button type="button" class="nf-l-plain jn-wa" onclick="jnStaffWa()">'+(typeof NF_WA_ICON!=='undefined'?NF_WA_ICON:'')+''+jE(jt('Send my in-charge a WhatsApp'))+'</button>'
-    +'<div class="jn-hint" style="text-align:center">Opens WhatsApp with a ready message: "Please add me to NQAS FAST — name, role, mobile."</div>'
-    +'<div class="jn-note">Is your facility not in NQAS FAST yet? Tell your in-charge — they can <button type="button" class="nf-l-link" onclick="jnGo(\'fac\')">register it</button>.</div>';
+    +'<div class="jn-hint" style="text-align:center">'+jE(jt('Opens WhatsApp with a ready message: "Please add me to NQAS FAST — name, role, mobile."'))+'</div>'
+    +'<div class="jn-note">'+jE(jt('Is your facility not in NQAS FAST yet? Tell your in-charge — they can'))+' <button type="button" class="nf-l-link" onclick="jnGo(\'fac\')">'+jE(jt('register it'))+'</button>'+(typeof _appLang!=='undefined'&&_appLang==='hi'?'।':'.')+'</div>';
 }
 async function jnCheck(){
   var mob=String(_jn.staffMob||'').replace(/\D/g,'').replace(/^(91|0)(?=\d{10}$)/,''); if(!/^[6-9]\d{9}$/.test(mob)){ _jn.staffRes='Enter your 10-digit mobile number.'; jnRender(); return; }
@@ -16952,26 +16978,26 @@ function jnBDel(i){ _jn.bulk.districts.splice(i,1); jnRender(); }
 function jnCnt(t,d,set){ var c=_jn.bulk.counts; c[t]=Math.max(0,Math.min(100000,set!=null?(parseInt(set,10)||0):(c[t]||0)+d)); if(set==null) jnRender(); else { var tot=document.getElementById('jn-tot'); if(tot) tot.textContent=jnTot()+' facilities'; } }
 function jnTot(){ var c=_jn.bulk.counts; return (c.sc||0)+(c.uphc||0)+(c.phc||0)+(c.chc||0); }
 function jnBulk(){
-  var B=_jn.bulk, rows=[['sc','Sub-Centres','AAM-SC'],['uphc','UPHCs','Urban PHC'],['phc','PHCs','incl. Block PHCs'],['chc','CHCs','FRU · Non-FRU']];
+  var B=_jn.bulk, rows=[['sc',jt('Sub-Centres'),'AAM-SC'],['uphc','UPHCs',jt('Urban PHC')],['phc','PHCs',jt('incl. Block PHCs')],['chc','CHCs','FRU · Non-FRU']];
   var cnt=rows.map(function(r){ return '<div class="jn-cr"><span><b>'+r[1]+'</b><small>'+r[2]+'</small></span><span class="jn-step"><button type="button" aria-label="Fewer '+r[1]+'" onclick="jnCnt(\''+r[0]+'\',-1)">−</button><input aria-label="'+r[1]+'" inputmode="numeric" value="'+(B.counts[r[0]]||0)+'" oninput="jnCnt(\''+r[0]+'\',0,this.value)"><button type="button" aria-label="More '+r[1]+'" onclick="jnCnt(\''+r[0]+'\',1)">+</button></span></div>'; }).join('');
   var dl=jnDistricts(B.state).filter(function(d){ return B.districts.indexOf(d)<0; });
-  return jnTop("jnGo('who')")+'<div class="nf-l-hi">'+jE(jt('Many facilities together'))+'</div><div class="nf-l-sub">Tell us who you are and what you\'d like to cover. HealSol Academy will call you with a plan and pricing.</div>'
-    +'<div class="nf-l-lbl">'+jE(jt('You are *'))+'</div><div class="jn-chips">'+JN_ORG.map(function(o){ return '<button type="button" class="'+(B.org===o?'on':'')+'" aria-pressed="'+(B.org===o)+'" onclick="jnB(\'org\',\''+o+'\',1)">'+jE(o)+'</button>'; }).join('')+'</div>'
+  return jnTop("jnGo('who')")+'<div class="nf-l-hi">'+jE(jt('Many facilities together'))+'</div><div class="nf-l-sub">'+jE(jt('Tell us who you are and what you\'d like to cover. HealSol Academy will call you with a plan and pricing.'))+'</div>'
+    +'<div class="nf-l-lbl">'+jE(jt('You are *'))+'</div><div class="jn-chips">'+JN_ORG.map(function(o){ return '<button type="button" class="'+(B.org===o?'on':'')+'" aria-pressed="'+(B.org===o)+'" onclick="jnB(\'org\',\''+o+'\',1)">'+jE(jt(o))+'</button>'; }).join('')+'</div>'
     +'<label class="nf-l-lbl" for="jn-bo">'+jE(jt('Organisation name *'))+'</label><input class="jn-in" id="jn-bo" placeholder="e.g. District Health Society, Sitapur" value="'+jE(B.oname)+'" oninput="_jn.bulk.oname=this.value">'
     +'<label class="nf-l-lbl" for="jn-bs">'+jE(jt('State *'))+'</label><select class="jn-in" id="jn-bs" onchange="jnB(\'state\',this.value,1)">'+jnOpts(jnStates(),B.state)+'</select>'
     +'<div class="nf-l-lbl">'+jE(jt('Districts'))+'</div><div class="jn-dists">'+B.districts.map(function(d,i){ return '<button type="button" class="jn-dc" onclick="jnBDel('+i+')" aria-label="Remove '+jE(d)+'">'+jE(d)+' ×</button>'; }).join('')
-      +(B.whole?'':'<select class="jn-dsel" aria-label="Add a district" onchange="jnBDist(this.value)">'+jnOpts(dl,'','+ add district')+'</select>')+'</div>'
+      +(B.whole?'':'<select class="jn-dsel" aria-label="Add a district" onchange="jnBDist(this.value)">'+jnOpts(dl,'',jt('+ add district'))+'</select>')+'</div>'
     +'<label class="nf-l-chk" style="margin-top:6px"><input type="checkbox"'+(B.whole?' checked':'')+' onchange="jnB(\'whole\',this.checked,1)"> <span>'+jE(jt('Whole state'))+'</span></label>'
-    +'<div class="nf-l-lbl">'+jE(jt('How many facilities? (roughly)'))+'</div><div class="jn-cnt">'+cnt+'<div class="jn-cr tot"><b>'+jE(jt('Total'))+'</b><b id="jn-tot">'+jnTot()+' facilities</b></div></div>'
+    +'<div class="nf-l-lbl">'+jE(jt('How many facilities? (roughly)'))+'</div><div class="jn-cnt">'+cnt+'<div class="jn-cr tot"><b>'+jE(jt('Total'))+'</b><b id="jn-tot">'+jnTot()+' '+jE(jt('facilities'))+'</b></div></div>'
     +'<div class="jn-2"><div><label class="nf-l-lbl" for="jn-bn">'+jE(jt('Your name *'))+'</label><input class="jn-in" id="jn-bn" value="'+jE(B.name)+'" oninput="_jn.bulk.name=this.value"></div><div><label class="nf-l-lbl" for="jn-bd">'+jE(jt('Designation *'))+'</label><input class="jn-in" id="jn-bd" placeholder="DPM / CMO" value="'+jE(B.desig)+'" oninput="_jn.bulk.desig=this.value"></div></div>'
     +'<div class="jn-2"><div><label class="nf-l-lbl" for="jn-bm">'+jE(jt('Mobile *'))+'</label><input class="jn-in" id="jn-bm" type="tel" inputmode="numeric" value="'+jE(B.mob)+'" oninput="_jn.bulk.mob=this.value"></div><div><label class="nf-l-lbl" for="jn-be">'+jE(jt('Email'))+'</label><input class="jn-in" id="jn-be" type="email" value="'+jE(B.email)+'" oninput="_jn.bulk.email=this.value"></div></div>'
-    +'<label class="nf-l-lbl" for="jn-bmsg">'+jE(jt('Anything else? (optional)'))+'</label><textarea class="jn-in jn-ta" id="jn-bmsg" rows="3" placeholder="Timeline, funding, which blocks first…" oninput="_jn.bulk.msg=this.value">'+jE(B.msg)+'</textarea>'
+    +'<label class="nf-l-lbl" for="jn-bmsg">'+jE(jt('Anything else? (optional)'))+'</label><textarea class="jn-in jn-ta" id="jn-bmsg" rows="3" placeholder="'+jE(jt('Timeline, funding, which blocks first…'))+'" oninput="_jn.bulk.msg=this.value">'+jE(B.msg)+'</textarea>'
     +jnErr()+'<button type="button" class="nf-l-btn" id="jn-bsend" onclick="jnBulkSend()">'+jE(jt('Send enquiry'))+'</button>'+jnConsent();
 }
 async function jnBulkSend(){
   var B=_jn.bulk, mob=String(B.mob||'').replace(/\D/g,'').replace(/^(91|0)(?=\d{10}$)/,'');
   var bad=!String(B.oname||'').trim()?'Enter the organisation name.':!String(B.name||'').trim()?'Enter your name.':!String(B.desig||'').trim()?'Enter your designation.':!/^[6-9]\d{9}$/.test(mob)?'Enter a 10-digit mobile number.':'';
-  if(bad){ _jn.err=bad; var e=document.getElementById('jn-err'); if(e){ e.textContent=bad; e.style.display='block'; } return; }
+  if(bad){ _jn.err=bad; var e=document.getElementById('jn-err'); if(e){ e.textContent=jt(bad); e.style.display='block'; } return; }
   var b=document.getElementById('jn-bsend'); if(b){ b.disabled=true; b.textContent='Sending…'; }
   try{ var r=await nfCall('submitEnquiry',{source:'bulk',orgType:B.org,orgName:String(B.oname).trim(),state:B.state,districts:B.whole?[]:B.districts,wholeState:!!B.whole,counts:B.counts,
       contactName:String(B.name).trim(),designation:String(B.desig).trim(),mobile:mob,email:String(B.email||'').trim(),message:String(B.msg||'').trim()});
@@ -42946,7 +42972,7 @@ function blsRender(di) {
     else if (mem.last != null && mem.last > 0 && mem.last < mine.length) { _bls.i = mem.last; _bls.resumed = true; }
     else _bls.i = first < 0 ? 0 : first; }
   if (_bls.want != null) { var w = mine.indexOf(_bls.want); if (w >= 0) { _bls.i = w; _bls.review = false; } _bls.want = null; }
-  var head = '<div class="bls-hd"><small>' + blsE(blsT('BASELINE · DAY ', 'बेसलाइन · दिन ') + (di + 1) + blsT(' OF ', ' / ') + blsBaseN()) + '</small><b>' + blsE(blsTheme(di)) + '</b></div>';
+  var head = '<div class="bls-hd scph ' + (typeof scPhCls === 'function' ? scPhCls(di) : '') + '"><small>' + blsE(blsT('BASELINE · DAY ', 'बेसलाइन · दिन ') + (di + 1) + blsT(' OF ', ' / ') + blsBaseN()) + '</small><b>' + blsE(blsTheme(di)) + '</b></div>';
   if (c.taskDone) { cont.innerHTML = '<div class="bls">' + head + blsDoneHTML(di) + '</div>'; return; }
   if (!mine.length) { cont.innerHTML = '<div class="bls">' + head + '<div class="bls-card"><p>' + blsE(blsT('No checkpoints are assigned to your role on this day. Your colleagues answer them.', 'इस दिन आपकी भूमिका के लिए कोई चेकपॉइंट नहीं है। आपके साथी इनका उत्तर देंगे।')) + '</p></div></div>'; return; }
   if (_bls.i >= mine.length) { _bls.i = mine.length - 1; _bls.review = true; }
@@ -43969,7 +43995,7 @@ function imfRender(di) {
   if (!ctx.loaded) { cont.innerHTML = '<div class="bls imf"><div class="nf-card"><span class="nf-skel" style="width:60%;height:16px"></span><span class="nf-skel" style="width:90%;height:12px;margin-top:10px"></span><span class="nf-skel" style="width:80%;height:12px;margin-top:8px"></span></div></div>';
     if (typeof nfLoadFacility === 'function') nfLoadFacility().then(function () { if (_imf.di === di || _imf.di == null) imfRender(di); }); return; }
   var today = scb1TodayIdx(), F = imfFlowList(ctx, di), L = F.list;
-  var head = '<div class="bls-hd"><small>' + imfE(imfT('IMPLEMENTATION · WEEK ' + (Math.floor((di - 7) / 7) + 1) + ' · DAY ' + (di + 1), 'क्रियान्वयन · सप्ताह ' + (Math.floor((di - 7) / 7) + 1) + ' · दिन ' + (di + 1))) + '</small><b>' + imfE(typeof blsTheme === 'function' ? (function () { var w = SC_IMPL_WEEKS[Math.floor((di - 7) / 7)]; return w ? imfT(w.title, w.hi) : ''; })() : '') + '</b></div>';
+  var head = '<div class="bls-hd scph ' + (typeof scPhCls === 'function' ? scPhCls(di) : '') + '"><small>' + imfE(imfT('IMPLEMENTATION · WEEK ' + (Math.floor((di - 7) / 7) + 1) + ' · DAY ' + (di + 1), 'क्रियान्वयन · सप्ताह ' + (Math.floor((di - 7) / 7) + 1) + ' · दिन ' + (di + 1))) + '</small><b>' + imfE(typeof blsTheme === 'function' ? (function () { var w = SC_IMPL_WEEKS[Math.floor((di - 7) / 7)]; return w ? imfT(w.title, w.hi) : ''; })() : '') + '</b></div>';
   if (_imf.mode === 'full' && _imf.fullDi === di) { var fi = (F.items.full || []).filter(function (x) { return x.cp.id === _imf.fullId; })[0];
     if (fi) { cont.innerHTML = '<div class="bls imf">' + head + '<button type="button" class="imf-back" onclick="imfFullClose()">‹ ' + imfE(di < today ? imfT('Day ' + (di + 1) + ' fixes', 'दिन ' + (di + 1) + ' के सुधार') : imfT('Back', 'वापस')) + '</button>' + imfFullHTML(fi, ctx) + '</div>'; return; }
     _imf.mode = 'fix'; _imf.fullId = null; }
@@ -44703,7 +44729,7 @@ function blrData(di) {
   return { ctx: ctx, rows: rows, people: list, plan: blrPlan(ctx) };
 }
 function blrHead(di) {
-  return '<div class="bls-hd"><small>' + blaE(blaT('BASELINE · DAY ' + (di + 1) + ' · RESULT', 'बेसलाइन · दिन ' + (di + 1) + ' · परिणाम')) + '</small><b>' + blaE(typeof blsTheme === 'function' ? blsTheme(di) : '') + '</b></div>';
+  return '<div class="bls-hd scph ' + (typeof scPhCls === 'function' ? scPhCls(di) : '') + '"><small>' + blaE(blaT('BASELINE · DAY ' + (di + 1) + ' · RESULT', 'बेसलाइन · दिन ' + (di + 1) + ' · परिणाम')) + '</small><b>' + blaE(typeof blsTheme === 'function' ? blsTheme(di) : '') + '</b></div>';
 }
 function blrRender(di) {
   var cont = document.getElementById('card-container'); if (!cont) return; window._scLastDi = di;
@@ -45416,7 +45442,7 @@ function imtRender() {
     return '<div class="imt-try"><small>' + pkgE(pkgT('TRY THE QUESTION YOURSELF · NOT SCORED', 'ख़ुद सवाल आज़माएँ · अंक नहीं')) + '</small><b>' + pkgE(hi && q.qh ? q.qh : q.q) + '</b>'
       + o.map(function (t, j) { var cls = p == null ? '' : j === q.a ? ' ok' : j === p ? ' no' : ''; return '<button type="button" class="imt-o' + cls + '" onclick="imtPick(\'' + pkgE(s.id) + '\',' + j + ')">' + (p == null ? '○ ' : j === q.a ? '✓ ' : j === p ? '✗ ' : '○ ') + pkgE(t) + '</button>'; }).join('')
       + (p != null && (q.x || q.xh) ? '<p class="imt-x">' + pkgE(hi && q.xh ? q.xh : q.x) + '</p>' : '') + '</div>'; }).join('');
-  cont.innerHTML = '<div class="bls imf"><div class="bls-hd"><small>' + pkgE(pkgT('IMPLEMENTATION · WEEK ' + Math.max(1, Math.floor((di - 7) / 7) + 1) + ' · DAY ' + (di + 1), 'कार्यान्वयन · सप्ताह ' + Math.max(1, Math.floor((di - 7) / 7) + 1) + ' · दिन ' + (di + 1))) + '</small></div>'
+  cont.innerHTML = '<div class="bls imf"><div class="bls-hd scph ' + (typeof scPhCls === 'function' ? scPhCls(di) : '') + '"><small>' + pkgE(pkgT('IMPLEMENTATION · WEEK ' + Math.max(1, Math.floor((di - 7) / 7) + 1) + ' · DAY ' + (di + 1), 'कार्यान्वयन · सप्ताह ' + Math.max(1, Math.floor((di - 7) / 7) + 1) + ' · दिन ' + (di + 1))) + '</small></div>'
     + '<button type="button" class="imf-back" onclick="imfBackToDay(' + di + ')">‹ ' + pkgE(pkgT('Day ' + (di + 1) + ' fixes', 'दिन ' + (di + 1) + ' के सुधार')) + '</button>'
     + '<div class="bls-slide"><div class="bls-card bls-acc imt-card" style="--acc:#8E6BC4;--acc-t:#F7F3FC"><i class="bls-band"></i><div class="bls-chd"><span class="bls-num">' + (_imt.i + 1) + '</span><div class="bls-chm"><span class="bls-k">' + pkgE(it.cp.id + pkgT(' · TEAM\'S FIX · LEARN HOW', ' · टीम का सुधार · सीखें')) + '</span><div class="bls-cpt">' + pkgE(imfTitle(it.cp)) + '</div><small class="imt-by">' + pkgE(pkgT(imtWho(ctx, x) + ' fix' + (x.who.length > 1 ? '' : 'es') + ' this', imtWho(ctx, x) + ' इसे सुधारते हैं')) + ' · <b class="imt-st imt-st-' + st[0] + '">' + pkgE(stTxt) + '</b></small></div></div>'
     + '<div class="bls-cbody imf-body"><div class="imf-sec"><small>' + pkgE(pkgT('WHAT THE BASELINE FOUND', 'बेसलाइन में क्या मिला')) + '</small>' + found + '</div>' + imfHowHTML(H, done)
@@ -46825,6 +46851,7 @@ function rqSupTodayHTML(rows) {
     + (N.wait.length ? x('hourglass', '#B4610B', rqT('Checks waiting', 'जाँच बाकी'), first(N.wait, function (w) { return w.name + ': ' + w.n + ' fixes' + (w.old != null ? ', oldest ' + w.old + ' days' : '') + (w.qc ? ' · with the Champion' : ' · for you'); }), N.wait.reduce(function (s, w) { return s + w.n; }, 0), "scDrillIn('" + rqJ((N.wait[0] || {}).code) + "')") : '')
     + (N.sign.length ? x('certificate', '#1E6B5E', rqT('Milestone to sign off', 'साइन-ऑफ़'), first(N.sign, function (s) { return s.name + ': ' + s.t; }), N.sign.length, "scDrillIn('" + rqJ((N.sign[0] || {}).code) + "')") : '');
   return '<div class="rq-hdr"><span><small>' + rqE(rqT('Supervisor · ' + rows.length + ' facilit' + (rows.length === 1 ? 'y' : 'ies'), 'सुपरवाइज़र · ' + rows.length + ' केंद्र')) + '</small><b>' + rqE(rqT('Namaste, ', 'नमस्ते, ') + String(me.name || '').replace(/^Dr\.?\s+/, 'Dr ').split(' ').slice(0, 2).join(' ')) + '</b></span></div>'
+    + (!rows.length ? '<div class="rq-card" style="background:#fff3e0;border:1px solid #f3c98b;color:#7a4a00;display:flex;gap:10px;align-items:flex-start;margin-bottom:12px;"><i class="ti ti-hourglass" style="font-size:20px;margin-top:2px;"></i><span><b>' + rqE(rqT('No facilities assigned to you yet', 'अभी आपको कोई केंद्र नहीं सौंपा गया')) + '</b><br><small>' + rqE(rqT('HealSol Academy will assign the facilities you supervise. Once they are assigned, their readiness, checks and sessions appear here.', 'HealSol Academy आपको केंद्र सौंपेगी। सौंपे जाने के बाद उनकी तैयारी, जाँच और सत्र यहाँ दिखेंगे।')) + '</small></span></div>' : '')
     + '<div class="rq-hero rq-sh"><span><small>' + rqE(rqT('NEEDS YOU TODAY', 'आज आपकी ज़रूरत')) + '</small><b>' + n + '</b><small>' + rqE(rqT('across ' + Object.keys(facs).length + ' facilit' + (Object.keys(facs).length === 1 ? 'y' : 'ies'), Object.keys(facs).length + ' केंद्रों में')) + '</small></span><span class="rq-sr"><span>' + rqE(rqT('Average readiness ', 'औसत तैयारी ')) + '<b>' + (avg == null ? '—' : avg + '%') + '</b></span><span>' + (gain == null ? '' : (gain >= 0 ? '+' : '') + gain + rqE(rqT(' since baseline', ' बेसलाइन से'))) + '</span><span>' + rqE(rqT(meets + ' of ' + rows.length + ' at 70%', rows.length + ' में से ' + meets + ' 70% पर')) + '</span></span></div>'
     + '<div class="rq-sec"><b>' + rqE(rqT('Needs you', 'आपकी ज़रूरत')) + '</b><small>' + rqE(rqT('most urgent first', 'सबसे ज़रूरी पहले')) + '</small></div>'
     + '<div class="rq-card rq-pl">' + (items || '<small class="rq-p">' + rqE(rqT('Nothing needs you today — every facility is on track.', 'आज कुछ नहीं — सभी केंद्र सही राह पर।')) + '</small>') + '</div>';
