@@ -2810,7 +2810,7 @@ async function scSuspendFacility(code){
 
 async function scCancelFacility(code){
   const fac=scMasterFacilities[code]||{};
-  const ok1=await showConfirm('Permanently cancel "'+fac.name+'"?','⛔','Cancel Programme','Cancel','var(--red)');if(!ok1)return;
+  const ok1=await showConfirm('Permanently cancel "'+fac.name+'"?','⛔','Cancel Programme','Yes, cancel it','var(--red)');if(!ok1)return;
   const ok2=await showConfirm('Are you sure? All data will be removed.','⛔','Final Confirmation','Yes, Cancel','var(--red)');if(!ok2)return;
   try{await db.ref(scFacilityPath(code)).remove();delete scMasterFacilities[code];scRenderMasterDashboard();showToast('Facility removed.','ok');}
   catch(e){showToast('Failed: '+e.message,'err');}
@@ -9460,38 +9460,41 @@ function scqRenderChampionAdmin(){
     return '<div class="scx-sup-row"'+(c.disabled?' style="opacity:0.6;"':'')+'><div class="scx-av">'+scEsc(String(c.name||id).charAt(0).toUpperCase())+'</div>'
       +'<div style="flex:1;min-width:200px;"><div style="font-size:12px;font-weight:800;color:var(--t1);">'+scEsc(c.name||id)+(c.disabled?' <span class="scx-chip end">Disabled</span>':'')+'</div>'
       +'<div style="font-size:10px;color:var(--t3);font-weight:700;">'+scEsc(id)+' · '+scEsc(c.homeName||c.homeCode||'—')+(c.accreditationYear?' · accredited '+scEsc(c.accreditationYear):'')+(c.district?' · '+scEsc(c.district):'')+'</div>'
-      +'<div style="font-size:10px;color:var(--t3);font-weight:700;">Supervisor: '+scEsc(sup.name||c.supervisorId||'—')+' · '+facs.length+' facilit'+(facs.length===1?'y':'ies')+' · '+done.length+' approved session'+(done.length===1?'':'s')+' · '+scqHours(done)+' h</div></div>'
+      +'<div style="font-size:10px;color:var(--t3);font-weight:700;">Supervisor: '+scEsc(sup.name||c.supervisorId||'—')+' · '+facs.length+' facilit'+(facs.length===1?'y':'ies')+' · '+done.length+' approved session'+(done.length===1?'':'s')+' · '+scqHours(done)+' h</div>'
+      +(c.lead&&c.lead.id?'<div style="font-size:10px;font-weight:700;"><a href="#" style="color:var(--teal);" onclick="event.preventDefault();if(typeof nfEqOpenList===\'function\')nfEqOpenList(\'champion\')">From application '+scEsc(c.lead.ref||c.lead.id)+'</a></div>':'')+'</div>'
       +'<button class="scx-btn sm ghost" onclick="scqEditChampion(\''+I+'\')"><i class="ti ti-pencil"></i> Edit</button>'
       +'<button class="scx-btn sm ghost" onclick="scqToggleChampion(\''+I+'\')">'+(c.disabled?'Enable':'Disable')+'</button>'
       +'<button class="scx-btn sm danger" onclick="scqRemoveChampion(\''+I+'\')"><i class="ti ti-trash"></i></button></div>';
   }).join('');
 }
-async function scqEditChampion(id){
+// pre (7 Dec 2026): a Quality Champion application from Enquiries fills the form — {mobile,name,homeCode,homeName,state,district,lead,ref,warn,check}
+async function scqEditChampion(id,pre){
   if(appMode!=='sc-admin'){ showToast('Only HealSol Admin can manage Champions.','err'); return; }
   if(!Object.keys(_scSupervisors||{}).length) _scSupervisors=await fbGet('sc_supervisors')||{};
-  var c=id?(_scq.champions[id]||{}):null;
+  var c=id?(_scq.champions[id]||{}):null; pre=(!c&&pre)||null; var P=pre||{};
   var supOpts=[{value:'',label:'— choose a Supervisor —'}].concat(Object.keys(_scSupervisors||{}).sort().map(function(k){ var s=_scSupervisors[k]||{}; return {value:k,label:(s.name||k)+' · '+k+(s.disabled?' (disabled)':'')}; }));
   var homeOpts=[{value:'',label:'Not enrolled in this app'}].concat(_scFacilityOptions());
   var v=await scDialog({title:c?'Edit Quality Champion':'Add Quality Champion',icon:'🏅',wide:true,okLabel:c?'Save':'Add Champion',
-    message:c?null:'The Champion logs in with this mobile number. Allot only facilities that the chosen Supervisor looks after.',
+    message:c?null:(pre?'From the application '+(P.ref||'')+'. Check the details, then choose the Supervisor and the facilities this Champion will guide.'+(P.check?'\n\nFacility check: '+P.check:'')+(P.warn?'\n\n⚠ '+P.warn:''):'The Champion logs in with this mobile number. Allot only facilities that the chosen Supervisor looks after.'),
     fields:[
-      c?{key:'_m',label:'Mobile (login)',type:'info',value:id}:{key:'mobile',label:'Mobile number (used to log in)',type:'tel',required:true,placeholder:'10-digit mobile'},
-      {key:'name',label:'Full name',required:true,value:c?c.name:'',placeholder:'e.g. Rekha Yadav'},
+      c?{key:'_m',label:'Mobile (login)',type:'info',value:id}:{key:'mobile',label:'Mobile number (used to log in)',type:'tel',required:true,value:P.mobile||'',placeholder:'10-digit mobile'},
+      {key:'name',label:'Full name',required:true,value:c?c.name:(P.name||''),placeholder:'e.g. Rekha Yadav'},
       {key:'password',label:c?'New password (leave blank to keep)':'Password',type:'text',required:!c,minLength:c?0:4,placeholder:c?'••••':'min 4 characters'},
-      {key:'homeCode',label:'Own facility (if enrolled here)',type:'select',value:c?c.homeCode||'':'',options:homeOpts},
-      {key:'homeName',label:'Own facility name',value:c?c.homeName||'':'',placeholder:'e.g. AAM-SC Bharatpur (NQAS accredited)'},
+      {key:'homeCode',label:'Own facility (if enrolled here)',type:'select',value:c?c.homeCode||'':(P.homeCode||''),options:homeOpts},
+      {key:'homeName',label:'Own facility name',value:c?c.homeName||'':(P.homeName||''),placeholder:'e.g. AAM-SC Bharatpur (NQAS accredited)'},
       {key:'accreditationYear',label:'NQAS accreditation year',type:'number',value:c?c.accreditationYear||'':'',placeholder:'e.g. 2025'},
-      {key:'state',label:'State',type:'select',value:(c&&c.state)||'Uttar Pradesh',options:[]},
-      {key:'district',label:'District',type:'select',value:c?c.district||'':'',options:[]},
+      {key:'state',label:'State',type:'select',value:(c&&c.state)||P.state||'Uttar Pradesh',options:[]},
+      {key:'district',label:'District',type:'select',value:c?c.district||'':(P.district||''),options:[]},
       {key:'supervisorId',label:'Supervisor',type:'select',value:c?c.supervisorId||'':'',options:supOpts},
       {key:'facilities',label:'Allotted facilities (suggested 3–'+SCQ_SUGGESTED_MAX+')',type:'checklist',value:[],options:[],emptyText:'No facilities enrolled yet.'}
     ],
     onRender:function(I){
       // HealSol 21 Oct: state / district dropdowns; the facility list shows the chosen Supervisor's facilities, filtered by type and district, with search
       var stS=I.state.el, diS=I.district.el, spS=I.supervisorId.el, fc=I.facilities.el, first=true;
-      hsxFillSelect(stS,hsxStates(),(c&&c.state)||'Uttar Pradesh');
+      var st0=(c&&c.state)||P.state||'Uttar Pradesh', sts=hsxStates(); if(sts.indexOf(st0)<0) sts=[st0].concat(sts);
+      hsxFillSelect(stS,sts,st0);
       var fillD=function(keep){ var ds=hsxDistricts(stS.value); if(keep&&ds.indexOf(keep)<0) ds=[keep].concat(ds); hsxFillSelect(diS,ds,keep,'Choose a district…'); };
-      fillD(c?c.district||'':'');
+      fillD(c?c.district||'':(P.district||''));
       var fb=hsxFilterBar(fc,['type','fdist','search']), hint=document.createElement('div'); hint.className='scx-hint'; fc.parentNode.insertBefore(hint,fc.nextSibling);
       var draw=function(){
         var keep=first?(c?scqFacList(c):[]):hsxVals(fc); first=false;
@@ -9532,6 +9535,7 @@ async function scqEditChampion(id){
     name:v.name.trim(),homeCode:v.homeCode||'',homeName:(v.homeName||'').trim()||(v.homeCode?scqFacName(v.homeCode):''),
     accreditationYear:v.accreditationYear?parseInt(v.accreditationYear,10):null,state:v.state||'',district:(v.district||'').trim(),
     supervisorId:v.supervisorId,facilities:fmap,updatedAt:scNowIso()});
+  if(pre&&pre.lead) rec.lead={id:pre.lead,ref:pre.ref||''};   // where this Champion came from (Enquiries)
   if(v.password) rec.password=v.password;
   if(!await fbSet('sc_champions/'+key,scClean(rec))){ showToast('Could not save — check connection.','err'); return; }
   _scq.champions[key]=rec; scqRenderChampionAdmin();
@@ -16456,7 +16460,9 @@ function nfShowTempPassword(name,identifier,pw,title,waText){
     var o=window[x[0]]; if(typeof o!=='function') return;
     window[x[0]]=async function(){ var before=Object.keys(x[2]()||{}); var r=await o.apply(this,arguments);
       var after=x[2]()||{}, added=Object.keys(after).filter(function(k){ return before.indexOf(k)<0; });
-      for(var i=0;i<added.length;i++){ try{ var p=await nfCall('provisionAccount',{kind:x[1],key:added[i]}); nfShowTempPassword((after[added[i]]||{}).name,p.identifier,p.tempPassword,'Login created'); }catch(e){ showToast('Saved, but the login failed: '+nfErrText(e),'err'); } }
+      for(var i=0;i<added.length;i++){ try{ var p=await nfCall('provisionAccount',{kind:x[1],key:added[i]}), nm=(after[added[i]]||{}).name;
+        var wa=x[1]==='champion'&&p.tempPassword?'Namaste'+(nm?' '+String(nm).split(' ')[0]:'')+' ji,\nYou are now a Quality Champion with NQAS | FAST (HealSol Academy).\n\nTo log in: open https://app.thehealsol.com and sign in with your mobile number and this temporary password (choose Quality Champion if the app asks which role).\nMobile: '+p.identifier+'\nTemporary password: '+p.tempPassword+'\nYou will choose your own password at first login.':null;
+        nfShowTempPassword(nm,p.identifier,p.tempPassword,'Login created',wa); }catch(e){ showToast('Saved, but the login failed: '+nfErrText(e),'err'); } }
       return r; };
   });
   [['scRemoveSupervisor','supervisor',function(){ return _scSupervisors; },function(){ scRenderSupervisorAdmin(); },'Supervisor'],
@@ -16762,7 +16768,7 @@ var JN_HI={'Already applied? Check my request':'पहले आवेदन क
   'Your facility':'आपका स्वास्थ्य केंद्र','Find it in the national list so its NIN, block and links come with it.':'इसे राष्ट्रीय सूची में खोजें ताकि इसका NIN, ब्लॉक और लिंक साथ आ जाएँ।','Facility type *':'स्वास्थ्य केंद्र का प्रकार *',
   'State *':'राज्य *','District *':'ज़िला *','Block':'ब्लॉक','All blocks':'सभी ब्लॉक','Name or NIN':'नाम या NIN','Package *':'पैकेज *','Next — about you':'आगे — आपके बारे में',
   'Not in the list — type its name and NIN':'सूची में नहीं — नाम और NIN लिखें','Facility name *':'स्वास्थ्य केंद्र का नाम *','NIN (if known)':'NIN (यदि पता हो)','Loading the list…':'सूची लोड हो रही है…',
-  'already in NQAS FAST — ask your in-charge':'पहले से NQAS FAST में — अपने प्रभारी से पूछें','About you':'आपके बारे में','You will be the in-charge login for this facility.':'आप इस स्वास्थ्य केंद्र के प्रभारी लॉगिन होंगे।',
+  'enrolled in NQAS FAST':'NQAS FAST में जुड़ा हुआ','already in NQAS FAST — ask your in-charge':'पहले से NQAS FAST में — अपने प्रभारी से पूछें','About you':'आपके बारे में','You will be the in-charge login for this facility.':'आप इस स्वास्थ्य केंद्र के प्रभारी लॉगिन होंगे।',
   'Your name *':'आपका नाम *','Your role *':'आपकी भूमिका *','Mobile number *':'मोबाइल नंबर *','Your login. We check it has no account yet.':'यही आपका लॉगिन होगा। हम जाँचते हैं कि इस पर पहले से खाता न हो।','Email (optional)':'ईमेल (वैकल्पिक)',
   'CHECK BEFORE SENDING':'भेजने से पहले जाँचें','Facility':'स्वास्थ्य केंद्र','Where':'कहाँ','Under':'के अंतर्गत','Package':'पैकेज',
   'I am the in-charge of this facility, and HealSol Academy may call or WhatsApp me about it.':'मैं इस स्वास्थ्य केंद्र का प्रभारी हूँ, और HealSol Academy इस बारे में मुझे कॉल या WhatsApp कर सकती है।',
@@ -16828,7 +16834,7 @@ async function jnLoadLook(){
   _jn.look[k]={loading:true}; jnRender();
   try{ _jn.look[k]=await nfCall('signupLookup',{state:_jn.state,district:_jn.district}); }
   catch(e){ _jn.look[k]={items:[],blocks:[],err:(typeof nfErrText==='function'?nfErrText(e):'Could not load the list.')}; }
-  if(_jn.step==='fac') jnRender();
+  if(_jn.step==='fac'||_jn.step==='champ') jnRender();
 }
 function jnSet(k,v,re){ _jn[k]=v; if(k==='type'){ _jn.pick=''; _jn.pkg=''; _jn.role=''; } if(k==='state'){ _jn.district=''; _jn.block=''; _jn.pick=''; } if(k==='district'){ _jn.block=''; _jn.pick=''; jnLoadLook(); }
   if(k==='block') _jn.pick=''; if(re) jnRender(); }
@@ -16838,8 +16844,9 @@ function jnResHTML(){
   if(L.loading) return '<div class="jn-res"><div class="jn-empty">'+jE(jt('Loading the list…'))+'</div></div>';
   var q=String(_jn.q||'').trim().toLowerCase(), it=jnItems().filter(function(x){ return !q||x.name.toLowerCase().indexOf(q)>=0||String(x.nin).indexOf(q)>=0; });
   var shown=it.slice(0,8), h='<div class="jn-res" id="jn-res">';
-  shown.forEach(function(x){ var on=_jn.pick===x.rid;
-    h+='<button type="button" class="jn-ri'+(on?' on':'')+(x.enrolled?' off':'')+'"'+(x.enrolled?' disabled':'')+' onclick="jnPick(\''+jE(x.rid)+'\')"><span class="jn-rd">'+(on?'<i class="ti ti-check"></i>':'')+'</span><span class="jn-rt"><b>'+jE(x.name)+'</b><small>'+(x.nin?'NIN '+jE(x.nin)+' · ':'')+(x.block?jE(x.block)+' '+jE(jt('Block').toLowerCase())+' · ':'')+(x.enrolled?jE(jt('already in NQAS FAST — ask your in-charge')):(x.under?jE(jt('Under'))+' '+jE(x.under):''))+'</small></span></button>'; });
+  var enOk=_jn.step==='champ';   // a Champion may come from an enrolled facility
+  shown.forEach(function(x){ var on=_jn.pick===x.rid, off=x.enrolled&&!enOk;
+    h+='<button type="button" class="jn-ri'+(on?' on':'')+(off?' off':'')+'"'+(off?' disabled':'')+' onclick="jnPick(\''+jE(x.rid)+'\')"><span class="jn-rd">'+(on?'<i class="ti ti-check"></i>':'')+'</span><span class="jn-rt"><b>'+jE(x.name)+'</b><small>'+(x.nin?'NIN '+jE(x.nin)+' · ':'')+(x.block?jE(x.block)+' '+jE(jt('Block').toLowerCase())+' · ':'')+(x.enrolled?jE(jt(enOk?'enrolled in NQAS FAST':'already in NQAS FAST — ask your in-charge')):(x.under?jE(jt('Under'))+' '+jE(x.under):''))+'</small></span></button>'; });
   if(it.length>shown.length) h+='<div class="jn-more">+ '+(it.length-shown.length)+' more — type more of the name</div>';
   if(!it.length&&!L.err) h+='<div class="jn-empty">No '+jE((jnLv(_jn.type).short||_jn.type.toUpperCase()))+' found'+(q?' for "'+jE(_jn.q)+'"':'')+'.</div>';
   if(L.err) h+='<div class="jn-empty">'+jE(L.err)+'</div>';
@@ -17012,10 +17019,7 @@ function jnChamp(){
     +inp('jq-e','email','Email',' type="email"')
     +'<div class="nf-l-lbl">'+jE(jt('Your role *'))+'</div>'+jqChips('role',JN_QROLE)
     +(Q.role==='Other'?inp('jq-ro','roleOther','Your role (type it)'):'')
-    +'<div class="nf-l-lbl">'+jE(jt('Your facility type *'))+'</div>'+jqChips('type',['sc','uphc','phc','chc'],['Sub-Centre','UPHC','PHC','CHC'])
-    +inp('jq-f','fac','Facility name *')+inp('jq-nin','nin','NIN of the facility (if you know it)',' inputmode="numeric"')
-    +'<label class="nf-l-lbl" for="jq-s">'+jE(jt('State *'))+'</label><select class="jn-in" id="jq-s" onchange="_jq.state=this.value;_jq.district=\'\';jnRender()">'+jnOpts(jnStates(),Q.state)+'</select>'
-    +'<div class="jn-2"><div><label class="nf-l-lbl" for="jq-d">'+jE(jt('District *'))+'</label><select class="jn-in" id="jq-d" onchange="_jq.district=this.value">'+jnOpts(jnDistricts(Q.state),Q.district,jt('Choose'))+'</select></div><div>'+inp('jq-b','block','Block')+'</div></div>'
+    +jqFacHTML()
     +'<div class="nf-l-lbl">'+jE(jt('Years in this role'))+'</div>'+jqChips('years',JN_QYRS)
     +'<div class="nf-l-lbl">'+jE(jt('Has your facility been NQAS-certified?'))+'</div>'+jqChips('nqas',['certified','process','no'],['Yes, certified','In process','Not yet'])
     +inp('jq-l','langs','Languages you can guide in',' placeholder="e.g. Hindi, English"')
@@ -17023,12 +17027,24 @@ function jnChamp(){
     +'<label class="nf-l-lbl" for="jq-w">'+jE(jt('Why do you want to be a Quality Champion? (optional)'))+'</label><textarea class="jn-in jn-ta" id="jq-w" rows="3" oninput="_jq.why=this.value">'+jE(Q.why)+'</textarea>'
     +jnErr()+'<button type="button" class="nf-l-btn" id="jq-send" onclick="jnChampSend()">'+jE(jt('Send my application'))+'</button>'+jnConsent();
 }
+// 7 Dec 2026: the Champion's facility is found in the registry like a sign-up (or typed when it is not in the list)
+function jqFacHTML(){
+  if(_jn.district&&!_jn.look[jnKey()]) setTimeout(jnLoadLook,0);
+  var L=_jn.look[jnKey()]||{}, lv=jnLv(_jn.type);
+  var seg=JN_TYPES.map(function(x){ return '<button type="button" class="'+(_jn.type===x[0]?'on':'')+'" aria-pressed="'+(_jn.type===x[0])+'" onclick="jnSet(\'type\',\''+x[0]+'\',1)">'+x[1]+'</button>'; }).join('');
+  return '<div class="nf-l-lbl">'+jE(jt('Your facility type *'))+'</div><div class="jn-seg">'+seg+'</div>'
+    +'<div class="jn-2"><div><label class="nf-l-lbl" for="jn-st">'+jE(jt('State *'))+'</label><select class="jn-in" id="jn-st" onchange="jnSet(\'state\',this.value,1)">'+jnOpts(jnStates(),_jn.state)+'</select></div>'
+    +'<div><label class="nf-l-lbl" for="jn-di">'+jE(jt('District *'))+'</label><select class="jn-in" id="jn-di" onchange="jnSet(\'district\',this.value,1)">'+jnOpts(jnDistricts(_jn.state),_jn.district,'—')+'</select></div></div>'
+    +((L.blocks||[]).length?'<label class="nf-l-lbl" for="jn-bl">'+jE(jt('Block'))+'</label><select class="jn-in" id="jn-bl" onchange="jnSet(\'block\',this.value,1)">'+jnOpts(L.blocks,_jn.block,jt('All blocks'))+'</select>':'')
+    +(_jn.district?'<label class="nf-l-lbl" for="jn-q">'+jE(jt('Find your facility *'))+' ('+jE(lv.short||_jn.type.toUpperCase())+')</label><input class="jn-in jn-q" id="jn-q" placeholder="'+jE(jt('Name or NIN'))+'" value="'+jE(_jn.q)+'" oninput="jnQ(this.value)">':'')
+    +'<div id="jn-resbox">'+jnResHTML()+'</div>';
+}
 async function jnChampSend(){
-  var Q=_jq, mob=String(Q.mob||'').replace(/\D/g,'').replace(/^(91|0)(?=\d{10}$)/,''), role=Q.role==='Other'?String(Q.roleOther||'').trim():Q.role;
-  var bad=!String(Q.name||'').trim()?'Enter your name.':!/^[6-9]\d{9}$/.test(mob)?'Enter a 10-digit mobile number.':!role?'Choose your role.':!String(Q.fac||'').trim()?'Enter your facility name.':!Q.district?'Choose your district.':'';
+  var Q=_jq, mob=String(Q.mob||'').replace(/\D/g,'').replace(/^(91|0)(?=\d{10}$)/,''), role=Q.role==='Other'?String(Q.roleOther||'').trim():Q.role, s=jnSel();
+  var bad=!String(Q.name||'').trim()?'Enter your name.':!/^[6-9]\d{9}$/.test(mob)?'Enter a 10-digit mobile number.':!role?'Choose your role.':!_jn.district?'Choose your state and district.':!s?'Pick your facility from the list, or choose "Not in the list" and type its name.':!s.name?'Type the facility name.':(_jn.typed&&s.nin&&!/^\d{6,20}$/.test(s.nin))?'NIN is digits only.':'';
   if(bad){ _jn.err=jt(bad); var e=document.getElementById('jn-err'); if(e){ e.textContent=_jn.err; e.style.display='block'; e.scrollIntoView({block:'center'}); } return; }
   var b=document.getElementById('jq-send'); if(b){ b.disabled=true; b.textContent=jt('Sending…'); }
-  try{ var r=await nfCall('submitEnquiry',{source:'champion',orgName:String(Q.fac).trim(),ftype:Q.type,nin:String(Q.nin||'').replace(/\D/g,''),state:Q.state,district:Q.district,block:String(Q.block||'').trim(),
+  try{ var r=await nfCall('submitEnquiry',{source:'champion',orgName:String(s.name).trim(),ftype:_jn.type,nin:String(s.nin||'').replace(/\D/g,''),rid:_jn.typed?'':_jn.pick,state:_jn.state,district:_jn.district,block:String(s.block||_jn.block||'').trim(),
       contactName:String(Q.name).trim(),designation:role,mobile:mob,email:String(Q.email||'').trim(),years:Q.years,nqas:Q.nqas,langs:String(Q.langs||'').trim(),reach:Q.reach,message:String(Q.why||'').trim()});
     _jn.qres={ref:(r&&r.ref)||'',mob:mob}; jnGo('champsent'); }
   catch(err){ _jn.err=typeof nfErrText==='function'?nfErrText(err):(err.message||'Could not send.'); jnRender(); }
@@ -29914,8 +29930,9 @@ function rgNodes() {
     var R0 = n.rec || {}, nh = f.nhsrc || {};
     n.acc = R0.acc ? +R0.acc : (nh.status === 'certified' ? (+(String(nh.certifiedOn || nh.nationalOn || '').slice(0, 4)) || true) : null);
     n.closed = R0.closed || ''; n.ver = R0.ver || null;
+    n.typed = R0.typed || (R0.src === 'signup' ? { from: 'signup' } : null);   // 7 Dec 2026: name / NIN typed by an applicant, not picked from the registry
     // details that came from the facility itself (enrolment, its in-charge, a Settings link) and nobody has checked yet
-    n.unver = !n.ver && !!(n.code || n.unit || R0.src === 'link');
+    n.unver = !n.ver && !!(n.code || n.unit || R0.src === 'link' || n.typed);
   });
   var blockOf = function (n, d) { if (n.block) return n.block; if ((d || 0) > 3) return ''; var p = n.t === 'sc' ? (byNin[n.phc] || byNin[n.chc]) : n.t === 'phc' ? byNin[n.chc] : null; return p ? blockOf(p, (d || 0) + 1) : ''; };
   out.forEach(function (n) { n.blk = n.t === 'uphc' ? '' : blockOf(n); n.dk = rgDk(n.state, n.district); });
@@ -29954,7 +29971,7 @@ function rgScope(nodes) {   // type + district + block + status + search (not th
     return true;
   });
 }
-function rgTileOk(n, k) { return k === 'en' ? !!n.code : k === 'nogps' ? n.lat == null : k === 'nopop' ? !n.pop : k === 'unver' ? n.unver : k === 'noparent' ? (n.t === 'sc' && !n.phc && !n.chc) : true; }
+function rgTileOk(n, k) { return k === 'typed' ? !!(n.typed || n.pend) : k === 'en' ? !!n.code : k === 'nogps' ? n.lat == null : k === 'nopop' ? !n.pop : k === 'unver' ? n.unver : k === 'noparent' ? (n.t === 'sc' && !n.phc && !n.chc) : true; }
 function rgSet(k, v) { _rg[k] = v; if (k === 'dist') { _rg.block = ''; _rg.sel = null; _rg.open = {}; } if (k === 'tab') { _rg.sel = null; _rg.pick = null; } rgRender(); }
 function rgQ(v) { _rg.q = v; clearTimeout(window._rgT); window._rgT = setTimeout(function () { rgRender(); var i = document.getElementById('rg-q'); if (i) { i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) {} } }, 250); }
 
@@ -29992,7 +30009,7 @@ function rgRender() {
   var box = rgBox(); if (!box) return;
   if (!_rg.R) { box.innerHTML = rgHeadHTML([]) + '<div class="nfo-card rg-empty">Loading the registry…</div>'; rgLoad(); return; }
   var nodes = rgNodes();
-  if (_rg.dist && !nodes.some(rgIn)) _rg.dist = '';
+  if (_rg.dist && !nodes.some(rgIn) && !rgPend().some(rgIn)) _rg.dist = '';
   if (!_rg.dist) { var c = {}; nodes.forEach(function (n) { if (n.district) c[n.dk] = (c[n.dk] || 0) + 1; }); var best = Object.keys(c).sort(function (a, b) { return c[b] - c[a]; })[0]; if (best && _rg.tab === 'registry') _rg.dist = best; }
   var body = _rg.tab === 'registry' ? rgRegistryHTML(nodes) : _rg.tab === 'coverage' ? rgCoverageHTML(nodes) : rgMapHTML(nodes);
   if (_rg.map && _rg.tab !== 'map') { try { _rg.map.remove(); } catch (e) {} _rg.map = null; }
@@ -30005,10 +30022,11 @@ function rgDistList(nodes) {
       return '<div class="rg-cap">' + rgE(d.name) + '</div><button type="button" class="' + (_rg.dist === k && !_rg.block ? 'on' : '') + '" onclick="rgSet(\'block\',\'\');rgSet(\'dist\',\'' + rgJ(k) + '\')"><span>Whole district</span><em>' + d.n + '</em></button>'
         + Object.keys(d.b).sort().map(function (b) { return '<button type="button" class="' + (_rg.dist === k && rgLow(_rg.block) === rgLow(b) ? 'on' : '') + '" onclick="_rg.dist=\'' + rgJ(k) + '\';rgSet(\'block\',\'' + rgJ(b) + '\')"><span>' + rgE(b) + ' block</span><em>' + d.b[b] + '</em></button>'; }).join(''); }).join('') + '</nav>'; }
   var S = {}; nodes.forEach(function (n) { if (!n.district) return; var st = n.state || 'Other'; S[st] = S[st] || {}; S[st][n.dk] = S[st][n.dk] || { name: n.district, n: 0 }; S[st][n.dk].n++; });
+  rgPend().forEach(function (n) { if (!n.district) return; var st = n.state || 'Other'; S[st] = S[st] || {}; S[st][n.dk] = S[st][n.dk] || { name: n.district, n: 0 }; S[st][n.dk].p = (S[st][n.dk].p || 0) + 1; });
   return '<nav class="rg-dl" aria-label="States and districts">' + Object.keys(S).sort().map(function (st) {
     var tot = Object.keys(S[st]).reduce(function (a, k) { return a + S[st][k].n; }, 0), sk = 'S:' + rgLow(st);
     return '<div class="rg-cap">' + rgE(st) + '</div><button type="button" class="rg-whole' + (_rg.dist === sk ? ' on' : '') + '" onclick="rgOpenState(\'' + rgJ(st) + '\')"><span>Whole state</span><em>' + rgFmtN(tot) + '</em></button>' + Object.keys(S[st]).sort(function (a, b) { return S[st][a].name.localeCompare(S[st][b].name); }).map(function (k) {
-      return '<button type="button" class="' + (_rg.dist === k ? 'on' : '') + '" onclick="rgSet(\'dist\',\'' + rgJ(k) + '\')"><span>' + rgE(S[st][k].name) + '</span><em>' + S[st][k].n + '</em></button>'; }).join(''); }).join('')
+      return '<button type="button" class="' + (_rg.dist === k ? 'on' : '') + '" onclick="rgSet(\'dist\',\'' + rgJ(k) + '\')"><span>' + rgE(S[st][k].name) + (S[st][k].p ? '<i class="rg-pc" title="typed by applicants, not in the registry yet">+' + S[st][k].p + ' typed</i>' : '') + '</span><em>' + S[st][k].n + '</em></button>'; }).join(''); }).join('')
     + (nodes.some(function (n) { return !n.district; }) ? '<div class="rg-cap">No district</div><button type="button" class="' + (_rg.dist === '|' ? 'on' : '') + '" onclick="rgSet(\'dist\',\'|\')"><span>Not set</span><em>' + nodes.filter(function (n) { return !n.district; }).length + '</em></button>' : '') + '</nav>';
 }
 
@@ -30086,12 +30104,16 @@ function rgRegistryHTML(nodes) {
   var sc = rgScope(nodes), list = sc.filter(function (n) { return rgTileOk(n, _rg.tile); }), sel = _rg.sel ? nodes.find(function (n) { return n.id === _rg.sel; }) : null;
   var st = rgIsState(), dn = st ? ((nodes.find(rgIn) || {}).state || 'the state') : _rg.dist ? ((nodes.find(function (n) { return n.dk === _rg.dist; }) || {}).district || 'no district') : 'all districts';
   var cnt = { all: sc.length, en: sc.filter(function (n) { return n.code; }).length, nogps: sc.filter(function (n) { return n.lat == null; }).length, nopop: sc.filter(function (n) { return !n.pop; }).length, unver: sc.filter(function (n) { return n.unver; }).length, noparent: sc.filter(function (n) { return rgTileOk(n, 'noparent'); }).length };
+  var pend = rgHS() ? rgScope(rgPend()) : []; cnt.typed = sc.filter(function (n) { return n.typed; }).length + pend.length;
+  if (_rg.tile === 'typed') list = pend.concat(list);
   var tile = function (k, l, sub, warn) { return '<button type="button" class="ce-tile' + (warn && cnt[k] ? ' warn2' : '') + (_rg.tile === k ? ' on' : '') + '" aria-pressed="' + (_rg.tile === k) + '" onclick="rgSet(\'tile\',\'' + k + '\')"><span>' + l + '</span><b>' + rgFmtN(cnt[k]) + '</b><small>' + sub + '</small></button>'; };
   var blocks = {}; nodes.forEach(function (n) { if (rgIn(n) && n.blk) blocks[n.blk] = 1; });
   var tree = st && !_rg.flat, T = tree ? rgStateTree(nodes) : null;
   var h = rgSuggestHTML() + '<div class="ce-tiles">' + tile('all', 'In the registry', 'in ' + rgE(dn)) + tile('en', 'Enrolled', cnt.all ? Math.round(100 * cnt.en / cnt.all) + '% of the registry' : '')
     + tile('nogps', 'No location', 'not on the map yet', 1) + tile('nopop', 'No population', 'left out of coverage', 1)
-    + tile('noparent', 'SC with no PHC / CHC', 'link them to their parents', 1) + tile('unver', 'Not verified', 'details from the facility itself', 1) + '</div>'
+    + tile('noparent', 'SC with no PHC / CHC', 'link them to their parents', 1) + tile('unver', 'Not verified', 'details from the facility itself', 1) + (cnt.typed || _rg.tile === 'typed' ? tile('typed', 'Typed by applicants', pend.length ? pend.length + ' not in the registry yet' : 'name / NIN typed, not picked', 1) : '') + '</div>'
+    + (pend.length && _rg.tile !== 'typed' ? '<div class="rg-pendban"><i class="ti ti-keyboard"></i><span><b>' + pend.length + ' facilit' + (pend.length === 1 ? 'y' : 'ies') + ' typed by applicants</b> in ' + rgE(dn) + ' ' + (pend.length === 1 ? 'is' : 'are') + ' not in the registry yet — check and add ' + (pend.length === 1 ? 'it' : 'them') + '.</span><button type="button" class="hs-btn" onclick="rgSet(\'tile\',\'typed\')">Show</button></div>' : '')
+    + (_rg.tile === 'typed' ? '<div class="rg-verall"><span>Facilities whose name or NIN the applicant typed (sign-ups and Quality Champion applications). <b>Not in the registry yet</b>: check, then Add to registry. Added ones stay “typed · not verified” until someone verifies them.</span></div>' : '')
     + (_rg.tile === 'unver' && list.length ? '<div class="rg-verall"><span>' + rgFmtN(list.length) + ' facilit' + (list.length === 1 ? 'y' : 'ies') + ' gave these details themselves (enrolment, their in-charge, a link). Check name, NIN, block, parents, location and population, then verify.</span><button type="button" class="hs-btn p" onclick="rgVerifyMany()">Verify all ' + rgFmtN(list.length) + ' shown</button></div>' : '')
     + '<div class="rg-body' + (sel ? ' has-sel' : '') + '">' + rgDistList(nodes)
     + '<section class="rg-tbl" aria-label="Registry"><div class="rg-filt"><label class="rg-search"><span class="rg-sr">Search</span><input id="rg-q" type="search" placeholder="' + (st ? 'Find a facility in ' + rgE(dn) + ' — opens its chain' : 'Search name, NIN or ID') + '" value="' + rgE(_rg.q) + '" oninput="rgQ(this.value)"></label>'
@@ -30109,9 +30131,10 @@ function rgRegistryHTML(nodes) {
   return h;
 }
 function rgRow(n, depth) {
+  if (n.pend) return rgPendRow(n, depth);
   var gps = n.lat != null ? (n.gsrc === 'in-charge' ? 'Set by in-charge' : 'Set') : '<span class="rg-tag a">No location</span>';
   return '<tr class="rg-r' + (_rg.sel === n.id ? ' on' : '') + '" onclick="rgPick(\'' + rgJ(n.id) + '\')"><td style="padding-left:' + (14 + depth * 20) + 'px"><span class="rg-ty ' + n.t + '">' + RG_LABEL[n.t] + '</span> <button type="button" class="rg-rb" onclick="event.stopPropagation();rgPick(\'' + rgJ(n.id) + '\')">' + rgE(n.name) + '</button>' + rgHeadTag(n) + '</td>'
-    + '<td class="rg-dim">' + rgE(n.nin || '—') + '</td><td>' + rgStatusTxt(n) + (n.closed ? ' <span class="rg-tag r">' + (n.closed === 'merged' ? 'merged' : 'closed') + '</span>' : '') + (n.unver ? ' <span class="rg-tag a">not verified</span>' : n.ver ? ' <span class="rg-tag g">verified</span>' : '') + (n.acc ? ' <span class="rg-tag g">NQAS ' + (n.acc === true ? '' : n.acc) + '</span>' : '') + '</td><td>' + gps + '</td><td>' + (n.pop ? rgFmtN(n.pop) : '<span class="rg-tag a">Missing</span>') + '</td></tr>';
+    + '<td class="rg-dim">' + rgE(n.nin || '—') + '</td><td>' + rgStatusTxt(n) + (n.closed ? ' <span class="rg-tag r">' + (n.closed === 'merged' ? 'merged' : 'closed') + '</span>' : '') + (n.typed ? (n.ver ? ' <span class="rg-tag g">typed · verified</span>' : ' <span class="rg-tag a">typed by applicant · not verified</span>') : n.unver ? ' <span class="rg-tag a">not verified</span>' : n.ver ? ' <span class="rg-tag g">verified</span>' : '') + (n.acc ? ' <span class="rg-tag g">NQAS ' + (n.acc === true ? '' : n.acc) + '</span>' : '') + '</td><td>' + gps + '</td><td>' + (n.pop ? rgFmtN(n.pop) : '<span class="rg-tag a">Missing</span>') + '</td></tr>';
 }
 function rgHeadTag(n) { var h = n.rec && n.rec.head, ic = n.info && n.info.inCharge; if (n.t !== 'chc' && n.t !== 'phc') return ''; var nm = (h && (h.name || h.mobile)) || ic;
   return (n.rec && n.rec.bhead ? ' <span class="rg-tag g">Block PHC</span>' : '') + (nm ? ' <small class="rg-dim">' + (n.t === 'chc' ? 'MOIC ' : 'MO ') + rgE(nm) + '</small>' : ' <span class="rg-tag a">no ' + (n.t === 'chc' ? 'MOIC' : 'MO') + '</span>'); }
@@ -30200,7 +30223,7 @@ function rgSideHTML(n, nodes) {
     + inp('acc', 'NQAS accredited (year)', rec.acc || '', 'inputmode="numeric" placeholder="' + (n.acc === true ? 'certified (NHSRC record)' : n.acc && !rec.acc ? n.acc + ' (NHSRC record)' : 'e.g. 2024') + '"') + '</div>'
     + (!n.code ? '<label>Status<select id="rg-f-closed"' + (ro ? ' disabled' : '') + '>' + opt('', 'Working', val('closed', rec.closed || '')) + opt('closed', 'Closed', val('closed', rec.closed || '')) + opt('merged', 'Merged with another facility', val('closed', rec.closed || '')) + '</select></label>' : '')
     + '</div>'
-    + (n.unver ? '<div class="rg-warn rg-verbox"><b>Not verified</b> — these details came from the facility itself (' + (n.code ? 'enrolment and its in-charge' : 'a Settings link') + ').' + (ed ? ' Check them, correct anything wrong, then <button type="button" class="hs-link" onclick="rgSave(\'' + I + '\',true)">Save and verify</button>.' : '') + '</div>'
+    + (n.unver ? '<div class="rg-warn rg-verbox"><b>Not verified</b> — ' + (n.typed ? 'the name' + (n.nin ? ' and NIN were' : ' was') + ' typed by the applicant (' + rgE(rgTypedFrom(n.typed)) + '), not picked from the registry.' : 'these details came from the facility itself (' + (n.code ? 'enrolment and its in-charge' : 'a Settings link') + ').') + (ed ? ' Check them, correct anything wrong, then <button type="button" class="hs-link" onclick="rgSave(\'' + I + '\',true)">Save and verify</button>.' : '') + '</div>'
       : n.ver ? '<small class="rg-dim">Verified by ' + rgE(n.ver.by || '') + ' on ' + rgE(String(n.ver.at || '').slice(0, 10)) + '</small>' : '')
     + rgTreeLoginsHTML(n, nodes)
     + (hs && !n.code && n.rid && n.rid !== 'NEW' ? '<div class="rg-enrol"><button type="button" class="hs-btn" onclick="rgEnrol(\'' + I + '\')">Enrol in NQAS FAST</button><small class="rg-dim">Opens the enrolment with this facility\'s details; it stays this record.</small></div>' : '')
@@ -30851,6 +30874,60 @@ function rgPromptHTML(f) {
         h = '<div class="nx-sec"><b>Facility details</b></div><div class="nx-card nx-menu" id="rg-fd">' + mi('ti-map', 'Location', g ? rgE(g) : 'puts the facility on the district map', 'rgGeoOpen()', !!g) + mi('ti-users', 'Population served', p ? rgFmtN(p) : 'for coverage reports', 'rgPopEdit()', !!p) + '</div>' + h; } } catch (e) { console.warn('[RG] dept more', e); }
       return h; }; }
 })();
+
+// ── 7 Dec 2026: facilities typed by applicants (sign-ups, Quality Champion applications) that are not in the registry yet ──
+function rgTypedFrom(t) { t = t || {}; return (t.from === 'champion' ? 'Quality Champion application' : 'facility sign-up') + (t.ref ? ' ' + t.ref : '') + (t.who ? ' by ' + t.who : ''); }
+function rgPend() {
+  if (!rgHS()) return [];
+  var L = (typeof _nfBiz !== 'undefined' && _nfBiz && _nfBiz.leads) || null;
+  if (!L) { if (!_rg.pendLoad && typeof nfBizLoad === 'function') { _rg.pendLoad = 1; Promise.resolve(nfBizLoad()).then(function () { if (_rg.tab === 'registry') rgRender(); }, function () {}); } return []; }
+  var R = _rg.R || {}, byNin = {}; Object.keys(R).forEach(function (k) { var r = R[k] || {}; if (r.nin) byNin[rgNin(r.nin)] = k; });
+  var F = (typeof scMasterFacilities !== 'undefined' && scMasterFacilities) || {}, out = [];
+  Object.keys(L).forEach(function (id) { var x = L[id] || {}, st = x.status || 'new', src = x.source;
+    if (src !== 'signup' && src !== 'champion') return;
+    if (st === 'declined' || st === 'closed' || (src === 'signup' && st === 'approved')) return;
+    if (x.rid && R[x.rid]) return;                                   // picked in the registry (or added already)
+    if (src === 'champion' && x.code && F[x.code]) return;            // sent from an enrolled facility
+    var nin = rgNin(x.nin); if (nin && byNin[nin]) return;             // its NIN is in the registry already
+    if (!x.orgName) return;
+    var t = ['sc', 'uphc', 'phc', 'chc'].indexOf(x.ftype) >= 0 ? x.ftype : 'sc';
+    out.push({ id: 'Q:' + id, pend: Object.assign({ _k: id }, x), rid: null, rec: null, t: t, nin: nin, name: x.orgName, state: x.state || '', district: x.district || '', block: x.block || '', blk: t === 'uphc' ? '' : (x.block || ''), phc: '', chc: '', code: '', dk: rgDk(x.state, x.district) });
+  });
+  return out;
+}
+function rgPendRow(n, depth) {
+  var x = n.pend, I = rgJ(x._k), who = [x.contactName, x.designation].filter(Boolean).join(', ');
+  return '<tr class="rg-r rg-pend"><td style="padding-left:' + (14 + (depth || 0) * 20) + 'px"><span class="rg-ty ' + n.t + '">' + RG_LABEL[n.t] + '</span> <b>' + rgE(n.name) + '</b>'
+    + '<div class="rg-dim" style="font-size:11.5px;margin-top:2px;">' + rgE((x.source === 'champion' ? 'Quality Champion application ' : 'Sign-up ') + (x.ref || '') + (who ? ' · ' + who : '')) + '</div></td>'
+    + '<td class="rg-dim">' + rgE(n.nin || '—') + '</td><td><span class="rg-tag a">typed by applicant</span> <span class="rg-tag r">not in the registry</span></td>'
+    + '<td colspan="2"><button type="button" class="hs-btn p" onclick="event.stopPropagation();rgPendAdd(\'' + I + '\')">Add to registry</button> '
+    + '<button type="button" class="hs-btn" onclick="event.stopPropagation();if(typeof nfEqOpenList===\'function\')nfEqOpenList(\'' + (x.source === 'champion' ? 'champion' : 'signup') + '\')">Open request</button></td></tr>';
+}
+async function rgPendAdd(id) {
+  var L = (_nfBiz && _nfBiz.leads) || {}, x = L[id]; if (!x) return;
+  var t0 = ['sc', 'uphc', 'phc', 'chc'].indexOf(x.ftype) >= 0 ? x.ftype : 'sc';
+  var v = await scDialog({ title: 'Add to the registry', icon: '📋', okLabel: 'Add to registry',
+    message: 'Typed by ' + (x.contactName || 'the applicant') + ' (' + (x.source === 'champion' ? 'Quality Champion application' : 'facility sign-up') + ' ' + (x.ref || '') + '). Correct anything wrong. The facility is added as “typed · not verified” — verify it once you have checked it with the block or district.',
+    fields: [{ key: 't', label: 'Type', type: 'select', value: t0, options: [['sc', 'Sub-Centre'], ['uphc', 'UPHC'], ['phc', 'PHC'], ['chc', 'CHC']].map(function (o) { return { value: o[0], label: o[1] }; }) },
+      { key: 'name', label: 'Facility name', required: true, value: x.orgName || '' }, { key: 'nin', label: 'NIN', value: rgNin(x.nin) || '', placeholder: 'digits only' },
+      { key: 'block', label: 'Block', value: x.block || '' }, { key: 'district', label: 'District', required: true, value: x.district || '' }, { key: 'state', label: 'State', required: true, value: x.state || '' }],
+    validate: function (v) { var n = rgNin(v.nin); if (v.nin && !/^\d{6,20}$/.test(n)) return 'NIN is digits only (6 or more).';
+      var R = _rg.R || {}; for (var k in R) { if (n && rgNin((R[k] || {}).nin) === n) return 'NIN ' + n + ' is already in the registry: ' + (R[k].name || k) + '.'; } return null; } });
+  if (!v) return;
+  var nin = rgNin(v.nin), R = _rg.R || {}, rid = nin && !R['N' + nin] ? 'N' + nin : 'R' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+  var by = (typeof _nfAuth !== 'undefined' && _nfAuth && _nfAuth.claims && _nfAuth.claims.hs) || 'HealSol';
+  var rec = { t: v.t, name: String(v.name).trim(), state: String(v.state).trim(), district: String(v.district).trim(), src: 'typed', at: new Date().toISOString(), by: by,
+    typed: { from: x.source === 'champion' ? 'champion' : 'signup', ref: x.ref || null, lead: id, who: x.contactName || null } };
+  if (nin) rec.nin = nin; if (String(v.block || '').trim()) rec.block = String(v.block).trim();
+  if (await fbSet('sc_registry/' + rid, rec) === false) { showToast('Could not save — check the connection.', 'err'); return; }
+  R[rid] = rec;
+  var nx = Object.assign({}, x, { rid: rid }); if (await fbSet('shared/sc_leads/' + id, nx) !== false) L[id] = nx;   // the request now points to the row: Approve & enrol uses it
+  if (typeof _nfEq !== 'undefined' && _nfEq.reg) { delete _nfEq.reg[id]; delete _nfEq.regBusy[id]; }
+  showToast(rec.name + ' added to the registry — typed · not verified.', 'ok'); _rg.sel = rid; rgRender();
+}
+(function () { if (document.getElementById('rg-pend-css')) return; var st = document.createElement('style'); st.id = 'rg-pend-css';
+  st.textContent = '.rg-pend td{background:#fffaf0}.rg-pendban{display:flex;align-items:center;gap:10px;margin:10px 0;padding:10px 14px;border-radius:12px;background:#fff3e0;color:#7a4a00;font-size:13px}.rg-pendban i{font-size:18px}.rg-pendban span{flex:1}.rg-pc{font-style:normal;color:#9a5a00;font-weight:700;margin-left:4px}';
+  document.head.appendChild(st); })();
 </script>
 <style id="nf-enq-css">/* ══ Business → Enquiries & sign-ups (28 Oct 2026) ══ */
 .eq{margin-bottom:16px;}
@@ -30904,7 +30981,7 @@ function nfEqWhen(iso) { try { var d = new Date(iso); return d.toLocaleDateStrin
 function nfEqPkg(x) { if (x.ftype === 'chc') return 'CHC (' + (x.chcKind === 'nonfru' ? 'Non-FRU' : 'FRU') + ')'; if (typeof JN_PKG !== 'undefined') { var j = (JN_PKG[x.ftype] || []).filter(function (y) { return y.id === x.progId; })[0]; if (j) return j.label; } try { var p = getProg(x.progId); if (p && p.label) return p.label; } catch (e) {} var L = (NF_LEVELS[x.ftype] || {}).programmes || []; var q = L.filter(function (y) { return y.id === x.progId; })[0]; return q ? q.label : (x.progId || ''); }
 function nfEqStatusHTML(x) {
   var s = x.status || 'new';
-  if (s === 'approved' && nfEqKind(x) === 'champion') return '<span class="eq-st g">Selected</span>';
+  if (s === 'approved' && nfEqKind(x) === 'champion') return nfEqChampOf(x) ? '<span class="eq-st g">Champion ✓</span>' : '<span class="eq-st g">Selected</span><small class="eq-a" style="display:block;margin-top:3px;">not added as a Champion yet</small>';
   if (s === 'approved') return '<span class="eq-st g">Approved' + (x.code ? ' · ' + nfEqE(x.code) : '') + '</span>';
   if (s === 'declined') return '<span class="eq-st n">Declined' + (x.declineReason ? ' · ' + nfEqE(x.declineReason === 'other' ? (x.declineNote || 'other') : (NF_EQ_REASONS.filter(function (r) { return r[0] === x.declineReason; })[0] || ['', ''])[1]) : '') + '</span>';
   if (s === 'closed') return '<span class="eq-st n">Closed</span>';
@@ -30916,9 +30993,9 @@ function nfEqRowHTML(x) {
   var who = [x.contactName, x.designation, x.mobile].filter(Boolean).join(' · '), where = [x.block ? x.block + ' block' : '', x.district, x.state].filter(Boolean).join(', ');
   var c = x.counts || {}, cnt = [['sc', 'SC'], ['uphc', 'UPHC'], ['phc', 'PHC'], ['chc', 'CHC']].filter(function (y) { return c[y[0]]; }).map(function (y) { return c[y[0]] + ' ' + y[1]; });
   var line2 = '';
-  if (k === 'signup') line2 = x.rid ? '<small class="eq-g">Found in the registry' + (x.nin ? ' · NIN ' + nfEqE(x.nin) : '') + '</small>' : '<small class="eq-a">Typed by the applicant' + (x.nin ? ' · NIN ' + nfEqE(x.nin) : '') + ' — Approve adds it to the registry too</small>';
+  if (k === 'signup') line2 = (x.rid ? '<small class="eq-g">Found in the registry' + (x.nin ? ' · NIN ' + nfEqE(x.nin) : '') + '</small>' : '<small class="eq-a">Typed by the applicant, not picked from the list' + (x.nin ? ' · NIN ' + nfEqE(x.nin) : '') + '</small>' + nfEqRegChip(x));
   else if (k === 'champion') { var q = x.champ || {}, NQ = { certified: 'NQAS-certified facility', process: 'NQAS in process', no: 'Not yet certified' };
-    line2 = '<small class="eq-g">' + nfEqE([x.ftype ? (NF_LEVELS[x.ftype] || {}).short || x.ftype.toUpperCase() : '', x.nin ? 'NIN ' + x.nin : '', q.years ? q.years + ' yrs in role' : '', NQ[q.nqas] || '', q.reach ? 'can support ' + q.reach + ' facilities' : '', q.langs ? 'guides in ' + q.langs : ''].filter(Boolean).join(' · ')) + '</small>'; }
+    line2 = '<small class="eq-g">' + nfEqE([x.ftype ? (NF_LEVELS[x.ftype] || {}).short || x.ftype.toUpperCase() : '', x.nin ? 'NIN ' + x.nin : '', q.years ? q.years + ' yrs in role' : '', NQ[q.nqas] || '', q.reach ? 'can support ' + q.reach + ' facilities' : '', q.langs ? 'guides in ' + q.langs : ''].filter(Boolean).join(' · ')) + '</small>' + nfEqRegChip(x); }
   else if (k === 'interest') { var iq = x.interest || {}; line2 = '<small class="eq-b">' + nfEqE(['Qi FAST', iq.program, iq.ftype, iq.setting === 'private' ? 'Private' : iq.setting === 'public' ? 'Public' : '', iq.beds ? iq.beds + ' beds' : ''].filter(Boolean).join(' · ')) + '</small>'; }
   else if (k === 'delete') line2 = '<small class="eq-a">Close the login (People → remove) and delete the personal details within 30 days, then tell them on WhatsApp' + (x.message ? ' · reason: ' + nfEqE(x.message) : '') + '</small>';
   else if (cnt.length) line2 = '<small class="eq-b">' + nfEqE(cnt.join(' · ')) + ' = ' + nfEqE(x.facilityCount || '') + ' facilities</small>';
@@ -30927,7 +31004,8 @@ function nfEqRowHTML(x) {
   var btn = function (cls, label, js) { return '<button type="button" class="eq-btn ' + cls + '" onclick="' + js + '"' + (_nfEq.busy === x._k ? ' disabled' : '') + '>' + label + '</button>'; };
   var acts = '';
   if (open && k === 'signup') acts += btn('p', 'Approve &amp; enrol', "nfEqApprove('" + id + "')") + (x.rid ? btn('', 'Open in Registry', "nfEqRegistry('" + id + "')") : '');
-  if (open && k === 'champion') acts += btn('p', 'Select', "nfEqSet('" + id + "','approved')");
+  if (open && k === 'champion') acts += btn('p', 'Select &amp; add as Champion', "nfEqChampAdd('" + id + "')");
+  if (!open && k === 'champion' && x.status === 'approved' && !nfEqChampOf(x)) acts += btn('p', 'Add as Champion', "nfEqChampAdd('" + id + "')");
   if (open && k === 'join') acts += btn('p', 'Enrol from Registry', "nfEqRegistry('" + id + "')");
   if (x.mobile) acts += btn('wa', 'WhatsApp', "nfBizMsg('lead','" + id + "')");
   if (open && (x.status || 'new') === 'new' && k !== 'signup') acts += btn('', 'Mark contacted', "nfEqSet('" + id + "','contacted')");
@@ -31059,6 +31137,91 @@ function nfEqWaPrompt(title, mobile, text) {
   ov.innerHTML = '<div class="scx-box"><div class="nfcf-head"><span style="font-size:22px;">💬</span><div style="flex:1;"><b>' + nfEqE(title) + '</b><div style="font-size:11.5px;color:var(--t3);">The message opens in WhatsApp — check it and press send</div></div></div>'
     + '<pre class="eq-wa-pre">' + nfEqE(text) + '</pre><div class="nf-tmp-acts"><button class="scx-btn ghost" id="nf-eq-wa-x">Not now</button><a class="scx-btn" target="_blank" rel="noopener" href="https://wa.me/' + (mob ? '91' + mob : '') + '?text=' + encodeURIComponent(text) + '" onclick="setTimeout(function(){var o=document.getElementById(\'nf-eq-wa\');o&&o.remove();},300)">Send on WhatsApp</a></div></div>';
   document.body.appendChild(ov); ov.querySelector('#nf-eq-wa-x').onclick = function () { ov.remove(); };
+}
+
+// ── 7 Dec 2026: is the facility real? Check sign-ups and Champion applications against the registry ──
+// picked in the registry (rid) · sent from the app by its own staff (code) · typed — and then its NIN looked up
+_nfEq.reg = {}; _nfEq.regBusy = {};
+function nfEqNin(v) { return String(v == null ? '' : v).replace(/\D/g, ''); }
+function nfEqLow(v) { return String(v || '').toLowerCase().replace(/[^a-z0-9ऀ-ॿ ]/g, ' ').replace(/\b(aam|hwc|sc|sub|centre|center|health|wellness|ayushman|arogya|mandir|uphc|phc|chc|the)\b/g, ' ').replace(/\s+/g, ' ').trim(); }
+function nfEqNameLike(a, b) { a = nfEqLow(a); b = nfEqLow(b); if (!a || !b) return false; if (a === b || a.indexOf(b) >= 0 || b.indexOf(a) >= 0) return true;
+  var A = a.split(' '), B = b.split(' '); return A.some(function (w) { return w.length > 3 && B.indexOf(w) >= 0; }); }
+function nfEqStaffOf(mob) {   // the applicant's mobile on the staff of an enrolled facility
+  var m = nfEqNin(mob).slice(-10), F = (typeof scMasterFacilities !== 'undefined' && scMasterFacilities) || {};
+  if (m.length !== 10) return null;
+  for (var c in F) { var f = F[c]; if (f && !f.isDemo && !f.deleted && f.staff && f.staff[m] && !f.staff[m].disabled) return { code: c, name: f.name || c, role: f.staff[m].role || '' }; }
+  return null;
+}
+async function nfEqRegLook(x) {
+  var key = x._k || x.ref; if (_nfEq.reg[key]) return _nfEq.reg[key];
+  var out = { row: null, rid: '', how: '' }, nin = nfEqNin(x.nin);
+  try {
+    if (x.rid) { var r = await fbGet('sc_registry/' + x.rid); if (r) { out.row = r; out.rid = x.rid; out.how = 'rid'; } }
+    if (!out.row && nin) {
+      var r2 = await fbGet('sc_registry/N' + nin); if (r2) { out.row = r2; out.rid = 'N' + nin; }
+      if (!out.row) { var q = await db.ref('sc_registry').orderByChild('nin').equalTo(nin).limitToFirst(1).once('value'), v = q.val();
+        if (!v) { q = await db.ref('sc_registry').orderByChild('nin').equalTo(+nin).limitToFirst(1).once('value'); v = q.val(); }
+        if (v) { out.rid = Object.keys(v)[0]; out.row = v[out.rid]; } }
+      out.how = out.row ? 'nin' : 'none';
+    }
+    if (!out.how) out.how = nin ? 'none' : 'nonin';
+  } catch (e) { out.how = 'err'; }
+  out.staff = nfEqStaffOf(x.mobile);
+  _nfEq.reg[key] = out; return out;
+}
+function nfEqRegInfo(x) {   // {cls, text} for the chip; null while it loads
+  var R = _nfEq.reg[x._k || x.ref];
+  var app = x.facFrom === 'app' && x.code, F = (typeof scMasterFacilities !== 'undefined' && scMasterFacilities) || {};
+  if (app) return { cls: 'b', text: 'Sent from inside the app by its own staff · ' + ((F[x.code] || {}).name || x.orgName || '') + ' (' + x.code + ')' };
+  if (!R) return null;
+  if (R.how === 'err') return { cls: 'n', text: 'Could not check the registry — refresh to try again' };
+  var row = R.row || {}, where = [row.block ? row.block + ' block' : '', row.district, row.state].filter(Boolean).join(', ');
+  var enr = row.code ? ' · enrolled ' + row.code : '';
+  var dmis = row.district && x.district && String(row.district).toLowerCase() !== String(x.district).toLowerCase() ? ' · the applicant said ' + x.district : '';
+  var staff = R.staff && !(row.code && R.staff.code === row.code) ? ' · their mobile is on the staff of ' + R.staff.name + ' (' + R.staff.code + ')' : '';
+  if (R.how === 'rid') return { cls: dmis ? 'a' : 'g', text: 'Picked from the registry: ' + (row.name || '') + (where ? ' · ' + where : '') + enr + dmis + staff };
+  if (R.how === 'nin') return nfEqNameLike(row.name, x.orgName) && !dmis ? { cls: 'g', text: 'NIN found in the registry: ' + (row.name || '') + (where ? ' · ' + where : '') + enr + staff }
+    : { cls: 'a', text: 'NIN found, but the registry says “' + (row.name || '') + '”' + (where ? ' · ' + where : '') + enr + dmis + ' — worth a call' + staff };
+  if (R.how === 'none') return { cls: 'a', text: 'NIN ' + nfEqNin(x.nin) + ' is not in the registry — typed by the applicant, not verified' + staff };
+  return { cls: R.staff ? 'b' : 'n', text: 'No NIN given — typed by the applicant, not verified' + staff };
+}
+function nfEqRegChip(x) {
+  var k = nfEqKind(x); if (k !== 'champion' && !(k === 'signup' && !x.rid)) return '';
+  var I = nfEqRegInfo(x), key = x._k || x.ref;
+  if (!I && !_nfEq.regBusy[key]) { _nfEq.regBusy[key] = 1; nfEqRegLook(x).then(function () { clearTimeout(_nfEq.regT); _nfEq.regT = setTimeout(nfEqPaint, 120); }); }
+  if (!I) return '<small class="eq-rc n"><i class="ti ti-loader-2"></i> Checking the registry…</small>';
+  var ic = { g: 'ti-circle-check', a: 'ti-alert-triangle', b: 'ti-device-mobile', n: 'ti-help-circle' }[I.cls] || 'ti-info-circle';
+  return '<small class="eq-rc ' + I.cls + '"><i class="ti ' + ic + '"></i> ' + nfEqE(I.text) + '</small>';
+}
+(function () { if (document.getElementById('eq-rc-css')) return; var st = document.createElement('style'); st.id = 'eq-rc-css';
+  st.textContent = '.eq-rc{display:inline-flex;align-items:flex-start;gap:5px;margin-top:5px;padding:4px 9px;border-radius:8px;font-size:11.5px;font-weight:600;line-height:1.35}.eq-rc i{font-size:14px;margin-top:1px}'
+    + '.eq-rc.g{background:#e7f6ee;color:#156b45}.eq-rc.a{background:#fff3e0;color:#9a5a00}.eq-rc.b{background:#e8f0fe;color:#1d4fa8}.eq-rc.n{background:#f0f2f1;color:#5b6b64}';
+  document.head.appendChild(st); })();
+// ── Quality Champion: Select & add as Champion — the application fills the Add Champion form ──
+function nfEqChampOf(x) { var C = (typeof _scq !== 'undefined' && _scq.champions) || {}, m = nfEqNin(x.mobile).slice(-10);
+  if (!_nfEq.chLoaded && typeof scqLoadChampions === 'function' && !_nfEq.chBusy) { _nfEq.chBusy = 1; scqLoadChampions().then(function () { _nfEq.chLoaded = 1; nfEqPaint(); }, function () { _nfEq.chBusy = 0; }); }
+  return (x.championId && C[x.championId]) || (m && C[m]) || null; }
+async function nfEqChampLink(id, key) {
+  var L = (_nfBiz && _nfBiz.leads) || {}, x = L[id] || {};
+  var nx = Object.assign({}, x, { status: 'approved', championId: key, selectedAt: x.selectedAt || new Date().toISOString() });
+  if (await fbSet('shared/sc_leads/' + id, nx) === false) { showToast('The Champion is saved, but the application could not be marked — check the connection.', 'err'); return false; }
+  L[id] = nx; nfEqPaint(); return true;
+}
+async function nfEqChampAdd(id) {
+  var L = (_nfBiz && _nfBiz.leads) || {}, x = Object.assign({ _k: id }, L[id] || {}); if (!x.mobile) { showToast('This application has no mobile number.', 'err'); return; }
+  if (typeof scqEditChampion !== 'function') { showToast('Champion tools are not loaded — open Settings → Recognition once, then try again.', 'err'); return; }
+  _nfEq.busy = id; nfEqPaint();
+  try { await scqLoadChampions(); _nfEq.chLoaded = 1; } catch (e) {}
+  var key = scqKey(x.mobile);
+  if ((_scq.champions || {})[key]) { _nfEq.busy = ''; if (await nfEqChampLink(id, key)) showToast((x.contactName || key) + ' is already a Champion — the application now points to them.', 'ok'); return; }
+  var R = await nfEqRegLook(x), I = nfEqRegInfo(x) || {}, F = (typeof scMasterFacilities !== 'undefined' && scMasterFacilities) || {};
+  var home = x.facFrom === 'app' && x.code && F[x.code] ? x.code : (R.row && R.row.code && F[R.row.code] ? R.row.code : (R.staff && R.staff.code) || '');
+  var q = x.champ || {}, NQ = { process: 'is still in the NQAS process', no: 'is not yet NQAS-certified' };
+  var warn = q.nqas === 'certified' ? '' : 'The applicant says their facility ' + (NQ[q.nqas] || 'has not said if it is NQAS-certified') + '. Champions usually come from NQAS-certified facilities — you can still add them.';
+  _nfEq.busy = ''; nfEqPaint();
+  await scqEditChampion(null, { mobile: key, name: x.contactName || '', homeCode: home, homeName: (R.row && R.row.name) || x.orgName || '', state: (R.row && R.row.state) || x.state || '', district: (R.row && R.row.district) || x.district || '',
+    lead: id, ref: x.ref || '', warn: warn, check: I.text || '' });
+  if ((_scq.champions || {})[key] && await nfEqChampLink(id, key)) showToast((x.contactName || 'The Champion') + ' added — listed in Settings → Recognition → Quality Champions.', 'ok');
 }
 </script>
 <style id="nf-bankpay-css">/* Pay by bank transfer / UPI (2 Nov 2026) */
@@ -33379,7 +33542,7 @@ async function pmChampApply() {
       { key: 'langs', label: pmT('Languages you speak', 'आप कौन सी भाषाएँ बोलते हैं'), value: 'Hindi, English', maxLength: 80 },
       { key: 'why', label: pmT('Why you (2 lines)', 'आप क्यों (2 पंक्तियाँ)'), type: 'textarea', maxLength: 300 }] });
   if (!v) return;
-  try { var r = await nfCall('submitEnquiry', { source: 'champion', orgName: f.name || '', ftype: typeof nfTypeOf === 'function' ? nfTypeOf(f) : 'sc', nin: String(f.nin || '').replace(/\D/g, ''), state: f.state || '', district: f.district || '', block: f.block || '',
+  try { var r = await nfCall('submitEnquiry', { source: 'champion', via: 'app', code: (M && M.code) || '', rid: f.rid || '', orgName: f.name || '', ftype: typeof nfTypeOf === 'function' ? nfTypeOf(f) : 'sc', nin: String(f.nin || '').replace(/\D/g, ''), state: f.state || '', district: f.district || '', block: f.block || '',
       contactName: st.name || '', designation: st.role || '', mobile: mob, years: v.years, nqas: v.nqas, langs: v.langs || '', reach: '', message: v.why || '' });
     showToast(pmT('Application sent', 'आवेदन भेजा गया') + (r && r.ref ? ' · ' + r.ref : ''), 'ok'); } catch (e) { showToast(String(e.message || e), 'err'); }
 }
@@ -36223,14 +36386,14 @@ async function ncdPick(inp) {
   if (f.size > 15e6) { showToast('That file is very large — export it under 15 MB.', 'err'); return; }
   try {
     var r = await ncdShrink(f), ratio = r.w / r.h;
-    if (ratio < 1.3 || ratio > 1.52) { var go = true; try { go = await showConfirm('This image is ' + r.w + ' × ' + r.h + ' px, not A4 landscape (about 1.41 : 1). It will be stretched to fit the page. Use it anyway?', '📐', 'Use it', 'Cancel', 'var(--teal)'); } catch (e) {} if (!go) return; }
+    if (ratio < 1.3 || ratio > 1.52) { var go = true; try { go = await showConfirm('This image is ' + r.w + ' × ' + r.h + ' px, not A4 landscape (about 1.41 : 1). It will be stretched to fit the page. Use it anyway?', '📐', 'Image size', 'Use it', 'var(--teal)'); } catch (e) {} if (!go) return; }
     var rec = { img: r.img, w: r.w, h: r.h, at: scNowIso(), by: 'HealSol Admin' };
     var ok = await fbSet('shared/sc_cert_design', rec); if (ok === false) { showToast('Could not save — check the connection.', 'err'); return; }
     _ncd.img = rec.img; _ncd.meta = rec; _ncd.at = Date.now(); showToast('Certificate design saved. Every certificate now uses it.', 'ok'); ncdPaint();
   } catch (e) { console.warn('[cert design]', e); showToast('Could not read that image.', 'err'); }
 }
 async function ncdRemove() {
-  var go = true; try { go = await showConfirm('Go back to the app\'s own certificate design? Your uploaded design is removed.', '🎨', 'Use the app\'s design', 'Cancel', 'var(--teal)'); } catch (e) {} if (!go) return;
+  var go = true; try { go = await showConfirm('Go back to the app\'s own certificate design? Your uploaded design is removed.', '🎨', 'Certificate design', 'Use the app\'s design', 'var(--teal)'); } catch (e) {} if (!go) return;
   var ok = await fbSet('shared/sc_cert_design', null); if (ok === false) { showToast('Could not save — check the connection.', 'err'); return; }
   _ncd.img = null; _ncd.meta = null; _ncd.at = Date.now(); showToast('The app\'s own design is used again.', 'ok'); ncdPaint();
 }
@@ -36888,7 +37051,7 @@ async function axAdmUpload(inp) {
     var start = A.length && /document/i.test(String(A[0][1] || '')) ? 1 : 0, rows = A.slice(start).filter(function (r) { return String(r[1] || '').trim(); });
     if (!rows.length) { showToast('No documents found — column B must have the document names.', 'err'); return; }
     var tn = (AX_TYPES.filter(function (t) { return t[0] === _axa.t; })[0] || [])[1], old = axItems((_axa.L || {})[_axa.t]).length;
-    var go = true; try { go = await showConfirm('Replace the ' + tn + ' list' + (old ? ' (' + old + ' documents)' : '') + ' with ' + rows.length + ' documents from this file?', '📄', 'Replace', 'Cancel', 'var(--teal)'); } catch (e) {} if (!go) return;
+    var go = true; try { go = await showConfirm('Replace the ' + tn + ' list' + (old ? ' (' + old + ' documents)' : '') + ' with ' + rows.length + ' documents from this file?', '📄', 'Replace the list', 'Replace', 'var(--teal)'); } catch (e) {} if (!go) return;
     if (await axAdmSave(axAdmRows(rows))) showToast(tn + ': ' + rows.length + ' documents saved.', 'ok');
   } catch (e) { console.warn('[assess] upload', e); showToast('Could not read that file.', 'err'); }
 }
@@ -36906,7 +37069,7 @@ async function axAdmAdd() {
 }
 async function axAdmRemove(id) {
   var items = axItems((_axa.L || {})[_axa.t]), x = items.filter(function (i) { return i.id === id; })[0]; if (!x) return;
-  var go = true; try { go = await showConfirm('Remove "' + x.name + '" from the list? Facilities\' ticks for it are no longer shown.', '🗑️', 'Remove', 'Cancel', 'var(--red)'); } catch (e) {} if (!go) return;
+  var go = true; try { go = await showConfirm('Remove "' + x.name + '" from the list? Facilities\' ticks for it are no longer shown.', '🗑️', 'Remove a document', 'Remove', 'var(--red)'); } catch (e) {} if (!go) return;
   if (await axAdmSave(axAdmRows(items.filter(function (i) { return i.id !== id; }).map(function (i) { return [i.aoc, i.name, i.kind, i.std, i.owner, i.tip]; })))) showToast('Removed.', 'ok');
 }
 (function () {
@@ -37092,7 +37255,7 @@ function tcShare(code) {
   catch (e) { window.prompt('Copy this message:', m); }
 }
 async function tcStop(code) {
-  var go = true; try { go = await showConfirm('Stop code ' + code + '? It will no longer open any tour.', '⛔', 'Stop', 'Cancel', 'var(--red)'); } catch (e) {} if (!go) return;
+  var go = true; try { go = await showConfirm('Stop code ' + code + '? It will no longer open any tour.', '⛔', 'Stop the code', 'Stop', 'var(--red)'); } catch (e) {} if (!go) return;
   var ok = await fbSet('sc_tour_codes/' + code + '/stopped', true); if (ok === false) { showToast('Could not save — check the connection.', 'err'); return; }
   if (_tc.list && _tc.list[code]) _tc.list[code].stopped = true; tcRender(); showToast('Stopped.', 'ok');
 }
