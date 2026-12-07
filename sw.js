@@ -6,7 +6,7 @@
 // • Nothing else is touched: Firebase database / sign-in / functions, App Check, Razorpay, WhatsApp, the card page.
 // Emergency switch: open the app with ?nosw=reset (removes this worker and its caches on that phone), or publish a sw.js
 // that only unregisters itself.
-const BUILD = "d7f6e2021586";
+const BUILD = "38ae176f2641";
 const ASSETS = [
  "assets/data-sc-bl-data.6ea4835e81.js",
  "assets/data-sc-days.f202fca2e5.js",
@@ -50,7 +50,7 @@ const ASSETS = [
  "assets/sc-build2.0aa266b819.js",
  "assets/sc-build2.9b9d0fc3cf.css",
  "assets/sc-champion-verify.6be0e5d069.js",
- "assets/sc-champions.a3bc020b51.js",
+ "assets/sc-champions.9c7a2bf6af.js",
  "assets/sc-champions.e1ab6daa4b.css",
  "assets/sc-checklist.f5e8f6206b.js",
  "assets/sc-checks-multi.3c202ef05a.js",
@@ -96,7 +96,7 @@ const ASSETS = [
  "assets/sc-summary.15830c67e5.js",
  "assets/sc-today-impl.1b634cd4f6.css",
  "assets/sc-today-impl.a975b6cbcb.js",
- "assets/sc-v2-core.d7fa0513d0.js",
+ "assets/sc-v2-core.e6643ab395.js",
  "assets/sc-v2.003473bc68.css",
  "assets/sc-week-plan.0c222ce7f8.js",
  "assets/shared-accountant.a3886b11ca.js",
@@ -175,7 +175,7 @@ const ASSETS = [
  "assets/shared-qimove.d9cef5b7f6.js",
  "assets/shared-registration.6833f0a40c.js",
  "assets/shared-registry.0152bb4061.css",
- "assets/shared-registry.79bc6f9af9.js",
+ "assets/shared-registry.72dac0b0a1.js",
  "assets/shared-reports.69da7fca0e.js",
  "assets/shared-review-fixes.28779750cd.js",
  "assets/shared-review-fixes.c5ae88ebba.css",

@@ -7242,7 +7242,7 @@ function scRenderSupervisorAdmin(){
     var s=_scSupervisors[id]||{}, facs=scSupFacilityList(s), I=scJs(id);
     var names=facs.map(function(c){ var f=(scMasterFacilities||{})[c]; return f?(f.name||c):c+' (missing)'; });
     return '<div class="scx-sup-row"'+(s.disabled?' style="opacity:0.6;"':'')+'><div class="scx-av">'+scEsc(String(s.name||id).charAt(0).toUpperCase())+'</div>'
-      +'<div style="flex:1;min-width:180px;"><div style="font-size:12px;font-weight:800;color:var(--t1);">'+scEsc(s.name||id)+(s.disabled?' <span class="scx-chip end">Disabled</span>':'')+'</div>'
+      +'<div style="flex:1;min-width:180px;"><div style="font-size:12px;font-weight:800;color:var(--t1);">'+scEsc(s.name||id)+(s.disabled?' <span class="scx-chip end">Disabled</span>':'')+(!facs.length?' <span class="scx-chip" style="background:#fff3e0;color:#9a5a00;">Waiting for facilities</span>':'')+'</div>'
       +'<div style="font-size:10px;color:var(--t3);font-weight:700;">ID: '+scEsc(id)+' · '+facs.length+' facilit'+(facs.length===1?'y':'ies')+(names.length?': '+scEsc(names.slice(0,4).join(', '))+(names.length>4?' +'+(names.length-4)+' more':''):'')+'</div></div>'
       +'<button class="scx-btn sm ghost" onclick="scEditSupervisor(\''+I+'\')"><i class="ti ti-pencil"></i> Edit</button>'
       +'<button class="scx-btn sm ghost" onclick="scToggleSupervisor(\''+I+'\')">'+(s.disabled?'Enable':'Disable')+'</button>'
@@ -7257,7 +7257,7 @@ async function scEditSupervisor(id){
   var s=id?(_scSupervisors[id]||{}):null;
   var v=await scDialog({
     title:s?'Edit supervisor':'Add supervisor', icon:'🧭', wide:true, okLabel:s?'Save':'Create supervisor',
-    message:s?null:'Supervisors log in from the 👁 button on the login screen and can only drill into the facilities you tick below.',
+    message:s?null:'Supervisors can only drill into the facilities you tick below. No facilities yet? Save without them and assign them later — the Supervisor can log in and sees an empty list until then.',
     fields:[
       s?{key:'_id',label:'Supervisor ID',type:'info',value:id}:{key:'id',label:'Supervisor ID (used to log in)',required:true,placeholder:'e.g. dpm-sitapur',hint:'Letters, numbers, - and _ only. Not case-sensitive.'},
       {key:'name',label:'Full name',required:true,value:s?s.name:'',placeholder:'e.g. Dr. Anita Verma'},
@@ -9442,7 +9442,7 @@ function scqEnsureAdminPanel(){
       +'<div style="font-size:13px;font-weight:800;color:var(--t1);font-family:\'Poppins\',sans-serif;display:flex;align-items:center;gap:6px;"><i class="ti ti-award" style="color:var(--teal);font-size:15px;"></i> Quality Champions</div>'
       +'<div style="display:flex;gap:6px;flex-wrap:wrap;">'
       +'<button class="scx-btn sm" onclick="scqEditChampion(null)"><i class="ti ti-user-plus"></i> Add Champion</button></div></div>'
-      +'<div style="font-size:11px;color:var(--t3);margin-bottom:10px;">CHOs from NQAS-accredited Sub-Centres who run video peer reviews for up to '+SCQ_SUGGESTED_MAX+' facilities each, under a Supervisor. They log in with their mobile number from the award button on the login screen.</div>'
+      +'<div style="font-size:11px;color:var(--t3);margin-bottom:10px;">Staff from NQAS-certified facilities who run video peer reviews for up to '+SCQ_SUGGESTED_MAX+' facilities each, under a Supervisor. The Supervisor and facilities can be allotted later. Champions sign in with their mobile number.</div>'
       +'<div id="scq-champ-list"></div>';
     var host=sup.parentNode; host.parentNode.insertBefore(el,host.nextSibling);
   }
@@ -9458,7 +9458,7 @@ function scqRenderChampionAdmin(){
     var mine=scqSorted(_scq.sessions,function(s){ return s.championId===id; });
     var done=mine.filter(function(s){ return s.status==='approved'; });
     return '<div class="scx-sup-row"'+(c.disabled?' style="opacity:0.6;"':'')+'><div class="scx-av">'+scEsc(String(c.name||id).charAt(0).toUpperCase())+'</div>'
-      +'<div style="flex:1;min-width:200px;"><div style="font-size:12px;font-weight:800;color:var(--t1);">'+scEsc(c.name||id)+(c.disabled?' <span class="scx-chip end">Disabled</span>':'')+'</div>'
+      +'<div style="flex:1;min-width:200px;"><div style="font-size:12px;font-weight:800;color:var(--t1);">'+scEsc(c.name||id)+(c.disabled?' <span class="scx-chip end">Disabled</span>':'')+(!c.supervisorId||!facs.length?' <span class="scx-chip" style="background:#fff3e0;color:#9a5a00;">Waiting for allotment · '+(!c.supervisorId?'Supervisor':'')+(!c.supervisorId&&!facs.length?' and ':'')+(!facs.length?'facilities':'')+'</span>':'')+'</div>'
       +'<div style="font-size:10px;color:var(--t3);font-weight:700;">'+scEsc(id)+' · '+scEsc(c.homeName||c.homeCode||'—')+(c.accreditationYear?' · accredited '+scEsc(c.accreditationYear):'')+(c.district?' · '+scEsc(c.district):'')+'</div>'
       +'<div style="font-size:10px;color:var(--t3);font-weight:700;">Supervisor: '+scEsc(sup.name||c.supervisorId||'—')+' · '+facs.length+' facilit'+(facs.length===1?'y':'ies')+' · '+done.length+' approved session'+(done.length===1?'':'s')+' · '+scqHours(done)+' h</div>'
       +(c.lead&&c.lead.id?'<div style="font-size:10px;font-weight:700;"><a href="#" style="color:var(--teal);" onclick="event.preventDefault();if(typeof nfEqOpenList===\'function\')nfEqOpenList(\'champion\')">From application '+scEsc(c.lead.ref||c.lead.id)+'</a></div>':'')+'</div>'
@@ -9472,7 +9472,7 @@ async function scqEditChampion(id,pre){
   if(appMode!=='sc-admin'){ showToast('Only HealSol Admin can manage Champions.','err'); return; }
   if(!Object.keys(_scSupervisors||{}).length) _scSupervisors=await fbGet('sc_supervisors')||{};
   var c=id?(_scq.champions[id]||{}):null; pre=(!c&&pre)||null; var P=pre||{};
-  var supOpts=[{value:'',label:'— choose a Supervisor —'}].concat(Object.keys(_scSupervisors||{}).sort().map(function(k){ var s=_scSupervisors[k]||{}; return {value:k,label:(s.name||k)+' · '+k+(s.disabled?' (disabled)':'')}; }));
+  var supOpts=[{value:'',label:'— later (not allotted yet) —'}].concat(Object.keys(_scSupervisors||{}).sort().map(function(k){ var s=_scSupervisors[k]||{}; return {value:k,label:(s.name||k)+' · '+k+(s.disabled?' (disabled)':'')}; }));
   var homeOpts=[{value:'',label:'Not enrolled in this app'}].concat(_scFacilityOptions());
   var v=await scDialog({title:c?'Edit Quality Champion':'Add Quality Champion',icon:'🏅',wide:true,okLabel:c?'Save':'Add Champion',
     message:c?null:(pre?'From the application '+(P.ref||'')+'. Check the details, then choose the Supervisor and the facilities this Champion will guide.'+(P.check?'\n\nFacility check: '+P.check:'')+(P.warn?'\n\n⚠ '+P.warn:''):'The Champion logs in with this mobile number. Allot only facilities that the chosen Supervisor looks after.'),
@@ -9485,7 +9485,7 @@ async function scqEditChampion(id,pre){
       {key:'accreditationYear',label:'NQAS accreditation year',type:'number',value:c?c.accreditationYear||'':'',placeholder:'e.g. 2025'},
       {key:'state',label:'State',type:'select',value:(c&&c.state)||P.state||'Uttar Pradesh',options:[]},
       {key:'district',label:'District',type:'select',value:c?c.district||'':(P.district||''),options:[]},
-      {key:'supervisorId',label:'Supervisor',type:'select',value:c?c.supervisorId||'':'',options:supOpts},
+      {key:'supervisorId',label:'Supervisor (can be allotted later)',type:'select',value:c?c.supervisorId||'':'',options:supOpts},
       {key:'facilities',label:'Allotted facilities (suggested 3–'+SCQ_SUGGESTED_MAX+')',type:'checklist',value:[],options:[],emptyText:'No facilities enrolled yet.'}
     ],
     onRender:function(I){
@@ -9506,7 +9506,7 @@ async function scqEditChampion(id,pre){
         var items=all.filter(function(it){ return (!fb.type.value||it.type===fb.type.value)&&(!fb.fdist.value||it.district===fb.fdist.value)||keep.indexOf(it.value)>=0; });
         hsxPicker(fc,items,keep,'district',spS.value?'This Supervisor has no facility of this kind yet.':'No facilities enrolled yet.');
         hsxPickerSearch(fc,fb.search.value);
-        hint.textContent=spS.value?'Showing the '+all.length+' facilit'+(all.length===1?'y':'ies')+' this Supervisor looks after.':'Choose the Supervisor first — only their facilities can be allotted.';
+        hint.textContent=spS.value?'Showing the '+all.length+' facilit'+(all.length===1?'y':'ies')+' this Supervisor looks after. You can also allot them later.':'Optional now: leave the Supervisor and facilities empty to allot them later — the Champion can log in and sees “waiting for allotment”.';
       };
       stS.addEventListener('change',function(){ fillD(''); });
       [spS,fb.type,fb.fdist].forEach(function(x){ x.addEventListener('change',draw); });
@@ -9516,7 +9516,7 @@ async function scqEditChampion(id,pre){
     validate:function(v){
       if(!c){ var k=scqKey(v.mobile); if(!/^\d{10}$/.test(k)) return 'Enter a valid 10-digit mobile number.'; if(_scq.champions[k]) return 'A Champion with this mobile already exists.'; }
       if(v.password&&v.password.length<4) return 'Password must be at least 4 characters.';
-      if(!v.supervisorId) return 'Choose the Supervisor who will guide this Champion.';
+      if(!v.supervisorId&&v.facilities.length) return 'Choose the Supervisor first — facilities are allotted from the Supervisor\'s list.';   // 7 Dec 2026: Supervisor and facilities can come later
       var y=parseInt(v.accreditationYear,10); if(v.accreditationYear&&(!(y>=2015&&y<=new Date().getFullYear()))) return 'Enter a valid accreditation year.';
       if(v.homeCode&&v.facilities.indexOf(v.homeCode)>=0) return 'A Champion cannot review their own facility — untick '+v.homeCode+'.';
       var sf=scSupFacilityList(_scSupervisors[v.supervisorId]||{});
@@ -30227,7 +30227,7 @@ function rgSideHTML(n, nodes) {
       : n.ver ? '<small class="rg-dim">Verified by ' + rgE(n.ver.by || '') + ' on ' + rgE(String(n.ver.at || '').slice(0, 10)) + '</small>' : '')
     + rgTreeLoginsHTML(n, nodes)
     + (hs && !n.code && n.rid && n.rid !== 'NEW' ? '<div class="rg-enrol"><button type="button" class="hs-btn" onclick="rgEnrol(\'' + I + '\')">Enrol in NQAS FAST</button><small class="rg-dim">Opens the enrolment with this facility\'s details; it stays this record.</small></div>' : '')
-    + (ed ? '<div class="rg-sbtn"><button type="button" class="hs-btn p" id="rg-save" onclick="rgSave(\'' + I + '\')">Save</button>' + (hs && n.rid && n.rid !== 'NEW' && !n.code ? '<button type="button" class="hs-btn" onclick="rgDelete(\'' + I + '\')">Delete</button>' : '') + '</div>'
+    + (ed ? '<div class="rg-sbtn"><button type="button" class="hs-btn p" id="rg-save" onclick="rgSave(\'' + I + '\')">Save</button>' + (hs && n.rid && n.rid !== 'NEW' && !n.code ? '<button type="button" class="hs-btn" onclick="rgDelete(\'' + I + '\')">Delete</button>' : '') + (hs && n.id !== 'NEW' ? '<button type="button" class="hs-btn" onclick="rgMerge(\'' + I + '\')" title="Two records for the same facility (e.g. a typed one and the imported one)">Merge a duplicate…</button>' : '') + '</div>'
       + (de ? '<small class="rg-dim">Saved straight away and logged. ' + (n.code && t === 'sc' ? 'Its MO and block view follow at once (the facility tree).' : 'A facility is never deleted — mark it Closed or Merged.') + '</small>' : '')
       + '<small class="rg-dim">' + (n.rid && n.rid !== 'NEW' ? 'In the registry' + (rec.src ? ' · ' + rgE(rec.src === 'import' ? 'imported' : rec.src === 'link' ? 'from a Settings link (before 28 Oct)' : rec.src === 'signup' ? 'from a sign-up' : 'added by hand') : '') + (rec.at ? ' · ' + rgE(String(rec.at).slice(0, 10)) : '') : 'Not in the registry yet — Save adds it') + '</small>'
       + '' : '');
@@ -30928,6 +30928,47 @@ async function rgPendAdd(id) {
 (function () { if (document.getElementById('rg-pend-css')) return; var st = document.createElement('style'); st.id = 'rg-pend-css';
   st.textContent = '.rg-pend td{background:#fffaf0}.rg-pendban{display:flex;align-items:center;gap:10px;margin:10px 0;padding:10px 14px;border-radius:12px;background:#fff3e0;color:#7a4a00;font-size:13px}.rg-pendban i{font-size:18px}.rg-pendban span{flex:1}.rg-pc{font-style:normal;color:#9a5a00;font-weight:700;margin-left:4px}';
   document.head.appendChild(st); })();
+
+// ── 7 Dec 2026: merge two records of the same facility (a typed one and the imported one, or a wrong NIN) ──
+// One record stays (its key, name and NIN — the one you choose); the other's enrolment link, location, population,
+// block, parents and head fill what the kept one lacks; the other record is removed; the enrolled facility takes the
+// kept NIN; facilities that named the removed NIN as their PHC / CHC now name the kept NIN; then the tree is synced.
+function rgSimName(a, b) { var f = function (v) { return rgLow(v).replace(/[^a-z0-9\u0900-\u097f ]/g, ' ').replace(/\b(aam|hwc|sc|sub|centre|center|health|wellness|ayushman|arogya|mandir|uphc|phc|chc|urf|the)\b/g, ' ').replace(/\s+/g, ' ').trim(); };
+  a = f(a); b = f(b); if (!a || !b) return 0; if (a === b) return 3; if (a.indexOf(b) >= 0 || b.indexOf(a) >= 0) return 2; var A = a.split(' '), B = b.split(' '); return A.some(function (w) { return w.length > 3 && B.indexOf(w) >= 0; }) ? 1 : 0; }
+function rgDupDesc(x) { return x.name + ' · ' + (x.nin ? 'NIN ' + x.nin : 'no NIN') + (x.blk ? ' · ' + x.blk + ' block' : '') + (x.code ? ' · enrolled ' + x.code : '') + (x.typed ? ' · typed' : ''); }
+async function rgMerge(id) {
+  if (!rgHS()) return;
+  var nodes = rgNodes(), a = nodes.find(function (x) { return x.id === id; }); if (!a) return;
+  var c = nodes.filter(function (x) { return x.id !== a.id && x.t === a.t && x.dk === a.dk && !x.closed && !(x.code && a.code && x.code !== a.code); })
+    .map(function (x) { return { x: x, s: rgSimName(x.name, a.name) * 10 + (x.blk && rgLow(x.blk) === rgLow(a.blk) ? 1 : 0) }; })
+    .sort(function (p, q) { return q.s - p.s || p.x.name.localeCompare(q.x.name); });
+  if (!c.length) { await scAlert('No other ' + RG_LABEL[a.t] + ' record in ' + (a.district || 'this district') + ' to merge with.', 'Merge a duplicate', 'ℹ️'); return; }
+  var likely = c.filter(function (p) { return p.s >= 10; }), opts = (likely.length ? likely : []).concat(c.filter(function (p) { return p.s < 10; })).slice(0, 400)
+    .map(function (p) { return { value: p.x.id, label: (p.s >= 10 ? '★ ' : '') + rgDupDesc(p.x) }; });
+  var v = await scDialog({ title: 'Merge a duplicate', icon: '🔗', wide: true, okLabel: 'Next',
+    message: 'This record: ' + rgDupDesc(a) + '\n\nPick the other record of the SAME facility (★ = similar name). Two enrolled facilities cannot be merged here.',
+    fields: [{ key: 'other', label: 'The duplicate record', type: 'select', value: opts[0].value, options: opts },
+      { key: 'keep', label: 'Which name and NIN are correct?', type: 'select', value: a.typed ? 'other' : 'this', options: [{ value: 'this', label: 'This record (' + (a.nin ? 'NIN ' + a.nin : 'no NIN') + ')' }, { value: 'other', label: 'The duplicate I picked' }] }] });
+  if (!v) return;
+  var b = nodes.find(function (x) { return x.id === v.other; }); if (!b) return;
+  var K = v.keep === 'other' ? b : a, D = K === a ? b : a, code = K.code || D.code || '';
+  if (!K.nin && D.nin && !(await showConfirm('The record you keep has no NIN, and the other has NIN ' + D.nin + '. Keep it without a NIN?', '⚠️', 'No NIN', 'Keep without NIN', 'var(--amber-dk)'))) return;
+  var ok = await showConfirm('Keep: ' + rgDupDesc(K) + '\nRemove: ' + rgDupDesc(D) + '\n\n' + (code ? 'The enrolled facility ' + code + ' will carry NIN ' + (K.nin || '—') + '. ' : '') + 'Location, population, block and parents missing from the kept record come from the removed one. This cannot be undone from here.', '🔗', 'Merge these two records?', 'Merge', 'var(--teal)');
+  if (!ok) return;
+  var who = rgBy() || 'HealSol', now = new Date().toISOString(), rk = rgRecOf(K), rd = rgRecOf(D), up = {};
+  ['block', 'phc', 'chc', 'lat', 'lng', 'pop', 'acc', 'head', 'bhead'].forEach(function (k) { if ((rk[k] == null || rk[k] === '') && rd[k] != null && rd[k] !== '') rk[k] = rd[k]; });
+  if (rk.lat == null && D.lat != null && D.gsrc === 'registry') { rk.lat = D.lat; rk.lng = D.lng; }
+  if (code) rk.code = code; rk.ver = { by: who, at: now }; rk.merged = { from: D.rid || D.id, nin: D.nin || null, at: now, by: who }; rk.at = now; rk.by = who;
+  if (rk.typed && !K.typed) delete rk.typed;
+  Object.keys(rk).forEach(function (k) { if (rk[k] === '' || rk[k] == null) delete rk[k]; });
+  var kr = K.rid || rgNewId(rk.nin); up[kr] = rk; if (D.rid) up[D.rid] = null;
+  if (D.nin && D.nin !== (rk.nin || '')) nodes.forEach(function (x) { if (!x.rid || x === K || x === D) return; if (x.phc === D.nin || x.chc === D.nin) { var r = rgRecOf(x); if (rgNin(r.phc) === D.nin) r.phc = rk.nin || ''; if (rgNin(r.chc) === D.nin) r.chc = rk.nin || ''; r.at = now; r.by = who; up[x.rid] = r; } });
+  try { await db.ref('sc_registry').update(up); } catch (e) { showToast('Could not merge — check the connection.', 'err'); return; }
+  if (code) { try { await db.ref('sc_facilities/' + code).update({ nin: rk.nin || null, rid: kr }); var F = (typeof scMasterFacilities !== 'undefined' && scMasterFacilities) || {}; if (F[code]) { F[code].nin = rk.nin || ''; F[code].rid = kr; } } catch (e) { showToast('Merged in the registry, but the facility ' + code + ' could not take the NIN — set it in its Facility profile.', 'err'); } }
+  Object.keys(up).forEach(function (k) { if (up[k] == null) delete _rg.R[k]; else _rg.R[k] = up[k]; });
+  _rg.sel = kr; showToast('Merged — ' + rk.name + (rk.nin ? ' · NIN ' + rk.nin : '') + ' stays.', 'ok'); rgRender();
+  await rgTreeSync(rk.state, rk.district);
+}
 </script>
 <style id="nf-enq-css">/* ══ Business → Enquiries & sign-ups (28 Oct 2026) ══ */
 .eq{margin-bottom:16px;}
