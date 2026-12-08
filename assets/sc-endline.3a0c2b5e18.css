@@ -1,0 +1,41 @@
+/* end-line days (7 Dec 2026): purple, as the end-line phase everywhere (#7C3AED / #6D28D9 / #4C1D95) */
+.el-bt{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;font-weight:600;color:#55665F;}
+.el-bt small{font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#6D28D9;background:#F3EEFE;border-radius:6px;padding:2px 6px;}
+.el-bt.y{color:#135A55;} .el-bt.n{color:#B42318;} .el-bt.q{color:#92400E;}
+.el-cb{margin:2px 14px 10px;background:#F7F5FD;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;}
+.el-cb small{font-size:10.5px;font-weight:700;letter-spacing:.4px;color:#6D28D9;}
+.el-cb div{display:flex;flex-wrap:wrap;gap:6px;}
+.el-cb span{font-size:12px;font-weight:600;border-radius:8px;padding:3px 8px;background:#fff;color:#55665F;}
+.el-cb span.y{color:#135A55;background:#E6F2EF;} .el-cb span.n{color:#B42318;background:#FDECEC;} .el-cb span.q{color:#92400E;background:#FFF1DE;} .el-cb span.f{color:#1E6B5E;background:#fff;border:1px solid #CFE3DC;}
+.el-cb p{margin:0;font-size:12.5px;line-height:1.45;color:#3D4F4B;}
+.el-hero{background:#4C1D95;color:#fff;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;margin:4px 0 12px;}
+.el-hero>small{font-size:13.5px;opacity:.9;}
+.el-nums{display:flex;align-items:flex-end;gap:14px;}
+.el-nums span{display:flex;flex-direction:column;} .el-nums small{font-size:12px;opacity:.75;} .el-nums b{font-size:26px;font-weight:600;line-height:1.1;} .el-nums b.big{font-size:34px;font-weight:700;}
+.el-nums i{font-style:normal;font-size:22px;opacity:.6;padding-bottom:4px;}
+.el-nums em{margin-left:auto;font-style:normal;background:#fff;color:#4C1D95;font-weight:700;font-size:14px;border-radius:10px;padding:5px 10px;}
+.el-hero p{margin:0;font-size:12.5px;line-height:1.45;opacity:.9;}
+.el-list>b{display:block;font-size:13.5px;margin-bottom:4px;}
+.el-r{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #EEF2F0;font-size:12.5px;line-height:1.35;}
+.el-rt{flex:1;min-width:0;} .el-rs{display:flex;align-items:center;gap:5px;flex:none;} .el-rs i{font-style:normal;color:#6B7B76;}
+.el-p{font-size:11px;font-weight:600;border-radius:8px;padding:3px 7px;white-space:nowrap;background:#F1F5F4;color:#55665F;}
+.el-p.y{background:#E6F2EF;color:#135A55;} .el-p.n{background:#FDECEC;color:#B42318;} .el-p.q{background:#FFF1DE;color:#92400E;}
+.el-list details summary{cursor:pointer;color:#1E6B5E;font-weight:600;font-size:12.5px;padding:8px 0;}
+.el-note{background:#FFF6EA;border-radius:12px;padding:11px 13px;font-size:12.5px;line-height:1.45;color:#7A4A0E;margin-top:12px;}
+.el-today{display:flex;flex-direction:column;gap:12px;margin-bottom:12px;}
+.el-wk{background:#4C1D95;color:#fff;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;}
+.el-wk>small{font-size:11px;font-weight:700;letter-spacing:.6px;opacity:.85;} .el-wk>b{font-size:17px;font-weight:600;line-height:1.3;}
+.el-strip{display:flex;gap:5px;}
+.el-strip span{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;border-radius:10px;padding:7px 0;background:rgba(255,255,255,.14);font-size:13px;}
+.el-strip small{font-size:10px;opacity:.9;min-height:12px;}
+.el-strip .ok{background:#fff;color:#4C1D95;} .el-strip .now{background:#C4B5FD;color:#2E1065;outline:2px solid #fff;} .el-strip .late{background:#FDE7C8;color:#7A4A0E;} .el-strip .na{opacity:.55;}
+.el-cta{border:0;border-radius:12px;background:#fff;color:#4C1D95;font-family:inherit;font-size:14px;font-weight:600;padding:13px 0;cursor:pointer;}
+.el-cta.done{opacity:.85;cursor:default;}
+.el-sofar>b{font-size:13px;} .el-sofar>div{display:flex;gap:8px;margin:8px 0 4px;}
+.el-sofar>div span{flex:1;background:#F4F6F5;border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;} .el-sofar>div small{font-size:11.5px;color:#55665F;} .el-sofar>div b{font-size:20px;font-weight:600;}
+.el-sofar>div .e{background:#F3EEFE;} .el-sofar>div .e b{color:#4C1D95;} .el-sofar>div .g{background:#E6F2EF;} .el-sofar>div .g b{color:#135A55;}
+.el-sofar>small{font-size:11.5px;color:#6B7B76;}
+.el-nx{display:flex;align-items:center;gap:12px;padding:9px 0;font-size:13px;line-height:1.4;} .el-nx+.el-nx{border-top:1px solid #EEF2F0;}
+.el-nx span:first-child{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none;}
+.el-nx .p{background:#F3EEFE;color:#6D28D9;} .el-nx .r{background:#FEF3E2;color:#92400E;}
+#nf-today.el-on .nf-hero{display:none;}   /* the end-line week card stands in for the day hero */

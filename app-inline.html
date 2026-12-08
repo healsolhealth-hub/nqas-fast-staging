@@ -21376,6 +21376,16 @@ body.nf-admin:not(.nfv-recog) .admin-main > [data-nfv="recog"]{display:none!impo
 .nfr-afil{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 1.4fr;gap:8px;margin:4px 0 8px;}
 .nfr-afil select,.nfr-afil input{border:1.5px solid var(--br,#E2E8F0);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;background:#fff;min-width:0;}
 @media(max-width:820px){.nfr-afil{grid-template-columns:1fr 1fr;}.nfr-afil input{grid-column:1/-1;}}
+/* 7 Dec 2026 (design C): one card shape — level and stars on one row, progress to the next star, staff levels, start steps */
+.nfi-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;} .nfi-hd h3{margin:2px 0;}
+.nfi-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden;margin:6px 0 4px;} .nfi-bar i{display:block;height:6px;border-radius:3px;background:#F5B84A;}
+.nfi-nx{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;margin:8px 0;} .nfi-nx>div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;} .nfi-nx small{font-size:11.5px;opacity:.85;}
+.nfi-lad{display:flex;align-items:flex-start;gap:4px;margin:10px 0 6px;}
+.nfi-lad .st{flex:none;width:30%;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;font-size:10.5px;line-height:1.25;opacity:.7;}
+.nfi-lad .st i{width:14px;height:14px;border-radius:7px;border:2px solid #fff;box-sizing:border-box;} .nfi-lad .st b{font-size:11px;} .nfi-lad .st.now,.nfi-lad .st.done{opacity:1;} .nfi-lad .st.now i,.nfi-lad .st.done i{background:#F5B84A;border-color:#F5B84A;}
+.nfi-lad .ln{flex:1;height:2px;background:rgba(255,255,255,.25);margin-top:6px;} .nfi-lad .ln.on{background:#F5B84A;}
+.nfi-st1{display:flex;flex-direction:column;gap:4px;margin-top:4px;} .nfi-st1>b{font-size:15px;} .nfi-st1>small{font-size:12.5px;opacity:.92;line-height:1.45;}
+.nfi-stp{display:flex;align-items:center;gap:10px;font-size:12.5px;line-height:1.35;padding:5px 0;} .nfi-stp i{width:20px;height:20px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:700;background:rgba(255,255,255,.18);} .nfi-stp.ok i{background:#F5B84A;color:#134E48;}
 </style>
 <script id="nf-imp">
 // ══════════════════════════════════════════════════════════════
@@ -21412,7 +21422,7 @@ async function nfImpLoad(key,force){ if(!key) return null; if(!force&&_nfImp.key
 function nfImpVerifyUrl(rec){ var b=(_nfImp.cfg&&_nfImp.cfg.verifyBase)||NF_IMP_VERIFY; return b+(b.indexOf('?')>=0?'&':'?')+'cert=IMP-'+encodeURIComponent(rec.publicId||''); }   // carried in ?cert= so the certificate page passes it on
 function nfImpMain(rec){ return (rec.facilities||[])[0]||{}; }
 function nfImpReady(rec){ return (rec.facilities||[]).some(function(f){ return f.result==='ready'||f.cert; }); }
-function nfImpCare(rec,villages){ var hi=nfImpHi(), n=rec.pop||0; if(!n) return '';
+function nfImpCare(rec,villages){ var hi=nfImpHi(), n=rec.pop||0; if(!n||rec.level==='starter') return '';   // 7 Dec 2026: staff show people served only once their facility is NQAS Ready
   var many=(rec.facilities||[]).length>1, num=Number(n).toLocaleString('en-IN'), ok=nfImpReady(rec);
   if(hi) return (many?(rec.facilities.length+' केंद्रों के '):(villages?villages+' गाँवों के ':''))+num+' लोगों के लिए गुणवत्तापूर्ण देखभाल सुनिश्चित'+(ok?'':' करने की ओर');
   return (ok?'Ensuring':'Working to ensure')+' quality of care for '+num+' people'+(many?' across '+rec.facilities.length+' facilities':(villages?' · '+villages+' villages':''));
@@ -21560,9 +21570,23 @@ function nfImpBtnsHTML(rec){ var hi=nfImpHi();
     +'<button type="button" class="sv" onclick="nfImpSave(this)">'+scEsc(hi?'तस्वीर सहेजें':'Save picture')+'</button></div>'; }
 function nfImpSetName(v){ try{ localStorage.setItem('nfi_name',v); }catch(e){} }
 // ── the "My impact" block ──
+// 7 Dec 2026 (design C): the steps to the first level, progress to the next star, the staff levels ladder
+function nfImpStepsHTML(who){ var hi=nfImpHi(), T=function(e,h){ return hi?h:e; };
+  if(who==='staff'){ var n=0, N=7; try{ for(var d=0;d<N;d++){ var c=(choState.cards||{})[d]; if(c&&c.taskDone) n++; } }catch(e){}
+    return '<div class="nfi-st1"><b>'+scEsc(T(n+' of '+N+' baseline days done',N+' में से '+n+' बेसलाइन दिन पूरे'))+'</b><div class="nfi-bar"><i style="width:'+Math.round(n*100/N)+'%"></i></div><small>'+T('Finish all 7 to become a <b>🌱 Quality Starter</b>. Your card appears the next morning.','सभी 7 पूरे करें और <b>🌱 क्वालिटी स्टार्टर</b> बनें। अगली सुबह आपका कार्ड दिखेगा।')+'</small></div>'; }
+  if(who==='champion'){ var allot=false; try{ allot=!!(_scq&&_scq.facs&&Object.keys(_scq.facs).length); }catch(e){}
+    var st=function(done,i,t){ return '<div class="nfi-stp'+(done?' ok':'')+'"><i>'+(done?'✓':i)+'</i><span>'+scEsc(t)+'</span></div>'; };
+    return '<div class="nfi-st1"><b>'+scEsc(T('How your impact starts','आपका प्रभाव कैसे शुरू होता है'))+'</b>'+st(true,1,T('Added as a Quality Champion','क्वालिटी चैंपियन के रूप में जोड़े गए'))+st(allot,2,T('HealSol Academy allots your facilities','HealSol Academy आपके केंद्र सौंपती है'))+st(false,3,T('Check 80% of a facility\'s cards before its Day 60 · it counts as your first facility helped','दिन 60 से पहले किसी केंद्र के 80% कार्ड जाँचें · यह आपका पहला सहायता किया केंद्र गिना जाएगा'))+'</div>'; }
+  return ''; }
+function nfImpNextStar(rec){ var w=rec&&rec.why, hi=nfImpHi(); if(!w) return null;
+  if(rec.level==='starter'&&w.k==='pts'){ var T=[30,55,75,90], v=+w.v||0, nx=T.filter(function(t){ return t>v; })[0]; if(!nx) return null; return {lab:hi?'अगला सितारा '+nx+' अंक पर':'Next star at '+nx+' points',v:v,max:nx,val:v+' / '+nx}; }
+  if(rec.level==='champion'&&w.k==='sup'){ var C=[1,10,20,30,40,50], u=+w.v||0, nc=C.filter(function(t){ return t>u; })[0]; if(!nc) return null; return {lab:hi?'अगला सितारा '+nc+' सहायता किए केंद्रों पर':'Next star at '+nc+' facilities helped',v:u,max:nc,val:u+' / '+nc}; }
+  return null; }
+function nfImpLadderHTML(rec){ if(!rec||['starter','practitioner','achiever'].indexOf(rec.level)<0) return ''; var hi=nfImpHi(), L=[['starter',hi?'स्टार्टर':'Starter',hi?'बेसलाइन':'baseline'],['practitioner',hi?'प्रैक्टिशनर':'Practitioner',hi?'NQAS तैयार':'NQAS Ready'],['achiever',hi?'अचीवर':'Achiever',hi?'NHSRC प्रमाणित':'NHSRC certified']], at=['starter','practitioner','achiever'].indexOf(rec.level);
+  return '<div class="nfi-lad">'+L.map(function(x,i){ return (i?'<span class="ln'+(i<=at?' on':'')+'"></span>':'')+'<span class="st'+(i<at?' done':i===at?' now':'')+'"><i></i><b>'+scEsc(x[1])+'</b><small>'+scEsc(i===at?(hi?'अभी':'now'):x[2])+'</small></span>'; }).join('')+'</div>'; }
 function nfImpCardHTML(rec,who){
   var hi=nfImpHi();
-  if(!rec||!rec.level){ var msg=who==='staff'?(hi?'7 दिन की बेसलाइन पूरी करें और <b>🌱 क्वालिटी स्टार्टर</b> बनें। आपका प्रभाव हर रात अपडेट होता है।':'Complete your 7 baseline days to become a <b>🌱 Quality Starter</b>. Your impact is updated every night.')
+  if(!rec||!rec.level){ var steps=nfImpStepsHTML(who); if(steps) return '<div class="nfi-card" id="nfi-card"><div class="lv">'+scEsc(hi?'मेरा प्रभाव':'MY IMPACT')+'</div>'+steps+'</div>'; var msg=who==='staff'?(hi?'7 दिन की बेसलाइन पूरी करें और <b>🌱 क्वालिटी स्टार्टर</b> बनें। आपका प्रभाव हर रात अपडेट होता है।':'Complete your 7 baseline days to become a <b>🌱 Quality Starter</b>. Your impact is updated every night.')
       :who==='champion'?(hi?'<b>क्वालिटी चैंपियन</b> के रूप में आप दूसरे केंद्रों को NQAS मानकों की ओर बढ़ने में मदद करते हैं। आपकी जाँच और सत्र यहाँ दिखते हैं।':'As a <b>Quality Champion</b> you help other facilities work towards the NQAS standards. The fixes you check and the sessions you hold show here.')
       :who==='mentor'?(hi?'<b>क्वालिटी लीडर</b> का खिताब HealSol आपके योगदान और लीडर मानदंडों के आधार पर देता है।':'The <b>Quality Leader</b> title is given by HealSol, based on your contribution and the Leader criteria.')
       :(hi?'आपका प्रभाव हर रात अपडेट होता है — कल फिर देखें।':'Your impact is updated every night — check again tomorrow.');
@@ -21572,9 +21596,10 @@ function nfImpCardHTML(rec,who){
   var stars=rec.stars||how?(how?'<button type="button" class="nfi-starbtn" onclick="nfImpHow()" aria-label="'+scEsc(hi?'सितारे कैसे मिलते हैं':'How stars work')+'">'+(nfImpStars(rec.stars)||'<span class="nfi-st"><i>★★★★★</i></span>')+'<small>'+scEsc(hi?'कैसे?':'How?')+'</small></button>':nfImpStars(rec.stars)):'';
   var prog=rec.kind==='champion'&&(rec.progress||[]).length?'<div class="nfi-prog"><b>'+scEsc(hi?'चल रहे कार्यक्रम (80% कार्ड जाँचने हैं)':'Programmes running (check 80% of cards)')+'</b>'+rec.progress.map(function(x){ return scEsc(x.name)+' — '+(x.done!=null?(hi?x.done+' में से '+(x.chk||0)+' कार्ड ':(x.chk||0)+' of '+x.done+' cards '):'')+'('+x.pct+'%)'+(x.close?(hi?' · बंद ':' · closes ')+scEsc(scFmtDate(x.close)):''); }).join('<br>')+'</div>':'';
   var upd='<div class="nfi-upd2">'+scEsc(hi?'हर रात अपडेट होता है · पिछला अपडेट ':'Updated every night · last update ')+scEsc(scFmtDate(String(rec.updatedAt||'').slice(0,10)))+'</div>';
-  return '<div class="nfi-card" id="nfi-card"><div class="lv">'+scEsc(hi?'मेरा प्रभाव':'MY IMPACT')+'</div><h3>'+(lv.ic||'')+' '+scEsc(nfImpLv(rec.level))+'</h3>'+stars+(why?'<div class="nfi-why">'+scEsc(why)+'</div>':'')
+  var nx=nfImpNextStar(rec), bar=nx?'<div class="nfi-nx"><div><span>'+scEsc(nx.lab)+'</span><b>'+scEsc(nx.val)+'</b></div><div class="nfi-bar"><i style="width:'+Math.min(100,Math.round(nx.v*100/nx.max))+'%"></i></div>'+(why?'<small>'+scEsc(why)+'</small>':'')+'</div>':'';
+  return '<div class="nfi-card" id="nfi-card"><div class="lv">'+scEsc(hi?'मेरा प्रभाव':'MY IMPACT')+'</div><div class="nfi-hd"><h3>'+(lv.ic||'')+' '+scEsc(nfImpLv(rec.level))+'</h3>'+stars+'</div>'+(why&&!nx?'<div class="nfi-why">'+scEsc(why)+'</div>':'')
     +(nn&&rec.citation?'<div class="nfi-care">“'+scEsc(rec.citation)+'”</div>':'')+(nn?'':'<div class="nfi-nums">'+N.map(function(x){ return '<div><b>'+scEsc(typeof x[0]==='number'?x[0].toLocaleString('en-IN'):String(x[0]))+'</b><small>'+scEsc(x[1])+'</small></div>'; }).join('')+'</div>')
-    +(care?'<div class="nfi-care">'+scEsc(care)+'</div>':'')+prog+(nfImpNextHint(rec)?'<div class="nfi-next">'+scEsc(nfImpNextHint(rec))+'</div>':'')
+    +bar+nfImpLadderHTML(rec)+(care?'<div class="nfi-care">'+scEsc(care)+'</div>':'')+prog+(nfImpNextHint(rec)?'<div class="nfi-next">'+scEsc(nfImpNextHint(rec))+'</div>':'')
     +nfImpBtnsHTML(rec)
     +'<div class="nfi-name">'+scEsc(hi?'कार्ड पर नाम:':'Name on card:')+' <label><input type="radio" name="nfi-nm" '+(nm!=='first'?'checked':'')+' onchange="nfImpSetName(\'full\')"> '+scEsc(hi?'पूरा नाम':'Full name')+'</label><label><input type="radio" name="nfi-nm" '+(nm==='first'?'checked':'')+' onchange="nfImpSetName(\'first\')"> '+scEsc(hi?'केवल पहला नाम':'First name only')+'</label></div>'+upd+'</div>';
 }
@@ -21634,7 +21659,7 @@ async function nfImpVerifyBoot(){
     +(rec?'<div class="nfi-v"><div class="nfi-ok"><i class="ti ti-shield-check"></i>Genuine NQAS | FAST impact card</div>'
       +'<div style="color:#64748B;font-size:12px;font-weight:700;margin-top:10px;">'+scEsc((rec.role||'').toUpperCase())+'</div><h2>'+scEsc(rec.name)+'</h2><div style="font-weight:700;color:#0F766E;font-size:16px;">'+(lv.ic||'')+' '+scEsc(lv.en||'')+'</div>'+nfImpStars(rec.stars)+(nfImpWhy(rec)?'<div style="font-size:12.5px;color:#64748B;margin-top:2px;">'+scEsc(nfImpWhy(rec))+'</div>':'')
       +'<p style="font-size:13.5px;color:#334155;margin:6px 0;">'+scEsc([rec.facility,rec.district,rec.state].filter(Boolean).join(' · '))+(rec.facilities>1?' · '+rec.facilities+' facilities':'')+'</p>'
-      +(rec.pop?'<p style="font-size:13.5px;margin:6px 0;"><b>'+scEsc((rec.cert||rec.result==='ready'?'Ensuring':'Working to ensure')+' quality of care for '+Number(rec.pop).toLocaleString('en-IN')+' people')+'</b></p>':'')
+      +(rec.pop&&rec.level!=='starter'?'<p style="font-size:13.5px;margin:6px 0;"><b>'+scEsc((rec.cert||rec.result==='ready'?'Ensuring':'Working to ensure')+' quality of care for '+Number(rec.pop).toLocaleString('en-IN')+' people')+'</b></p>':'')
       +(rec.citation?'<p class="nfi-cit">🌟 Quality Pioneer'+(rec.pioneerYear?' '+scEsc(rec.pioneerYear):'')+': “'+scEsc(rec.citation)+'”</p>':'')+'<p class="nfi-upd">'+(rec.honorary?'Title given by HealSol Academy':'Worked out by HealSol Academy from verified programme data')+' · updated '+scEsc(scFmtDate(String(rec.updatedAt||'').slice(0,10)))+'</p></div>'
       :'<div class="nfv-st no"><i class="ti ti-alert-triangle"></i><div><b>Card not found</b><small>This impact card could not be found. Ask the person to share it again from the app.</small></div></div>')
     +'<div class="nfv-foot">'+nfVBy()+'<a class="nfv-cta" href="'+scEsc(NF_APP_HOME)+'" target="_blank" rel="noopener" onclick="return nfOpenOut(this.href)">'+(rec?'Want your facility NQAS Ready? ':'')+'Learn about NQAS | FAST →</a></div>';
@@ -42871,6 +42896,8 @@ function blsComplete() { try { return !!((choState.facility || {}).blDoneOn); } 
 function blsDemo() { try { var f = choState.facility || {}; return !!f.showcase || /-DMO-/.test(choState.facilityCode || ''); } catch (e) { return false; } }
 // simple baseline: a Sub-Centre staff login, a baseline day, before the baseline is complete
 function blsOn(di) { try { return typeof appMode !== 'undefined' && appMode === 'cho' && /^nqas_12[AB]$/.test(choState.progId || '') && di >= 0 && di < blsBaseN() && !blsComplete() && !blsDemo() && typeof SC_BLQ !== 'undefined'; } catch (e) { return false; } }
+// end-line days (Days 50–56, 7 Dec 2026): the same carousel, starting blank, each line beside its baseline answer — sc/endline.js
+function elOn(di) { try { return di >= 49 && di <= 55 && typeof scIsRevisionDay === 'function' && scIsRevisionDay(di) && blsSC() && blsLineMode() && !blsDemo() && typeof SC_BLQ !== 'undefined'; } catch (e) { return false; } }
 function blsHash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function blsOrder(seed) { var o = [0, 1, 2, 3], x = blsHash(seed) || 1; for (var i = 3; i > 0; i--) { x = Math.imul(x ^ (x >>> 15), 2246822519) >>> 0; var j = x % (i + 1), t0 = o[i]; o[i] = o[j]; o[j] = t0; } return o; }
 // the answer lines of one checkpoint — from the line cards (SC_LC, HealSol master sheet 24 Nov 2026) where present
@@ -42960,7 +42987,7 @@ function blsLineMode() { return typeof SC_LC !== 'undefined'; }
 function blsMine(di) { if (!blsLineMode()) return scMyCpIdx(di); var d = getDay(di), out = []; (d && d.cps || []).forEach(function (cp, ci) { if (blsSlotsMine(cp).length) out.push(ci); }); return out; }
 function blsOpenCount(di) { var c = getCHOCard(di), d = getDay(di); return blsMine(di).reduce(function (n, ci) { var A = ((c.blAns || {})[ci]) || {}; return n + blsSlotsMine(d.cps[ci]).filter(function (s) { return !blsDone1(s, A[s.id]); }).length; }, 0); }
 function blsSlideDone(di, ci) { var A = ((getCHOCard(di).blAns || {})[ci]) || {}; return blsSlotsMine(getDay(di).cps[ci]).every(function (s) { return blsDone1(s, A[s.id]); }); }
-function blsTheme(di) { try { return blsT(SC_BASELINE[di].title, SC_BASELINE[di].hi); } catch (e) { return (getDay(di) || {}).title || ''; } }
+function blsTheme(di) { try { if (di >= 49) di -= 49; return blsT(SC_BASELINE[di].title, SC_BASELINE[di].hi); } catch (e) { return (getDay(di) || {}).title || ''; } }
 
 // ── the card ──
 function blsRender(di) {
@@ -42972,7 +42999,7 @@ function blsRender(di) {
     else if (mem.last != null && mem.last > 0 && mem.last < mine.length) { _bls.i = mem.last; _bls.resumed = true; }
     else _bls.i = first < 0 ? 0 : first; }
   if (_bls.want != null) { var w = mine.indexOf(_bls.want); if (w >= 0) { _bls.i = w; _bls.review = false; } _bls.want = null; }
-  var head = '<div class="bls-hd scph ' + (typeof scPhCls === 'function' ? scPhCls(di) : '') + '"><small>' + blsE(blsT('BASELINE · DAY ', 'बेसलाइन · दिन ') + (di + 1) + blsT(' OF ', ' / ') + blsBaseN()) + '</small><b>' + blsE(blsTheme(di)) + '</b></div>';
+  var head = '<div class="bls-hd scph ' + (typeof scPhCls === 'function' ? scPhCls(di) : '') + '"><small>' + blsE(di >= 49 ? blsT('END-LINE · DAY ' + (di + 1) + ' OF 56 · SAME AS BASELINE DAY ' + (di - 48), 'एंड-लाइन · दिन ' + (di + 1) + ' / 56 · बेसलाइन दिन ' + (di - 48) + ' जैसा') : blsT('BASELINE · DAY ', 'बेसलाइन · दिन ') + (di + 1) + blsT(' OF ', ' / ') + blsBaseN()) + '</small><b>' + blsE(blsTheme(di)) + '</b></div>';
   if (c.taskDone) { cont.innerHTML = '<div class="bls">' + head + blsDoneHTML(di) + '</div>'; return; }
   if (!mine.length) { cont.innerHTML = '<div class="bls">' + head + '<div class="bls-card"><p>' + blsE(blsT('No checkpoints are assigned to your role on this day. Your colleagues answer them.', 'इस दिन आपकी भूमिका के लिए कोई चेकपॉइंट नहीं है। आपके साथी इनका उत्तर देंगे।')) + '</p></div></div>'; return; }
   if (_bls.i >= mine.length) { _bls.i = mine.length - 1; _bls.review = true; }
@@ -43124,6 +43151,10 @@ function blsChip(s) {
 }
 function blsMonths() { var out = [], d = new Date(Date.now() + 5.5 * 3600e3); for (var i = 3; i >= 1; i--) { var x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1)); out.push(x.toLocaleString(blsHi() ? 'hi-IN' : 'en-IN', { month: 'short', timeZone: 'UTC' })); } return out; }
 function blsRowHTML(di, ci, s, v, single) {
+  var r0 = blsRowHTML0(di, ci, s, v, single); if (!(di >= 49 && typeof elBaseTag === 'function')) return r0;
+  var tag = elBaseTag(di, ci, s); return tag ? r0.replace(/<\/div>$/, tag + '</div>') : r0;
+}
+function blsRowHTML0(di, ci, s, v, single) {
   var hi = blsHi(), mob = (choState.staffMobile || '') + '', chip = blsChip(s), hint = s.hn ? '<small class="bls-hn">' + blsE(blsT(s.hn, '')) + '</small>' : '';
   var txt = '<div class="bls-rt">' + chip + '<span>' + blsE(hi && s.h ? s.h : s.t) + '</span>' + hint + '</div>';
   if (s.kind === 'mcq') {
@@ -43157,7 +43188,7 @@ function blsSlideHTML(di, mine) {
   var acc = BLS_ACC[_bls.i % BLS_ACC.length], anim = _bls.dir > 0 ? ' in-r' : _bls.dir < 0 ? ' in-l' : '';
   var resumed = _bls.resumed ? '<div class="bls-resume"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#CDE6DE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path><path d="M12 8v4l3 2"></path></svg><span>' + blsE(blsT('Picked up where you left off', 'जहाँ छोड़ा था वहीं से')) + '</span><button type="button" onclick="blsJump(0)">' + blsE(blsT('Start from 1', '1 से शुरू करें')) + '</button></div>' : '';
   return resumed + blsProg(di, mine) + blsMapRow(di, mine)
-    + '<div class="bls-slide' + anim + '"><div class="bls-card bls-acc" style="--acc:' + acc[0] + ';--acc-t:' + acc[1] + '"><i class="bls-band"></i><div class="bls-chd"><span class="bls-num">' + (_bls.i + 1) + '</span><div class="bls-chm"><span class="bls-k">' + blsE(cp.id || '') + (nItems > 1 ? ' · ' + blsE(blsT(nItems + ' THINGS TO CHECK', 'जाँचने की ' + nItems + ' बातें')) : '') + '</span><div class="bls-cpt">' + (typeof getCPText === 'function' ? getCPText(cp) : blsE(cp.t)) + '</div></div></div><div class="bls-cbody">' + rows + '</div></div></div>'
+    + '<div class="bls-slide' + anim + '"><div class="bls-card bls-acc" style="--acc:' + acc[0] + ';--acc-t:' + acc[1] + '"><i class="bls-band"></i><div class="bls-chd"><span class="bls-num">' + (_bls.i + 1) + '</span><div class="bls-chm"><span class="bls-k">' + blsE(cp.id || '') + (nItems > 1 ? ' · ' + blsE(blsT(nItems + ' THINGS TO CHECK', 'जाँचने की ' + nItems + ' बातें')) : '') + '</span><div class="bls-cpt">' + (typeof getCPText === 'function' ? getCPText(cp) : blsE(cp.t)) + '</div></div></div>' + (di >= 49 && typeof elCpBox === 'function' ? elCpBox(di, ci) : '') + '<div class="bls-cbody">' + rows + '</div></div></div>'
     + '<p class="bls-swipe">' + blsE(blsT('‹ swipe for the previous / next checkpoint ›', '‹ पिछले / अगले चेकपॉइंट के लिए स्वाइप करें ›')) + '</p>'
     + '<div class="bls-spacer"></div><div class="bls-nav bls-fixed"><button type="button" class="bls-back" onclick="blsGo(-1)"' + (_bls.i === 0 ? ' disabled' : '') + '>‹ ' + blsE(blsT('Back', 'वापस')) + '</button><button type="button" class="bls-next' + (_bls.i < mine.length - 1 && !blsSlideDone(di, ci) ? ' skip' : '') + '" onclick="blsGo(1)">' + blsE(_bls.i === mine.length - 1 ? blsT('Review & submit', 'जाँचें और जमा करें') : blsSlideDone(di, ci) ? blsT('Next', 'आगे') : blsT('Skip for now', 'अभी छोड़ें')) + ' ›</button></div>';
 }
@@ -43215,7 +43246,7 @@ async function blsSubmit(di) {
   if (!ok) return;
   blsMine(di).forEach(function (ci) { blsApply(di, ci); });
   markDone(di);
-  var c = getCHOCard(di); if (c.taskDone) { c.doneAt = c.doneAt || new Date().toISOString(); saveCHOState(); _bls.di = null; renderCard(di); try { if (typeof nfRenderToday === 'function') nfRenderToday(); } catch (e) {} blsDayDoneShow(di); }
+  var c = getCHOCard(di); if (c.taskDone) { c.doneAt = c.doneAt || new Date().toISOString(); saveCHOState(); _bls.di = null; renderCard(di); try { if (typeof nfRenderToday === 'function') nfRenderToday(); } catch (e) {} if (di >= 49 && typeof elDayDoneShow === 'function') elDayDoneShow(di); else blsDayDoneShow(di); }
 }
 function blsDayDoneClose() { var o = document.getElementById('bls-dd'); if (o) o.remove(); try { if (typeof nfTab === 'function') nfTab('today'); } catch (e) {} }
 function blsDayDoneShow(di) {
@@ -43246,14 +43277,15 @@ function blsWeekHTML() {
   return h + '</div>';
 }
 function blsDoneHTML(di) {
+  if (di >= 49 && typeof elResultHTML === 'function') return elResultHTML(di);
   return '<div class="bls-done"><span aria-hidden="true">✅</span><b>' + blsE(blsT('Baseline done · Day ' + (di + 1), 'बेसलाइन पूरी · दिन ' + (di + 1))) + '</b><small>' + blsE(blsT('Thank you. The next baseline day opens on its date.', 'धन्यवाद। अगला बेसलाइन दिन अपनी तारीख पर खुलेगा।')) + '</small></div>'
     + '<div class="bls-card"><b>' + blsE(blsT('Baseline week', 'बेसलाइन सप्ताह')) + '</b>' + blsWeekHTML() + '<p class="bls-dim">' + blsE(blsT('Your facility\'s baseline appears when the whole team has submitted all ' + blsBaseN() + ' days.', 'पूरी टीम के सभी ' + blsBaseN() + ' दिन जमा होने पर आपके केंद्र की बेसलाइन दिखेगी।')) + '</p></div>';
 }
 // the card for a baseline day goes through the simple baseline
 (function () {
   if (typeof renderCard !== 'function') return; var o = renderCard;
-  renderCard = function (di) { try { di = +di; if (blsOn(di) && scDayUnlocked(di) && typeof phcCheckAccess === 'function' && phcCheckAccess(di, getDay(di))) { window._scLastDi = di; blsRender(di); return; } } catch (e) { console.warn('[BLS]', e); } return o.apply(this, arguments); };
-  if (typeof nfOpenToday === 'function') { var n = nfOpenToday; nfOpenToday = function (ci) { try { var t0 = scb1TodayIdx(); if (blsOn(t0) && ci != null) { _bls.di = t0; _bls.want = ci; } } catch (e) {} return n.apply(this, arguments); }; }
+  renderCard = function (di) { try { di = +di; if ((blsOn(di) || elOn(di)) && scDayUnlocked(di) && typeof phcCheckAccess === 'function' && phcCheckAccess(di, getDay(di))) { window._scLastDi = di; blsRender(di); return; } } catch (e) { console.warn('[BLS]', e); } return o.apply(this, arguments); };
+  if (typeof nfOpenToday === 'function') { var n = nfOpenToday; nfOpenToday = function (ci) { try { var t0 = scb1TodayIdx(); if ((blsOn(t0) || elOn(t0)) && ci != null) { _bls.di = t0; _bls.want = ci; } } catch (e) {} return n.apply(this, arguments); }; }
   // partial answers count as a change, so they sync too
   if (typeof scCardSig === 'function') { var sg = scCardSig; scCardSig = function (c) { var r = sg.apply(this, arguments); return c && c.blAns && Object.keys(c.blAns).length ? r + JSON.stringify(c.blAns) : r; }; }
   if (typeof scCardIsEmpty === 'function') { var em = scCardIsEmpty; scCardIsEmpty = function (c) { if (c && c.blAns && Object.keys(c.blAns).some(function (k) { return c.blAns[k] && Object.keys(c.blAns[k]).length; })) return false; return em.apply(this, arguments); }; }
@@ -43452,7 +43484,7 @@ function blsArrangeFrom(progress) {
 var _blsFlagsFor = null;   // facility flags while scoring another facility (dashboards)
 (function () {
   var o0 = blsFlags; blsFlags = function () { return _blsFlagsFor || o0(); };
-  if (typeof scMyCp === 'function') { var m0 = scMyCp; scMyCp = function (di, ci) { try { if (blsLineMode() && blsOn(+di)) { var cp = (getDay(di).cps || [])[ci]; return !!cp && blsSlotsMine(cp).length > 0; } } catch (e) {} return m0.apply(this, arguments); }; }
+  if (typeof scMyCp === 'function') { var m0 = scMyCp; scMyCp = function (di, ci) { try { if (blsLineMode() && (blsOn(+di) || elOn(+di))) { var cp = (getDay(di).cps || [])[ci]; return !!cp && blsSlotsMine(cp).length > 0; } } catch (e) {} return m0.apply(this, arguments); }; }
   if (typeof scFacAggFor === 'function') { var a0 = scFacAggFor; scFacAggFor = function (code) { var fac = (scMasterFacilities || {})[code] || {}; _blsFlagsFor = fac.clFlags || {}; try { return a0.apply(this, arguments); } finally { _blsFlagsFor = null; } }; }
 })();
 function blsFacMerge(progId, progressByMob, staffMap, A) {
@@ -46360,6 +46392,29 @@ body.rq-multi #nfbl-champ{display:none!important;}
 .imf-hero:not(.has-rows) .nf-hero-t,.imf-hero:not(.has-rows) .nf-hero-s{padding-right:92px;}
 .imf-hero:not(.has-rows) .bls-art{opacity:.55;}
 .nfmo-chip{margin-bottom:10px!important;}
+/* end-line check one line at a time (7 Dec 2026, design B2) */
+.rq-endn{margin-left:auto;font-style:normal;background:#F3EEFE;color:#6D28D9;font-size:11.5px;font-weight:600;border-radius:20px;padding:5px 10px;white-space:nowrap;}
+.rq-prog{height:4px;background:#E4E9E7;border-radius:2px;margin:-4px 0 10px;overflow:hidden;} .rq-prog i{display:block;height:4px;background:#7C3AED;}
+.rq-endc{position:relative;overflow:hidden;padding-top:18px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;}
+.rq-endc .rq-band{position:absolute;left:0;right:0;top:0;height:5px;background:#7C3AED;}
+.rq-tag{font-size:10.5px;font-weight:700;border-radius:6px;padding:3px 7px;} .rq-tag.a{background:#FFF1DE;color:#92400E;}
+.rq-ba{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;}
+.rq-ba div{background:#F4F6F5;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;} .rq-ba div.e{background:#F3EEFE;}
+.rq-ba small{font-size:11px;color:#6B7D79;} .rq-ba b{font-size:13px;} .rq-ba b.g{color:#1E6B5E;} .rq-ba b.r{color:#B42318;}
+.rq-two.big{margin:10px 0;} .rq-two.big button{flex:1;font-size:14px;padding:13px 0;border-radius:12px;}
+.rq-two.big button:last-child{color:#B42318;border-color:#B42318;} .rq-two.big button.on.d{color:#fff;}
+.rq-whyt{display:block;color:#B42318;font-size:11px;}
+/* Looks met? and To settle (7 Dec 2026, design B1 / B3) */
+.lm-btn{align-self:flex-start;margin:2px 0 8px;display:inline-flex;align-items:center;gap:5px;font:600 12.5px 'Poppins',sans-serif;padding:7px 12px;border-radius:10px;border:1.5px solid #1E6B5E;background:#1E6B5E;color:#fff;cursor:pointer;}
+.lm-sent{display:flex;gap:8px;align-items:flex-start;background:#EEF5F3;border-radius:10px;padding:8px 10px;font-size:12px;color:#1E6B5E;margin:2px 0 8px;line-height:1.4;}
+.lm-today .lm-h{display:flex;align-items:center;gap:6px;font-size:13.5px;color:#14514A;margin-bottom:4px;}
+.lm-it{display:flex;flex-direction:column;gap:3px;padding:10px 0;border-top:1px solid #EEF2F0;font-size:13px;} .lm-it small{color:#6B7D79;font-size:11.5px;} .lm-it em{font-style:normal;color:#14514A;font-size:12.5px;}
+.lm-acts button{margin-top:4px;font:600 12.5px 'Poppins',sans-serif;padding:7px 12px;border-radius:10px;border:1.5px solid #1E6B5E;background:#fff;color:#1E6B5E;cursor:pointer;}
+.lm-dim{display:block;color:#6B7D79;font-size:11.5px;margin-top:6px;}
+.lm-s{display:flex;flex-direction:column;gap:8px;} .lm-sh{display:flex;gap:8px;align-items:center;} .lm-sh span{font-size:10.5px;font-weight:700;letter-spacing:.5px;} .lm-sh small{font-size:11.5px;color:#6B7D79;}
+.lm-s>b{font-size:13.5px;line-height:1.35;} .lm-q{font-size:12.5px;line-height:1.45;background:#F4F6F5;border-radius:10px;padding:8px 10px;}
+.lm-sa{display:flex;gap:8px;align-items:center;flex-wrap:wrap;} .lm-sa button{flex:1;font:600 13px 'Poppins',sans-serif;padding:10px;border-radius:10px;border:1.5px solid #DCE4E1;background:#fff;color:#10302B;cursor:pointer;} .lm-sa button.p{background:#1E6B5E;border-color:#1E6B5E;color:#fff;}
+.lm-wait{flex:2;display:flex;align-items:center;gap:6px;font-size:12px;color:#55665F;} .lm-wait i{width:8px;height:8px;border-radius:4px;background:#E8913A;flex:none;}
 </style>
 <script id="nf-rq">// ══════════════════════════════════════════════════════════════
 // CHECKS THAT SHOW THEIR WORK (30 Nov 2026, HealSol: canvas Q1–Q6 and S1–S5 approved)
@@ -46484,7 +46539,7 @@ function rqPaint() {
       + '<textarea rows="2" maxlength="300" placeholder="' + rqE(rqT('A short note — ' + first + ' will read it', 'छोटी टिप्पणी — ' + first + ' पढ़ेंगे')) + '" oninput="_rq.note[\'' + rqJ(l.s.id) + '\']=this.value">' + rqE(_rq.note[l.s.id] || '') + '</textarea></div>';
     return h + '</div>'; }).join('');
   var dueDay = F.im ? F.im.di + 1 : null, today = rqDay(x.ctx.fac || {});
-  var open = F.open.length ? '<div class="rq-k2">' + rqE(rqT('STILL OPEN ON THIS CHECKPOINT', 'इस चेकपॉइंट पर अभी बाकी')) + '</div>' + F.open.map(function (o) { return '<div class="rq-open"><span>' + rqE(o.own + ' — ' + o.t) + '</span><b>' + rqE(dueDay && today && dueDay >= today ? rqT('fix on Day ' + dueDay, 'दिन ' + dueDay + ' को सुधार') : rqT('not fixed yet', 'अभी नहीं सुधरा')) + '</b></div>'; }).join('') : '';
+  var open = F.open.length ? '<div class="rq-k2">' + rqE(rqT('STILL OPEN ON THIS CHECKPOINT', 'इस चेकपॉइंट पर अभी बाकी')) + '</div>' + F.open.map(function (o) { return '<div class="rq-open"><span>' + rqE(o.own + ' — ' + o.t) + '</span><b>' + rqE(dueDay && today && dueDay >= today ? rqT('fix on Day ' + dueDay, 'दिन ' + dueDay + ' को सुधार') : rqT('not fixed yet', 'अभी नहीं सुधरा')) + '</b></div>' + (typeof lmBtnHTML === 'function' ? lmBtnHTML(x, o) : ''); }).join('') : '';
   var ev = x.ev || (function () { try { var f2 = nfFixOf(x.cp, null); return f2 ? (rqHi() && f2.evh ? f2.evh : f2.ev) : ''; } catch (e) { return ''; } })();
   var via = _rq.session ? '<div class="rq-sess">' + rqIc('presentation', '#1E6B5E', 18) + rqE(rqT('Weekly session — saved as “video · session”', 'साप्ताहिक सत्र — “वीडियो · सत्र” के रूप में')) + '</div>'
     : '<div class="rq-k2">' + rqE(rqT('HOW DID YOU CHECK?', 'आपने कैसे जाँचा?')) + '</div><div class="rq-chips via">' + RQ_VIA.map(function (v) { return '<button type="button" class="' + (_rq.via === v[0] ? 'on' : '') + '" onclick="_rq.via=\'' + v[0] + '\';rqPaint()">' + rqE(rqT(v[1], v[2])) + '</button>'; }).join('') + '</div>';
@@ -46795,33 +46850,65 @@ async function rqMockSave() {
 
 // ══ end-line check by sample (S5) ══
 var _rqEnd = null;
+// End-line check (7 Dec 2026, design B2): a sample of lines staff marked met in the end-line (Days 50–56), the ones that
+// changed from the baseline first; one line at a time with the baseline and end-line answers, how it was checked and,
+// for "Not met", what was seen. sc_endchk/{code}: res/{k} 1|0, why/{k}, via/{k}, sent, sign.
 async function rqEndOpen(code) {
   var f = ((typeof scMasterFacilities !== 'undefined' && scMasterFacilities) || {})[code] || ((_scq && _scq.facs) || {})[code], P = ((typeof scMasterProgress !== 'undefined' && scMasterProgress) || {})[code] || ((_scq && _scq.prog) || {})[code] || {}; if (!f) return;
   var rec = null; try { rec = await fbGet('sc_endchk/' + code); } catch (e) {}
   var d = rqDay(f), ctx = rqCtx(code, f, P), lines = [];
-  Object.keys(P).forEach(function (mob) { for (var di = 49; di <= 55; di++) { var r = (P[mob] || {})['day_' + di]; if (!r || !r.blAns) continue;
-      Object.keys(r.blAns).forEach(function (c) { var ci = +String(c).replace(/^c/, ''), A = r.blAns[c] || {}; Object.keys(A).forEach(function (sid) { lines.push({ mob: mob, di: di, ci: ci, sid: sid, v: A[sid], k: mob + '|' + di + '|' + ci + '|' + sid }); }); }); } });
-  _rqEnd = { code: code, f: f, P: P, rec: rec || {}, lines: lines, day: d }; rqEndPaint();
+  Object.keys(P).forEach(function (mob) { for (var di = 49; di <= 55; di++) { var r = (P[mob] || {})['day_' + di]; if (!r || !r.blAns) continue; var day = scDayDef(f.progId, di), b = ((P[mob] || {})['day_' + (di - 49)] || {}).blAns || {};
+      Object.keys(r.blAns).forEach(function (c) { var ci = +String(c).replace(/^c/, ''), A = r.blAns[c] || {}, cp = day && day.cps[ci]; if (!cp) return; var S = blsSlots(cp, ctx.flags), B = b['c' + ci] || {};
+        Object.keys(A).forEach(function (sid) { var s = S.filter(function (z) { return z.id === sid; })[0]; if (!s) return; var v = blsVal(s, A[sid]), bv = blsVal(s, B[sid]);
+          lines.push({ mob: mob, di: di, ci: ci, sid: sid, s: s, cp: cp, v: A[sid], now: v, base: bv, changed: bv !== null && bv < 0.9999 && v !== null && v >= 0.9999, k: mob + '|' + di + '|' + ci + '|' + sid }); }); }); } });
+  _rqEnd = { code: code, f: f, P: P, rec: rec || {}, lines: lines, day: d, i: 0, via: '', why: '' }; rqEndPaint();
 }
+function rqEndKey(k) { return k.replace(/[.#$\[\]\/]/g, '_'); }
 function rqEndPick() {
-  var E = _rqEnd, seed = E.code + '|endline', L = E.lines.slice().sort(function (a, b) { return rqHash(seed + a.k) - rqHash(seed + b.k); }), res = E.rec.res || {}, diff = Object.keys(res).filter(function (k) { return res[k] === 0; }).length;
+  var E = _rqEnd, seed = E.code + '|endline', res = E.rec.res || {}, diff = Object.keys(res).filter(function (k) { return res[k] === 0; }).length;
+  var L = E.lines.filter(function (x) { return x.now !== null && x.now >= 0.9999; }).sort(function (a, b) { return (b.changed - a.changed) || (rqHash(seed + a.k) - rqHash(seed + b.k)); });
   var n = RQ.endN + (diff >= RQ.endDiff ? RQ.endMore : 0); return L.slice(0, n);
 }
+function rqEndAns(x, v) { var s = x.s; if (v === null || v === undefined) return rqT('not answered', 'उत्तर नहीं'); if (s.kind === 'mcq') return v >= 0.9999 ? rqT('right', 'सही') : rqT('wrong', 'गलत'); return v >= 0.9999 ? rqT('Met', 'पूरा') : v <= 0 ? rqT('Not met', 'पूरा नहीं') : Math.round(v * 100) + '%'; }
 function rqEndPaint() {
   var E = _rqEnd; if (!E) return; var ov = document.getElementById('rq-end'); if (!ov) { ov = document.createElement('div'); ov.id = 'rq-end'; ov.className = 'rq-ov'; document.body.appendChild(ov); }
-  var sup = appMode === 'sc-supervisor' || appMode === 'sc-admin', res = E.rec.res || {}, pick = rqEndPick(), ag = pick.filter(function (x) { return res[x.k.replace(/[.#$\[\]\/]/g, '_')] === 1; }).length, df = pick.filter(function (x) { return res[x.k.replace(/[.#$\[\]\/]/g, '_')] === 0; }).length;
-  var top = '<div class="rq-top"><button type="button" class="rq-x" onclick="document.getElementById(\'rq-end\').remove()" aria-label="Close">' + rqIc('arrow-left') + '</button><span><small>' + rqE(rqT('Day 58 · Quality Champion · ', 'दिन 58 · क्वालिटी चैंपियन · ') + (E.f.name || E.code)) + '</small><b>' + rqE(rqT('End-line check', 'एंड-लाइन जाँच')) + '</b></span></div>';
-  var body;
-  if (E.day == null || E.day < 57 || !E.lines.length) body = '<div class="rq-card"><small class="rq-p">' + rqE(rqT('Opens in the readiness week (Day 57–58), after the end-line days 50–56. The app then picks ' + RQ.endN + ' lines across all areas; if ' + RQ.endDiff + ' or more differ, it picks ' + RQ.endMore + ' more.', 'तैयारी सप्ताह (दिन 57–58) में खुलेगा।')) + (E.day != null ? ' ' + rqE(rqT('Today is Day ' + E.day + '.', 'आज दिन ' + E.day + '।')) : '') + '</small></div>';
-  else body = '<div class="rq-card"><span class="rq-k2">' + rqE(rqT('A SAMPLE, NOT EVERY LINE', 'नमूना, हर पंक्ति नहीं')) + '</span>' + rqTiles([[pick.length, rqT('lines picked', 'पंक्तियाँ चुनी')], [ag, rqT('agree', 'सहमत'), 'g'], [df, rqT('differ', 'अलग'), 'r']]) + '</div>'
-    + '<div class="rq-card">' + pick.map(function (x) { var k = x.k.replace(/[.#$\[\]\/]/g, '_'), s = ((E.f.staff || {})[x.mob] || {}).name || x.mob, v = res[k]; return '<div class="rq-mk"><b>' + rqE(String(s).split(' ')[0]) + '</b><span>' + rqE('Day ' + (x.di + 1) + ' · ' + x.sid) + '</span>' + (sup || E.rec.sent ? '<em class="' + (v === 1 ? 'g' : v === 0 ? 'r' : '') + '">' + rqE(v === 1 ? rqT('agree', 'सहमत') : v === 0 ? rqT('differ', 'अलग') : '·') + '</em>' : '<span class="rq-two"><button type="button" class="' + (v === 1 ? 'on' : '') + '" onclick="rqEndSet(\'' + rqJ(k) + '\',1)">✓</button><button type="button" class="' + (v === 0 ? 'on d' : '') + '" onclick="rqEndSet(\'' + rqJ(k) + '\',0)">✗</button></span>') + '</div>'; }).join('') + '</div>'
-    + (!sup && !E.rec.sent ? '<button type="button" class="rq-btn" onclick="rqEndSend()">' + rqE(rqT('Send to the Supervisor', 'सुपरवाइज़र को भेजें')) + '</button>' : '')
-    + (sup && E.rec.sent && !E.rec.sign ? '<button type="button" class="rq-btn" onclick="rqEndSign()">' + rqE(rqT('Sign off', 'साइन-ऑफ़ करें')) + '</button>' : '');
+  var sup = appMode === 'sc-supervisor' || appMode === 'sc-admin', res = E.rec.res || {}, pick = rqEndPick(), ag = pick.filter(function (x) { return res[rqEndKey(x.k)] === 1; }).length, df = pick.filter(function (x) { return res[rqEndKey(x.k)] === 0; }).length, left = pick.length - ag - df;
+  var nm = function (mob) { return String(((E.f.staff || {})[mob] || {}).name || mob).split(' ')[0]; };
+  var top = '<div class="rq-top"><button type="button" class="rq-x" onclick="document.getElementById(\'rq-end\').remove()" aria-label="Close">' + rqIc('arrow-left') + '</button><span><small>' + rqE((E.f.name || E.code) + (E.day != null ? rqT(' · Day ' + E.day + ' of 60', ' · दिन ' + E.day + ' / 60') : '')) + '</small><b>' + rqE(rqT('End-line check', 'एंड-लाइन जाँच')) + '</b></span>' + (pick.length && E.day >= 57 ? '<em class="rq-endn">' + (ag + df) + ' ' + rqE(rqT('of', 'में से')) + ' ' + pick.length + '</em>' : '') + '</div>';
+  var body, cur = !sup && !E.rec.sent ? pick.filter(function (x) { return res[rqEndKey(x.k)] == null; })[0] : null;
+  if (E.day == null || E.day < 57 || !pick.length) body = '<div class="rq-card"><small class="rq-p">' + rqE(rqT('Opens in the readiness week (Days 57–58), after the end-line days 50–56. The app then picks ' + RQ.endN + ' lines staff marked met, the ones that changed since the baseline first; if ' + RQ.endDiff + ' or more differ, it picks ' + RQ.endMore + ' more.', 'तैयारी सप्ताह (दिन 57–58) में खुलेगा। ऐप ' + RQ.endN + ' पूरी बताई गई पंक्तियाँ चुनेगा, बेसलाइन से बदली पहले।')) + (E.day != null ? ' ' + rqE(rqT('Today is Day ' + E.day + '.', 'आज दिन ' + E.day + '।')) : '') + '</small></div>';
+  else if (cur) {
+    var k = rqEndKey(cur.k), ev = ''; try { var f2 = nfFixOf(cur.cp, null); ev = f2 ? (rqHi() && f2.evh ? f2.evh : f2.ev) : ''; } catch (e) {}
+    body = '<div class="rq-prog"><i style="width:' + Math.round((ag + df) * 100 / pick.length) + '%"></i></div>'
+      + '<small class="rq-p">' + rqE(rqT('A sample of lines marked met in the end-line. Lines that changed from Not met come first.', 'एंड-लाइन में पूरी बताई गई पंक्तियों का नमूना। बेसलाइन से बदली पंक्तियाँ पहले।')) + '</small>'
+      + '<div class="rq-card rq-endc"><i class="rq-band"></i>' + (cur.changed ? '<span class="rq-tag a">' + rqE(rqT('CHANGED SINCE BASELINE', 'बेसलाइन से बदला')) + '</span> ' : '') + '<span class="rq-k">' + rqE(rqLineKind(cur.s)) + '</span>'
+      + '<span class="rq-meta">' + rqE(cur.cp.id + ' · ' + rqT('Day ', 'दिन ') + (cur.di + 1)) + '</span><b class="rq-title">' + rqE(rqLineText(cur.s)) + '</b>'
+      + '<div class="rq-ba"><div><small>' + rqE(rqT('Baseline · ', 'बेसलाइन · ') + nm(cur.mob)) + '</small><b class="' + (cur.base >= 0.9999 ? 'g' : 'r') + '">' + rqE(rqEndAns(cur, cur.base)) + '</b></div><div class="e"><small>' + rqE(rqT('End-line · ', 'एंड-लाइन · ') + nm(cur.mob)) + '</small><b class="g">' + rqE(rqEndAns(cur, cur.now)) + '</b></div></div>'
+      + (ev ? '<div class="rq-ask">' + rqIc('zoom-in', '#1E6B5E', 18) + '<span>' + rqE(rqT('Ask to see: ', 'देखने को कहें: ') + ev) + '</span></div>' : '') + '</div>'
+      + '<div class="rq-two big"><button type="button" class="' + (E.pend === 1 ? 'on' : '') + '" onclick="_rqEnd.pend=1;rqEndPaint()">' + rqE(rqT('Agree · Met', 'सहमत · पूरा')) + '</button><button type="button" class="' + (E.pend === 0 ? 'on d' : '') + '" onclick="_rqEnd.pend=0;rqEndPaint()">' + rqE(rqT('Not met', 'पूरा नहीं')) + '</button></div>'
+      + (E.pend === 0 ? '<div class="rq-why"><small>' + rqE(rqT('What did you see? ' + nm(cur.mob) + ' sees your reason.', 'आपने क्या देखा? ' + nm(cur.mob) + ' आपका कारण देखेंगे।')) + '</small><div class="rq-chips">' + RQ_WHY.map(function (w) { return '<button type="button" class="' + (E.why === w[0] ? 'on' : '') + '" onclick="_rqEnd.why=\'' + w[0] + '\';rqEndPaint()">' + rqE(rqT(w[1], w[2])) + '</button>'; }).join('') + '</div></div>' : '')
+      + '<div class="rq-card"><div class="rq-k2">' + rqE(rqT('HOW DID YOU CHECK?', 'आपने कैसे जाँचा?')) + '</div><div class="rq-chips via">' + RQ_VIA.map(function (v) { return '<button type="button" class="' + (E.via === v[0] ? 'on' : '') + '" onclick="_rqEnd.via=\'' + v[0] + '\';rqEndPaint()">' + rqE(rqT(v[1], v[2])) + '</button>'; }).join('') + '</div></div>'
+      + '<button type="button" class="rq-btn' + (E.pend === 0 ? ' warn' : '') + '" onclick="rqEndSave(\'' + rqJ(k) + '\')">' + rqE(rqT('Save · next line', 'सहेजें · अगली पंक्ति')) + '</button>'
+      + '<small class="rq-hint">' + rqE(rqT('Not met goes to the Supervisor with your reason. When all ' + pick.length + ' are checked, send them to the Supervisor.', 'पूरा नहीं आपके कारण के साथ सुपरवाइज़र को जाएगा। सभी ' + pick.length + ' जाँचने के बाद सुपरवाइज़र को भेजें।')) + '</small>';
+  } else {
+    body = '<div class="rq-card"><span class="rq-k2">' + rqE(rqT('A SAMPLE, NOT EVERY LINE', 'नमूना, हर पंक्ति नहीं')) + '</span>' + rqTiles([[pick.length, rqT('lines picked', 'पंक्तियाँ चुनी')], [ag, rqT('agree', 'सहमत'), 'g'], [df, rqT('not met', 'पूरा नहीं'), 'r']].concat(left ? [[left, rqT('to check', 'बाकी')]] : [])) + '</div>'
+      + '<div class="rq-card">' + pick.map(function (x) { var k = rqEndKey(x.k), v = res[k], w = (E.rec.why || {})[k], wl = w ? ((RQ_WHY.filter(function (z) { return z[0] === w; })[0] || [])[1] || '') : '';
+        return '<div class="rq-mk"><b>' + rqE(nm(x.mob)) + '</b><span>' + rqE(x.cp.id + ' · ' + rqLineText(x.s)) + (wl ? '<small class="rq-whyt">' + rqE(rqT(wl, ((RQ_WHY.filter(function (z) { return z[0] === w; })[0] || [])[2]) || wl)) + '</small>' : '') + '</span><em class="' + (v === 1 ? 'g' : v === 0 ? 'r' : '') + '">' + rqE(v === 1 ? rqT('agree', 'सहमत') : v === 0 ? rqT('not met', 'पूरा नहीं') : '·') + '</em></div>'; }).join('') + '</div>'
+      + (!sup && !E.rec.sent ? '<button type="button" class="rq-btn" onclick="rqEndSend()">' + rqE(rqT('Send to the Supervisor', 'सुपरवाइज़र को भेजें')) + '</button>' : '')
+      + (sup && E.rec.sent && !E.rec.sign ? '<button type="button" class="rq-btn" onclick="rqEndSign()">' + rqE(rqT('Sign off', 'साइन-ऑफ़ करें')) + '</button>' : '');
+  }
   body += '<div class="rq-card rq-row">' + rqIc('certificate', '#1E6B5E', 24) + '<span><b>' + rqE(E.rec.sign ? rqT('Signed off by ' + E.rec.sign.by + ' · ' + rqDate(E.rec.sign.at), 'साइन-ऑफ़: ' + E.rec.sign.by) : rqT('Supervisor signs off · Day 59', 'सुपरवाइज़र साइन-ऑफ़ · दिन 59')) + '</b><small>' + rqE(rqT('Then the graduation result is shown to the facility on Day 60.', 'फिर दिन 60 को ग्रेजुएशन परिणाम दिखेगा।')) + '</small></span></div>';
-  ov.innerHTML = '<div class="rq-page">' + top + body + '</div>';
+  ov.innerHTML = '<div class="rq-page">' + top + body + '</div>'; ov.scrollTop = 0;
 }
+async function rqEndSave(k) { var E = _rqEnd; if (E.pend !== 0 && E.pend !== 1) { showToast(rqT('Tap Agree or Not met.', 'सहमत या पूरा नहीं दबाएँ।'), 'err'); return; }
+  if (!E.via) { showToast(rqT('Tap how you checked: call, video or visit.', 'बताएँ आपने कैसे जाँचा: कॉल, वीडियो या विज़िट।'), 'err'); return; }
+  if (E.pend === 0 && !E.why) { showToast(rqT('Tap what you saw.', 'बताएँ आपने क्या देखा।'), 'err'); return; }
+  var up = {}; up['res/' + k] = E.pend; up['via/' + k] = E.via; if (E.pend === 0) up['why/' + k] = E.why;
+  try { await db.ref('sc_endchk/' + E.code).update(up); } catch (e) { showToast(rqT('Could not save.', 'सेव नहीं हुआ।'), 'err'); return; }
+  E.rec.res = E.rec.res || {}; E.rec.res[k] = E.pend; E.rec.via = E.rec.via || {}; E.rec.via[k] = E.via; if (E.pend === 0) { E.rec.why = E.rec.why || {}; E.rec.why[k] = E.why; }
+  E.pend = null; E.why = ''; rqEndPaint(); }
 async function rqEndSet(k, v) { var E = _rqEnd; E.rec.res = E.rec.res || {}; E.rec.res[k] = v; try { await db.ref('sc_endchk/' + E.code + '/res/' + k).set(v); } catch (e) { showToast(rqT('Could not save.', 'सेव नहीं हुआ।'), 'err'); } rqEndPaint(); }
-async function rqEndSend() { var E = _rqEnd, me = rqMe(), pick = rqEndPick(), res = E.rec.res || {}; if (pick.some(function (x) { return res[x.k.replace(/[.#$\[\]\/]/g, '_')] == null; })) { showToast(rqT('Check every picked line first.', 'पहले हर चुनी पंक्ति जाँचें।'), 'err'); return; }
+async function rqEndSend() { var E = _rqEnd, me = rqMe(), pick = rqEndPick(), res = E.rec.res || {}; if (pick.some(function (x) { return res[rqEndKey(x.k)] == null; })) { showToast(rqT('Check every picked line first.', 'पहले हर चुनी पंक्ति जाँचें।'), 'err'); return; }
   var up = { sent: rqNow(), by: me.name, n: pick.length }; try { await db.ref('sc_endchk/' + E.code).update(up); Object.assign(E.rec, up); rqEndPaint(); showToast(rqT('Sent to the Supervisor.', 'सुपरवाइज़र को भेजा।'), 'ok'); } catch (e) { showToast(rqT('Could not send.', 'नहीं भेजा जा सका।'), 'err'); } }
 async function rqEndSign() { var E = _rqEnd, s = { by: rqMe().name, at: rqNow() }; try { await db.ref('sc_endchk/' + E.code + '/sign').set(s); E.rec.sign = s; rqEndPaint(); showToast(rqT('Signed off.', 'साइन-ऑफ़ हो गया।'), 'ok'); } catch (e) { showToast(rqT('Could not save.', 'सेव नहीं हुआ।'), 'err'); } }
 
@@ -47095,6 +47182,257 @@ function rqmNav(v) {
     if (/scOpenLiveSessions/.test(oc)) rfRelabel(b, { 'Live sessions': rqT('Live', 'लाइव') });
     b.classList.toggle('on', b.getAttribute('data-v') === v); });
 }
+</script>
+<script id="nf-lm">// ══════════════════════════════════════════════════════════════
+// "LOOKS MET?" AND "TO SETTLE" (7 Dec 2026, design "Remaining items" B1 / B3)
+//  • Champion, check sheet: a line still Not met on the checkpoint can be flagged "Looks met?" with a note
+//    → sc_lm/{code}/{id} = {mob, cp, sid, t, di, ci, by, byMob, at, note, st:'open'}   (rules: sc_lm)
+//  • the staff member who answers the line sees it on Today and taps "Re-checked" (st seen)
+//  • Supervisor, Today: one "To settle" row → doubts decided twice, open looks-met notes, end-line checks to sign off
+// ══════════════════════════════════════════════════════════════
+var _lm = { by: {}, at: {} };
+async function lmLoad(code, force) {
+  if (!code) return {}; if (!force && _lm.by[code] && Date.now() - (_lm.at[code] || 0) < 60000) return _lm.by[code];
+  try { _lm.by[code] = (await fbGet('sc_lm/' + code)) || {}; } catch (e) { _lm.by[code] = _lm.by[code] || {}; }
+  _lm.at[code] = Date.now(); return _lm.by[code];
+}
+function lmOpenList(code, fn) { var L = _lm.by[code] || {}; return Object.keys(L).map(function (id) { return Object.assign({ id: id, code: code }, L[id]); }).filter(function (x) { return x.st === 'open' && (!fn || fn(x)); }); }
+function lmOwnerOf(ctx, s, prefer) {
+  var st = ctx.staff || {}, pr = ctx.present || {};
+  if (prefer && st[prefer] && blsOwnerOK(s.own, st[prefer].role, pr)) return prefer;
+  return Object.keys(st).filter(function (m) { return !(st[m] || {}).disabled && blsOwnerOK(s.own, (st[m] || {}).role, pr); })[0] || prefer;
+}
+function lmFirst(ctx, mob) { return String(((ctx.staff || {})[mob] || {}).name || mob).split(' ')[0]; }
+// the button (or the note already sent) under a line still open on the checkpoint — Champion only
+function lmBtnHTML(x, o) {
+  try { if (appMode !== 'sc-champion' || !o || !o.s) return ''; var mob = lmOwnerOf(x.ctx, o.s, x.mob), ex = lmOpenList(x.code, function (z) { return z.mob === mob && z.cp === x.cp.id && z.sid === o.s.id; })[0];
+    if (ex) return '<div class="lm-sent">' + rqIc('circle-check', '#1E6B5E', 16) + '<span><b>' + rqE(rqT('Looks met — sent to ', 'पूरा लगता है — भेजा: ') + lmFirst(x.ctx, mob)) + '</b>' + (ex.note ? ' “' + rqE(ex.note) + '”' : '') + '</span></div>';
+    return '<button type="button" class="lm-btn" onclick="lmMark(\'' + rqJ(x.code) + '\',\'' + rqJ(mob) + '\',\'' + rqJ(x.cp.id) + '\',\'' + rqJ(o.s.id) + '\',' + x.di + ',' + x.ci + ')">' + rqIc('circle-check', '', 16) + ' ' + rqE(rqT('Looks met?', 'पूरा लगता है?')) + '</button>'; } catch (e) { return ''; }
+}
+async function lmMark(code, mob, cpId, sid, di, ci) {
+  var x = (_rq.items || [])[_rq.i], ctx = x && x.ctx, me = rqMe(), nm = ctx ? lmFirst(ctx, mob) : mob;
+  var s = null; try { s = blsSlots(x.cp, ctx.flags).filter(function (z) { return z.id === sid; })[0]; } catch (e) {}
+  var v = await scDialog({ title: rqT('Looks met?', 'पूरा लगता है?'), okLabel: rqT('Send', 'भेजें'),
+    message: rqT(nm + ' re-checks it and re-scores it. The score does not change until ' + nm + ' does. The Supervisor sees it too.', nm + ' इसे दोबारा जाँचकर स्कोर करेंगे। तब तक स्कोर नहीं बदलेगा। सुपरवाइज़र भी देखेंगे।'),
+    fields: [{ key: 'n', label: rqT('What did you see or hear?', 'आपने क्या देखा या सुना?'), type: 'textarea', placeholder: rqT('e.g. She named all 6 danger signs on the call', 'जैसे कॉल पर सभी 6 खतरे के संकेत बताए') }] });
+  if (!v) return;
+  var rec = scClean({ mob: mob, cp: cpId, sid: sid, t: s ? rqLineText(s).slice(0, 400) : '', di: di, ci: ci, by: me.name || 'Quality Champion', byMob: me.id || '', at: rqNow(), note: String(v.n || '').trim().slice(0, 300) || null, st: 'open' });
+  var id = db.ref('x').push().key;
+  try { await db.ref('sc_lm/' + code + '/' + id).set(rec); } catch (e) { showToast(rqT('Could not save — check the internet and try again.', 'सेव नहीं हुआ — इंटरनेट जाँचकर फिर कोशिश करें।'), 'err'); return; }
+  (_lm.by[code] = _lm.by[code] || {})[id] = rec; showToast(rqT('Sent to ' + nm + ' and the Supervisor.', nm + ' और सुपरवाइज़र को भेजा।'), 'ok');
+  var o = document.getElementById('rq-ov'), y = o ? o.scrollTop : 0; rqPaint(); o = document.getElementById('rq-ov'); if (o) o.scrollTop = y;
+}
+// the check sheet loads the notes of its facilities once, then paints again
+(function () {
+  if (typeof rqStart !== 'function') return; var o = rqStart;
+  rqStart = function (items) { var r = o.apply(this, arguments);
+    try { var codes = {}; (items || []).forEach(function (x) { if (x && x.code) codes[x.code] = 1; }); var C = Object.keys(codes);
+      if (C.length) Promise.all(C.map(function (c) { return lmLoad(c); })).then(function () { var ov = document.getElementById('rq-ov'); if (ov) { var y = ov.scrollTop; rqPaint(); ov.scrollTop = y; } }); } catch (e) {}
+    return r; };
+})();
+
+// ── staff: Today ──
+function lmTodayHTML(L) {
+  if (!L.length) return '';
+  return '<div class="nf-card lm-today" id="lm-today"><b class="lm-h">' + rqIc('circle-check', '#1E6B5E', 18) + ' ' + rqE(rqT('The Quality Champion thinks these may already be met', 'क्वालिटी चैंपियन के अनुसार ये शायद पहले से पूरे हैं')) + ' (' + L.length + ')</b>'
+    + L.slice(0, 6).map(function (x) { return '<div class="lm-it"><span class="lm-t">' + rqE(x.t || x.cp) + '</span><small>' + rqE(x.cp + ' · ' + rqDate(x.at)) + '</small><em>' + rqE(x.by || '') + (x.note ? ': “' + rqE(x.note) + '”' : '') + '</em>'
+      + '<div class="lm-acts"><button type="button" onclick="lmSeen(\'' + rqJ(x.code) + '\',\'' + rqJ(x.id) + '\')">✓ ' + rqE(rqT('Re-checked', 'दोबारा जाँच लिया')) + '</button></div></div>'; }).join('')
+    + '<small class="lm-dim">' + rqE(rqT('Look at it again. If it is in place, re-score the line on its card.', 'इसे फिर देखें। अगर पूरा है, तो उसके कार्ड पर पंक्ति दोबारा स्कोर करें।')) + '</small></div>';
+}
+async function lmSeen(code, id) {
+  var x = (_lm.by[code] || {})[id]; if (!x) return; var up = Object.assign({}, x, { st: 'seen', seenAt: rqNow() });
+  try { await db.ref('sc_lm/' + code + '/' + id).set(up); } catch (e) { showToast(rqT('Could not save — check the internet and try again.', 'सेव नहीं हुआ — इंटरनेट जाँचकर फिर कोशिश करें।'), 'err'); return; }
+  _lm.by[code][id] = up; showToast(rqT('Re-checked', 'दोबारा जाँच लिया'), 'ok'); lmTodayPaint();
+}
+function lmTodayPaint() {
+  try { if (typeof appMode === 'undefined' || appMode !== 'cho') return; var host = document.getElementById('nf-today'); if (!host) return;
+    var code = choState.facilityCode, me = String(choState.staffMobile || ''), old = document.getElementById('lm-today'); if (old) old.remove();
+    var h = lmTodayHTML(lmOpenList(code, function (x) { return x.mob === me; })); if (!h) return;
+    var after = host.querySelector('#el-today') || host.querySelector('.nf-hero') || host.querySelector('.nf-top');
+    if (after) after.insertAdjacentHTML('afterend', h); else host.insertAdjacentHTML('afterbegin', h); } catch (e) { console.warn('[LM] today', e); }
+}
+(function () {
+  if (typeof nfRenderToday !== 'function') return; var o = nfRenderToday;
+  nfRenderToday = function () { var r = o.apply(this, arguments);
+    try { if (appMode === 'cho' && choState.facilityCode) { lmTodayPaint(); lmLoad(choState.facilityCode).then(lmTodayPaint); } } catch (e) {}
+    return r; };
+})();
+
+// ── Supervisor: To settle ──
+var _lmEnd = {};
+function lmSettle() {
+  var codes = []; try { codes = scVisibleFacilityCodes(); } catch (e) {}
+  var out = { twice: [], lm: [], end: [] };
+  codes.forEach(function (code) { var f = (scMasterFacilities || {})[code]; if (!f || f.migratedTo) return; var P = (scMasterProgress || {})[code] || {};
+    try { if (rqOn(f)) out.twice = out.twice.concat(rqTwice(code, f, P)); } catch (e) {}
+    lmOpenList(code).forEach(function (x) { x.fac = f.name || code; x.who = ((f.staff || {})[x.mob] || {}).name || x.mob; x.role = ((f.staff || {})[x.mob] || {}).role || ''; out.lm.push(x); });
+    var E = _lmEnd[code]; if (E && E.sent && !E.sign) { var df = Object.keys(E.res || {}).filter(function (k) { return E.res[k] === 0; }).length; out.end.push({ code: code, fac: f.name || code, df: df, n: E.n || Object.keys(E.res || {}).length, by: E.by || '' }); } });
+  out.lm.sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
+  out.n = out.twice.length + out.lm.length + out.end.length; return out;
+}
+async function lmSupLoad(force) {
+  var codes = []; try { codes = scVisibleFacilityCodes(); } catch (e) {}
+  await Promise.all(codes.map(function (c) { return Promise.all([lmLoad(c, force), fbGet('sc_endchk/' + c).then(function (v) { _lmEnd[c] = v || null; }, function () {})]); }));
+}
+function lmSettleOpen() {
+  var S = lmSettle(), ov = document.getElementById('lm-set'); if (!ov) { ov = document.createElement('div'); ov.id = 'lm-set'; ov.className = 'rq-ov'; document.body.appendChild(ov); }
+  var card = function (k, col, when, title, quote, acts) { return '<div class="rq-card lm-s"><div class="lm-sh"><span style="color:' + col + '">' + rqE(k) + '</span><small>' + rqE(when) + '</small></div><b>' + rqE(title) + '</b>' + (quote ? '<div class="lm-q">' + quote + '</div>' : '') + (acts ? '<div class="lm-sa">' + acts + '</div>' : '') + '</div>'; };
+  var h = S.twice.map(function (x) { return card(rqT('DOUBTED TWICE', 'दो बार संदेह'), '#B42318', rqDate((x.last || {}).at), x.fac + ' · ' + x.name + ' (' + x.role + ') · ' + x.cp.id, (x.last && x.last.note) ? '“' + rqE(x.last.note) + '”' : '',
+      '<button type="button" class="p" onclick="rqDecide(\'' + rqJ(x.code) + '\',\'' + rqJ(x.mob) + '\',' + x.di + ',' + x.ci + ',true).then(lmSettleOpen)">' + rqE(rqT('Accept as met', 'पूरा मानें')) + '</button><button type="button" onclick="rqDecide(\'' + rqJ(x.code) + '\',\'' + rqJ(x.mob) + '\',' + x.di + ',' + x.ci + ',false).then(lmSettleOpen)">' + rqE(rqT('Keep as a fix', 'सुधार ही रखें')) + '</button>'); }).join('')
+    + S.lm.map(function (x) { var first = String(x.who).split(' ')[0]; return card(rqT('LOOKS MET', 'पूरा लगता है'), '#1E6B5E', x.by + ' · ' + rqDate(x.at), x.fac + ' · ' + x.who + (x.role ? ' (' + x.role + ')' : '') + ' · ' + x.cp + (x.t ? ' · ' + x.t : ''), x.note ? '“' + rqE(x.note) + '”' : '',
+      '<span class="lm-wait"><i></i>' + rqE(rqT('Sent to ' + first + ' · waiting for the re-check', first + ' को भेजा · दोबारा जाँच बाकी')) + '</span><button type="button" onclick="lmClose(\'' + rqJ(x.code) + '\',\'' + rqJ(x.id) + '\')">' + rqE(rqT('Close', 'बंद करें')) + '</button>'); }).join('')
+    + S.end.map(function (x) { return card(rqT('END-LINE CHECK', 'एंड-लाइन जाँच'), '#6D28D9', x.by, x.fac + ' · ' + x.n + rqT(' lines checked · ', ' पंक्तियाँ जाँची · ') + x.df + rqT(' not met', ' पूरी नहीं'), '',
+      '<button type="button" class="p" onclick="document.getElementById(\'lm-set\').remove();rqEndOpen(\'' + rqJ(x.code) + '\')">' + rqE(rqT('Open and sign off', 'खोलें और साइन-ऑफ़')) + '</button>'); }).join('');
+  ov.innerHTML = '<div class="rq-page"><div class="rq-top"><button type="button" class="rq-x" onclick="document.getElementById(\'lm-set\').remove();rqRefresh()" aria-label="Close">' + rqIc('arrow-left') + '</button><span><small>' + rqE(rqT('What your Champions flagged · oldest first', 'आपके चैंपियन ने क्या बताया · पुराना पहले')) + '</small><b>' + rqE(rqT('To settle · ', 'तय करना है · ') + S.n) + '</b></span></div>'
+    + (h || '<div class="rq-card"><small class="rq-p">' + rqE(rqT('Nothing to settle right now.', 'अभी कुछ तय नहीं करना है।')) + '</small></div>') + '</div>';
+}
+async function lmClose(code, id) {
+  var x = (_lm.by[code] || {})[id]; if (!x) return; var up = Object.assign({}, x, { st: 'closed', closedAt: rqNow(), closedBy: rqMe().name || '' });
+  try { await db.ref('sc_lm/' + code + '/' + id).set(up); } catch (e) { showToast(rqT('Could not save.', 'सेव नहीं हुआ।'), 'err'); return; }
+  _lm.by[code][id] = up; showToast(rqT('Closed.', 'बंद किया।'), 'ok'); lmSettleOpen();
+}
+(function () {
+  if (typeof rqSupTodayHTML !== 'function') return; var o = rqSupTodayHTML;
+  rqSupTodayHTML = function (rows) { var h = o.apply(this, arguments);
+    try { var S = lmSettle(); if (!lmSupLoad._go) { lmSupLoad._go = 1; lmSupLoad().then(function () { var d = document.getElementById('rq-sup'); if (d && typeof nfAdminRows === 'function') d.innerHTML = rqSupTodayHTML(nfAdminRows()); }); }
+      // the "Doubts to decide" row becomes "To settle" (doubts, looks-met notes, end-line checks to sign off)
+      h = h.replace(/<button type="button" class="rq-x2" onclick="rqDecideOpen\(\)">[\s\S]*?<\/button>/, '');
+      if (!S.n) return h;
+      var first = S.lm[0] ? S.lm[0].fac + ' · ' + String(S.lm[0].who).split(' ')[0] + ' · ' + rqT('looks met', 'पूरा लगता है') : S.twice[0] ? S.twice[0].fac + ' · ' + S.twice[0].name + ' · ' + S.twice[0].cp.id + rqT(' doubted twice', ' दो बार संदेह') : S.end[0].fac + rqT(' · end-line check to sign off', ' · एंड-लाइन साइन-ऑफ़');
+      var row = '<button type="button" class="rq-x2" onclick="lmSettleOpen()"><span class="rq-xi" style="background:#5B3FA01A">' + rqIc('checklist', '#5B3FA0', 19) + '</span><span><b>' + rqE(rqT('To settle', 'तय करना है')) + '</b><small>' + rqE(first + (S.n > 1 ? ' · +' + (S.n - 1) + ' more' : '')) + '</small></span><em style="color:#5B3FA0">' + S.n + '</em>' + rqIc('chevron-right', '#9AA8A5') + '</button>';
+      h = h.replace('<div class="rq-card rq-pl">', '<div class="rq-card rq-pl">' + row).replace(rqE(rqT('Nothing needs you today — every facility is on track.', 'आज कुछ नहीं — सभी केंद्र सही राह पर।')), '');
+      return h.replace(/(rq-hero rq-sh"><span><small>[^<]*<\/small><b>)(\d+)/, function (m, a, n) { return a + (+n - (lmSettle._tw || 0) + S.n); });
+    } catch (e) { console.warn('[LM] settle', e); return h; } };
+  var oN = rqSupNeeds; rqSupNeeds = function () { var N = oN.apply(this, arguments); lmSettle._tw = N.twice.length; return N; };
+})();
+</script>
+<style id="nf-el-css">/* end-line days (7 Dec 2026): purple, as the end-line phase everywhere (#7C3AED / #6D28D9 / #4C1D95) */
+.el-bt{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;font-weight:600;color:#55665F;}
+.el-bt small{font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#6D28D9;background:#F3EEFE;border-radius:6px;padding:2px 6px;}
+.el-bt.y{color:#135A55;} .el-bt.n{color:#B42318;} .el-bt.q{color:#92400E;}
+.el-cb{margin:2px 14px 10px;background:#F7F5FD;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;}
+.el-cb small{font-size:10.5px;font-weight:700;letter-spacing:.4px;color:#6D28D9;}
+.el-cb div{display:flex;flex-wrap:wrap;gap:6px;}
+.el-cb span{font-size:12px;font-weight:600;border-radius:8px;padding:3px 8px;background:#fff;color:#55665F;}
+.el-cb span.y{color:#135A55;background:#E6F2EF;} .el-cb span.n{color:#B42318;background:#FDECEC;} .el-cb span.q{color:#92400E;background:#FFF1DE;} .el-cb span.f{color:#1E6B5E;background:#fff;border:1px solid #CFE3DC;}
+.el-cb p{margin:0;font-size:12.5px;line-height:1.45;color:#3D4F4B;}
+.el-hero{background:#4C1D95;color:#fff;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;margin:4px 0 12px;}
+.el-hero>small{font-size:13.5px;opacity:.9;}
+.el-nums{display:flex;align-items:flex-end;gap:14px;}
+.el-nums span{display:flex;flex-direction:column;} .el-nums small{font-size:12px;opacity:.75;} .el-nums b{font-size:26px;font-weight:600;line-height:1.1;} .el-nums b.big{font-size:34px;font-weight:700;}
+.el-nums i{font-style:normal;font-size:22px;opacity:.6;padding-bottom:4px;}
+.el-nums em{margin-left:auto;font-style:normal;background:#fff;color:#4C1D95;font-weight:700;font-size:14px;border-radius:10px;padding:5px 10px;}
+.el-hero p{margin:0;font-size:12.5px;line-height:1.45;opacity:.9;}
+.el-list>b{display:block;font-size:13.5px;margin-bottom:4px;}
+.el-r{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #EEF2F0;font-size:12.5px;line-height:1.35;}
+.el-rt{flex:1;min-width:0;} .el-rs{display:flex;align-items:center;gap:5px;flex:none;} .el-rs i{font-style:normal;color:#6B7B76;}
+.el-p{font-size:11px;font-weight:600;border-radius:8px;padding:3px 7px;white-space:nowrap;background:#F1F5F4;color:#55665F;}
+.el-p.y{background:#E6F2EF;color:#135A55;} .el-p.n{background:#FDECEC;color:#B42318;} .el-p.q{background:#FFF1DE;color:#92400E;}
+.el-list details summary{cursor:pointer;color:#1E6B5E;font-weight:600;font-size:12.5px;padding:8px 0;}
+.el-note{background:#FFF6EA;border-radius:12px;padding:11px 13px;font-size:12.5px;line-height:1.45;color:#7A4A0E;margin-top:12px;}
+.el-today{display:flex;flex-direction:column;gap:12px;margin-bottom:12px;}
+.el-wk{background:#4C1D95;color:#fff;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;}
+.el-wk>small{font-size:11px;font-weight:700;letter-spacing:.6px;opacity:.85;} .el-wk>b{font-size:17px;font-weight:600;line-height:1.3;}
+.el-strip{display:flex;gap:5px;}
+.el-strip span{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;border-radius:10px;padding:7px 0;background:rgba(255,255,255,.14);font-size:13px;}
+.el-strip small{font-size:10px;opacity:.9;min-height:12px;}
+.el-strip .ok{background:#fff;color:#4C1D95;} .el-strip .now{background:#C4B5FD;color:#2E1065;outline:2px solid #fff;} .el-strip .late{background:#FDE7C8;color:#7A4A0E;} .el-strip .na{opacity:.55;}
+.el-cta{border:0;border-radius:12px;background:#fff;color:#4C1D95;font-family:inherit;font-size:14px;font-weight:600;padding:13px 0;cursor:pointer;}
+.el-cta.done{opacity:.85;cursor:default;}
+.el-sofar>b{font-size:13px;} .el-sofar>div{display:flex;gap:8px;margin:8px 0 4px;}
+.el-sofar>div span{flex:1;background:#F4F6F5;border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;} .el-sofar>div small{font-size:11.5px;color:#55665F;} .el-sofar>div b{font-size:20px;font-weight:600;}
+.el-sofar>div .e{background:#F3EEFE;} .el-sofar>div .e b{color:#4C1D95;} .el-sofar>div .g{background:#E6F2EF;} .el-sofar>div .g b{color:#135A55;}
+.el-sofar>small{font-size:11.5px;color:#6B7B76;}
+.el-nx{display:flex;align-items:center;gap:12px;padding:9px 0;font-size:13px;line-height:1.4;} .el-nx+.el-nx{border-top:1px solid #EEF2F0;}
+.el-nx span:first-child{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none;}
+.el-nx .p{background:#F3EEFE;color:#6D28D9;} .el-nx .r{background:#FEF3E2;color:#92400E;}
+#nf-today.el-on .nf-hero{display:none;}   /* the end-line week card stands in for the day hero */
+</style>
+<script id="nf-el">// ══════════════════════════════════════════════════════════════
+// END-LINE DAYS (Days 50–56) — 7 Dec 2026, design "Remaining items" A1–A3
+//  • the same one-item-at-a-time carousel as the baseline (sc/bl-simple.js, elOn): each end-line day repeats its
+//    baseline day (Day 50 = baseline Day 1 …). Answers start blank — a fresh look — and are saved as blAns on the
+//    end-line day's own record, so the Champion's end-line check (sc/checks.js rqEndOpen) and graduation read them.
+//  • each line shows the person's baseline answer; each checkpoint its baseline result and the fix, if one was done
+//  • a submitted day shows baseline → end-line for that day (A2); Today shows the end-line week in purple (A3)
+// ══════════════════════════════════════════════════════════════
+function elT(en, hi) { return blsT(en, hi); }
+function elE(s) { return blsE(s); }
+function elBaseCard(di) { try { return (choState.cards || {})[di - 49] || null; } catch (e) { return null; } }
+function elNorm(v) { return v === 0 || v === 1 || v === 2 ? v : null; }
+function elValTxt(s, v) {
+  if (v == null || v === '') return null;
+  if (s.kind === 'mcq') return blsVal(s, v) === 1 ? ['y', elT('answered right', 'सही उत्तर')] : ['n', elT('answered wrong', 'गलत उत्तर')];
+  if (s.kind === 'tri') return v === '1' ? ['y', elT('Met', 'पूरा')] : v === '0' ? ['n', elT('Not met', 'पूरा नहीं')] : ['q', elT('Not sure', 'पता नहीं')];
+  var x = blsVal(s, v); if (x == null) return null;
+  return x >= 0.9999 ? ['y', elT('all met', 'सब पूरा')] : x <= 0 ? ['n', elT('none met', 'कोई पूरा नहीं')] : ['q', Math.round(x * 100) + '%'];
+}
+function elScLab(v) { v = elNorm(v); return v === 2 ? ['y', elT('Met', 'पूरा')] : v === 1 ? ['q', elT('Partly met', 'आंशिक')] : v === 0 ? ['n', elT('Not met', 'पूरा नहीं')] : null; }
+// under each line: what this person answered on the baseline day
+function elBaseTag(di, ci, s) {
+  var b = elBaseCard(di), A = (b && b.blAns && b.blAns[ci]) || {}, t = elValTxt(s, A[s.id]); if (!t) return '';
+  return '<div class="el-bt ' + t[0] + '"><small>' + elE(elT('Baseline', 'बेसलाइन')) + '</small>' + elE(t[1]) + '</div>';
+}
+// the fix done for a checkpoint in the implementation weeks (own records)
+function elFixOf(cpId) {
+  try { var P = (typeof _nfFac !== 'undefined' && _nfFac && _nfFac.code === choState.facilityCode && _nfFac.progress && _nfFac.progress[choState.staffMobile]) || null; if (!P) return null; var out = null;
+    for (var di = 7; di <= 48; di++) { var r = P['day_' + di]; if (!r || !r.fx) continue; var d = typeof scImplDay === 'function' ? scImplDay(choState.progId, di) : null; if (!d) continue;
+      Object.keys(r.fx).forEach(function (k) { var ci = +String(k).replace(/^c/, ''), fx = r.fx[k] || {}; if (fx.st !== 'done' || !d.cps[ci] || d.cps[ci].id !== cpId) return; var vf = (r.fxv || {})['c' + ci]; out = { day: di + 1, ok: !!(vf && vf.ok) }; }); }
+    return out; } catch (e) { return null; }
+}
+function elCpBox(di, ci) {
+  var b = elBaseCard(di), cp = (getDay(di).cps || [])[ci] || {}, lab = elScLab(b && b.cpScores ? b.cpScores[ci] : null), fx = elFixOf(cp.id);
+  return '<div class="el-cb"><small>' + elE(elT('AT BASELINE · DAY ', 'बेसलाइन पर · दिन ') + (di - 48)) + '</small><div>'
+    + (lab ? '<span class="' + lab[0] + '">' + elE(lab[1]) + '</span>' : '<span>' + elE(elT('not answered', 'उत्तर नहीं')) + '</span>')
+    + (fx ? '<span class="f">' + elE(elT('Fixed on Day ' + fx.day + (fx.ok ? ' · checked' : ''), 'दिन ' + fx.day + ' को सुधारा' + (fx.ok ? ' · जाँचा गया' : ''))) + '</span>' : '') + '</div>'
+    + '<p>' + elE(elT('Look again as if for the first time. Mark what you see today, not what was fixed.', 'पहली बार की तरह फिर देखें। आज जो दिखे वही चुनें, जो सुधारा गया वह नहीं।')) + '</p></div>';
+}
+// baseline → end-line for one day (my checkpoints)
+function elStats(di) {
+  var mine = blsMine(di), d = getDay(di), c = getCHOCard(di) || {}, b = elBaseCard(di) || {}, sb = 0, nb = 0, se = 0, ne = 0, met = 0, not = 0, ns = 0, rows = [];
+  mine.forEach(function (ci) { var vb = elNorm((b.cpScores || [])[ci]), ve = elNorm((c.cpScores || [])[ci]); if (vb !== null) { sb += vb; nb++; } if (ve !== null) { se += ve; ne++; }
+    var A = ((c.blAns || {})[ci]) || {}; blsSlotsMine(d.cps[ci]).forEach(function (s) { if (s.kind !== 'tri') return; var v = A[s.id]; if (v === '1') met++; else if (v === '0') not++; else if (v === '?') ns++; });
+    rows.push({ cp: d.cps[ci], b: vb, e: ve }); });
+  return { b: nb ? Math.round(sb / (2 * nb) * 100) : null, e: ne ? Math.round(se / (2 * ne) * 100) : null, met: met, not: not, ns: ns, rows: rows, left: rows.filter(function (r) { return r.e !== null && r.e < 2; }).length };
+}
+function elPill(v) { var l = elScLab(v); return l ? '<span class="el-p ' + l[0] + '">' + elE(l[1]) + '</span>' : '<span class="el-p">—</span>'; }
+function elResultHTML(di) {
+  var S = elStats(di), g = S.b !== null && S.e !== null ? S.e - S.b : null;
+  var rows = S.rows.map(function (r) { return '<div class="el-r"><span class="el-rt"><b>' + elE(r.cp.id || '') + '</b> ' + (typeof getCPText === 'function' ? getCPText(r.cp) : elE(r.cp.t)) + '</span><span class="el-rs">' + elPill(r.b) + '<i>→</i>' + elPill(r.e) + '</span></div>'; });
+  return '<div class="el-hero"><small>' + elE(elT('Your ' + S.rows.length + ' checkpoints on Day ' + (di + 1), 'दिन ' + (di + 1) + ' के आपके ' + S.rows.length + ' चेकपॉइंट')) + '</small>'
+    + '<div class="el-nums"><span><small>' + elE(elT('Baseline', 'बेसलाइन')) + '</small><b>' + (S.b === null ? '—' : S.b + '%') + '</b></span><i>→</i><span><small>' + elE(elT('End-line', 'एंड-लाइन')) + '</small><b class="big">' + (S.e === null ? '—' : S.e + '%') + '</b></span>'
+    + (g !== null ? '<em>' + (g >= 0 ? '+' : '') + g + '</em>' : '') + '</div>'
+    + '<p>' + elE(elT(S.met + ' met · ' + S.not + ' not met · ' + S.ns + ' not sure. The Quality Champion checks a sample on Days 57–58.', S.met + ' पूरा · ' + S.not + ' पूरा नहीं · ' + S.ns + ' पता नहीं। क्वालिटी चैंपियन दिन 57–58 में नमूना जाँचेंगे।')) + '</p></div>'
+    + '<div class="bls-card el-list"><b>' + elE(elT('By checkpoint · baseline → now', 'चेकपॉइंट अनुसार · बेसलाइन → अब')) + '</b>' + rows.slice(0, 6).join('')
+    + (rows.length > 6 ? '<details><summary>' + elE(elT('See all ' + rows.length, 'सभी ' + rows.length + ' देखें')) + '</summary>' + rows.slice(6).join('') + '</details>' : '') + '</div>'
+    + (S.left ? '<div class="el-note"><b>' + elE(elT(S.left + ' not fully met', S.left + ' पूरे नहीं')) + '</b> ' + elE(elT('go to your CHO\'s list for the readiness week.', 'तैयारी सप्ताह के लिए CHO की सूची में जाएँगे।')) + '</div>' : '');
+}
+function elDayDoneShow(di) { try { showToast(elT('Day ' + (di + 1) + ' submitted — your end-line for this day is ready.', 'दिन ' + (di + 1) + ' जमा — इस दिन की एंड-लाइन तैयार।'), 'ok'); window.scrollTo(0, 0); } catch (e) {} }
+// Today in the end-line week (A3)
+function elTodayHTML(today) {
+  var strip = '', open = null, sb = 0, nb = 0, se = 0, ne = 0, ans = 0, tot = 0;
+  for (var di = 49; di <= 55; di++) { var c = (choState.cards || {})[di], mine = []; try { mine = blsMine(di); } catch (e) {}
+    var done = !!(c && c.taskDone), cls = done ? 'ok' : !mine.length ? 'na' : di === today ? 'now' : di < today ? 'late' : '';
+    if (!done && mine.length && di <= today && open === null) open = di;
+    strip += '<span class="' + cls + '"><b>' + (di + 1) + '</b><small>' + elE(done ? elT('done', 'पूरा') : !mine.length ? '–' : di === today ? elT('today', 'आज') : di < today ? elT('due', 'बाकी') : '') + '</small></span>';
+    if (done) { var S = elStats(di); if (S.b !== null) { sb += S.b * S.rows.length; nb += S.rows.length; } if (S.e !== null) { se += S.e * S.rows.length; ne += S.rows.length; } ans += S.rows.length; } tot += mine.length; }
+  var od = open === null ? today : open, n = 0; try { n = blsMine(od).length; } catch (e) {}
+  var cta = open === null ? '<button type="button" class="el-cta done" disabled>✓ ' + elE(elT('All end-line days so far are done', 'अब तक के सभी एंड-लाइन दिन पूरे')) + '</button>'
+    : '<button type="button" class="el-cta" onclick="nfTab(\'cards\');try{selectDay(' + (od + 1) + ')}catch(e){}">' + elE(elT('Open Day ' + (od + 1) + ' · ' + n + ' checkpoints', 'दिन ' + (od + 1) + ' खोलें · ' + n + ' चेकपॉइंट')) + '</button>';
+  var B = nb ? Math.round(sb / nb) : null, E = ne ? Math.round(se / ne) : null;
+  var sofar = ans ? '<div class="nf-card el-sofar"><b>' + elE(elT('So far in the end-line', 'अब तक की एंड-लाइन')) + '</b><div><span><small>' + elE(elT('Baseline', 'बेसलाइन')) + '</small><b>' + B + '%</b></span><span class="e"><small>' + elE(elT('End-line', 'एंड-लाइन')) + '</small><b>' + E + '%</b></span><span class="g"><small>' + elE(elT('Gain', 'सुधार')) + '</small><b>' + (E - B >= 0 ? '+' : '') + (E - B) + '</b></span></div><small>' + elE(elT('From the days you have submitted · ' + ans + ' of ' + tot + ' checkpoints', 'जमा किए दिनों से · ' + tot + ' में से ' + ans + ' चेकपॉइंट')) + '</small></div>' : '';
+  var nx = function (d, c, en, hi) { return '<div class="el-nx"><span class="' + c + '">' + d + '</span><span>' + elE(elT(en, hi)) + '</span></div>'; };
+  return '<div class="el-today" id="el-today"><div class="el-wk"><small>' + elE(elT('DAY ' + (today + 1) + ' / 60 · END-LINE WEEK', 'दिन ' + (today + 1) + ' / 60 · एंड-लाइन सप्ताह')) + '</small><b>' + elE(elT('Look at everything again, as on your baseline days', 'बेसलाइन दिनों की तरह सब कुछ फिर देखें')) + '</b><div class="el-strip">' + strip + '</div>' + cta + '</div>'
+    + sofar + '<div class="nf-card el-next">' + nx(57, 'p', 'Days 57–58 · the Quality Champion checks a sample of your end-line', 'दिन 57–58 · क्वालिटी चैंपियन आपकी एंड-लाइन का नमूना जाँचेंगे') + nx(59, 'r', 'Day 59 · final team review with your CHO', 'दिन 59 · CHO के साथ अंतिम टीम समीक्षा') + nx(60, 'r', 'Day 60 · graduation result and certificate', 'दिन 60 · ग्रेजुएशन परिणाम और प्रमाणपत्र') + '</div></div>';
+}
+(function () {
+  if (typeof nfRenderToday !== 'function') return; var o = nfRenderToday;
+  nfRenderToday = function () { var r = o.apply(this, arguments);
+    try { var today = scb1TodayIdx(), host = document.getElementById('nf-today'); if (host) host.classList.remove('el-on'); if (!elOn(today) || !host) return r;
+      var old = document.getElementById('el-today'); if (old) old.remove(); host.classList.add('el-on'); var top = host.querySelector('.nf-top');
+      if (top) top.insertAdjacentHTML('afterend', elTodayHTML(today)); else host.insertAdjacentHTML('afterbegin', elTodayHTML(today)); } catch (e) { console.warn('[EL] today', e); }
+    return r; };
+})();
 </script>
 <style id="nf-nds-css">/* UPHC / PHC / CHC — before Day 1 (30 Nov 2026); the look is sc/setup-start.css (.sus-*) */
 .nx.nds,.nx>.sus-x{box-sizing:border-box}
@@ -48395,14 +48733,14 @@ function ndlFixesDoneHTML(id) {
       var staff = ndStaff(), opts = Object.keys(staff).map(function (m) { return { value: m, label: (staff[m].name || m) + ' · ' + ndRoleLabel(staff[m].role || _nd.cfg.inCharge) }; });
       var its = ndCt(id).items, F = ndlFound(id, dept, day).filter(function (f) { return f.miss; }), fields = [], qtxt = [];
       F.forEach(function (f) { var k = f.g.k0 + 1, who = Object.keys(sug.lp).filter(function (m) { return String(sug.lp[m]).split(',').indexOf(String(k)) >= 0; });
-        if (f.g.it.k === 'mcq') { qtxt.push(ndlFoundShort(f) + ' — ' + who.map(nxFirst).join(', ') + ' learn it'); return; }
+        if (f.g.it.k === 'mcq') { qtxt.push(ndlFoundShort(f) + ' — ' + who.map(nxFirst).join(', ') + ndlT(' learn it', ' इसे सीखेंगे')); return; }
         fields.push({ key: 'k' + k, label: ndlFoundShort(f).slice(0, 90), type: 'select', options: opts, value: who[0] || ndLead(dept) }); });
-      fields.push({ key: 'due', label: 'Due date', type: 'date', value: sug.due || ndAddDays(ndToday(), 7) });
-      var r = null; try { r = await scDialog({ title: 'Assign the fixes · ' + id, icon: '🔧', message: ndCpText(id) + '\nEach line goes to the person who answers it — change it if needed.' + (qtxt.length ? '\n' + qtxt.join('\n') : ''), fields: fields, okLabel: 'Assign' }); } catch (e) { r = null; }
+      fields.push({ key: 'due', label: ndlT('Due date', 'पूरा करने की तारीख़'), type: 'date', value: sug.due || ndAddDays(ndToday(), 7) });
+      var r = null; try { r = await scDialog({ title: ndlT('Assign the fixes · ', 'सुधार सौंपें · ') + id, icon: '🔧', message: (typeof ndCpTextL === 'function' ? ndCpTextL(id) : ndCpText(id)) + '\n' + ndlT('Each line goes to the person who answers it — change it if needed.', 'हर लाइन उसी व्यक्ति को जाती है जो उसका जवाब देता है — ज़रूरत हो तो बदलें।') + (qtxt.length ? '\n' + qtxt.join('\n') : ''), fields: fields, okLabel: ndlT('Assign', 'सौंपें'), cancelLabel: ndlT('Cancel', 'रद्द करें') }); } catch (e) { r = null; }
       if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(r.due || '')) return;
       var lp = {}; Object.keys(sug.lp).forEach(function (m) { String(sug.lp[m]).split(',').forEach(function (k) { if ((its[+k - 1] || {}).k === 'mcq') lp[m] = lp[m] ? lp[m] + ',' + k : k; }); });
       fields.forEach(function (fd) { if (fd.key.charAt(0) !== 'k') return; var m = r[fd.key]; if (!/^\d{10}$/.test(m || '')) return; var k = fd.key.slice(1); lp[m] = lp[m] ? lp[m] + ',' + k : k; });
-      var up = {}; ndAssignUp(up, id, dept, Object.assign({}, sug, { lp: lp, owner: Object.keys(lp)[0], due: r.due, how: ndlHowText(id, lp) })); ndPut(up); ndToast('Fixes assigned.', 'ok'); ndKeepScroll();
+      var up = {}; ndAssignUp(up, id, dept, Object.assign({}, sug, { lp: lp, owner: Object.keys(lp)[0], due: r.due, how: ndlHowText(id, lp) })); ndPut(up); ndToast(ndlT('Fixes assigned.', 'सुधार सौंप दिए गए।'), 'ok'); ndKeepScroll();
     } catch (e) { console.warn('[NDL]', e); return oG.apply(this, arguments); } }; }
   // H1 / H2: the action card shows the lines; "I have learnt it" for a question needs no note
   if (typeof ncsActsHTML === 'function') { var oC = ncsActsHTML; ncsActsHTML = function () {
