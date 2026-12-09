@@ -47389,6 +47389,10 @@ body.nf-admin:not(.nfv-gaps) .admin-main > [data-nfv="gaps"]{display:none!import
 .gp-tc{font:600 11.5px 'Poppins',sans-serif;border-radius:7px;padding:3px 8px;background:#FDECEC;color:#B42318;border:0;text-align:left;}
 button.gp-tc{cursor:pointer;} button.gp-tc:hover{background:#FAD4D4;}
 .gp-tc.b{background:#E8F0FE;color:#1D4ED8;}
+.gpf-q{padding:4px 16px!important;}
+.gpf-qb{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:12px 0;font:inherit;color:#10302B;text-align:left;cursor:pointer;}
+.gpf-qb + .gpf-qb{border-top:1px solid #EEF2F0;}
+.gpf-qb span{flex:1;display:flex;flex-direction:column;gap:2px;} .gpf-qb b{font-size:15px;font-weight:600;} .gpf-qb small{font-size:12.5px;color:#55665F;} .gpf-qb i{color:#9AA8A5;}
 </style>
 <script id="nf-gp">// ══════════════════════════════════════════════════════════════
 // GAPS BY TYPE · DECISIONS · TRAININGS (9 Dec 2026, design "Gap categories and decisions", approved 9 Dec)
@@ -47859,12 +47863,19 @@ function gpfMsgHTML(d, opts) {
 }
 function gpfSeenKey() { return 'nf_gpf_seen_' + (choState.facilityCode || '') + '_' + gpfMe(); }
 function gpfTodayHTML() {
-  var L = gpfList(false); if (!L.length) return '';
+  var L = gpfList(false); if (!L.length) return gpfQuickHTML();
   var seen = ''; try { seen = localStorage.getItem(gpfSeenKey()) || ''; } catch (e) {}
   var nNew = L.filter(function (d) { return String(d.at) > seen; }).length;
   setTimeout(function () { try { localStorage.setItem(gpfSeenKey(), L.reduce(function (m, d) { return String(d.at) > m ? String(d.at) : m; }, seen)); } catch (e) {} }, 4000);
   return '<div class="nf-card gpf-card" id="gpf-today"><div class="gpf-h"><b>' + gpE(gpT('From the Block and District', 'ब्लॉक और ज़िले से') + ' · ' + L.length) + '</b>' + (nNew ? '<span class="gpf-new">' + nNew + gpE(gpT(' new', ' नया')) + '</span>' : '') + '<button type="button" class="gp-lnk" onclick="gpfGapsOpen()">' + gpE(gpT('Our gaps', 'हमारी कमियाँ')) + ' ›</button></div>'
     + L.slice(0, 5).map(function (d) { return gpfMsgHTML(d, { isNew: String(d.at) > seen }); }).join('') + '</div>';
+}
+// always on Today (even before any decision): the way into Our gaps and My trainings
+function gpfQuickHTML() {
+  var v = null; try { v = gpFac(choState.facilityCode, gpfP(), gpfF()); } catch (e) {} if (!v) return '';
+  var me = gpfMe(), open = 0, mine = 0; v.items.forEach(function (x) { if (x.cat === 'train' || !x.open) return; open++; if ((x.owners || []).indexOf(me) >= 0) mine++; });
+  return '<div class="nf-card gpf-card gpf-q" id="gpf-today"><button type="button" class="gpf-qb" onclick="gpfGapsOpen()"><span><b>' + gpE(gpT('Our gaps', 'हमारी कमियाँ')) + '</b><small>' + gpE(open + gpT(' open · ', ' खुली · ') + mine + gpT(' are mine — mark what you have arranged or learned', ' मेरी — जो व्यवस्था की या सीखा, उसे दर्ज करें')) + '</small></span><i class="ti ti-chevron-right"></i></button>'
+    + '<button type="button" class="gpf-qb" onclick="gpfTrainOpen()"><span><b>' + gpE(gpT('My trainings', 'मेरे प्रशिक्षण')) + '</b><small>' + gpE(gpT('Mandated trainings for your role', 'आपकी भूमिका के अनिवार्य प्रशिक्षण')) + '</small></span><i class="ti ti-chevron-right"></i></button></div>';
 }
 function gpfTodayPaint() {
   try { if (typeof appMode === 'undefined' || appMode !== 'cho') return; var host = document.getElementById('nf-today'); if (!host) return;
