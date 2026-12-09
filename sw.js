@@ -6,7 +6,7 @@
 // • Nothing else is touched: Firebase database / sign-in / functions, App Check, Razorpay, WhatsApp, the card page.
 // Emergency switch: open the app with ?nosw=reset (removes this worker and its caches on that phone), or publish a sw.js
 // that only unregisters itself.
-const BUILD = "1e5c0f6625f8";
+const BUILD = "710a952628fd";
 const ASSETS = [
  "assets/data-sc-bl-data.6ea4835e81.js",
  "assets/data-sc-days.f202fca2e5.js",
@@ -67,7 +67,7 @@ const ASSETS = [
  "assets/sc-endline.d2f4ae3440.js",
  "assets/sc-fadm.386da48b04.css",
  "assets/sc-fadm.6e92f59dd3.js",
- "assets/sc-gaps-fac.49be6761a4.js",
+ "assets/sc-gaps-fac.39917f7fa8.js",
  "assets/sc-gaps.8a4a1631c2.js",
  "assets/sc-graduation.2d4cb1b4d3.js",
  "assets/sc-healsol-view.fdd1503355.js",
@@ -133,8 +133,8 @@ const ASSETS = [
  "assets/shared-fac-sc.5e2a4ee502.js",
  "assets/shared-freebl.5fc4b02137.js",
  "assets/shared-gaps-over.2cdd8cc85d.js",
- "assets/shared-gaps.424e671125.css",
- "assets/shared-gaps.fa2c952901.js",
+ "assets/shared-gaps.426c887ce0.css",
+ "assets/shared-gaps.63f33b594e.js",
  "assets/shared-getapp.8fe42b80ef.js",
  "assets/shared-hide-demo-ui.4b2f5a9239.js",
  "assets/shared-hindi-admin.a43e18db13.js",

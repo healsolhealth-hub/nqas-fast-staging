@@ -47444,6 +47444,13 @@ button.gp-tc{cursor:pointer;} button.gp-tc:hover{background:#FAD4D4;}
   .gpo-hm thead,.gpo-fr,.gpo-gr td{display:none;} .gpo-strip{display:table-row;} .gpo-hm th.l{min-width:0;}
   .gpo-cmp{grid-template-columns:96px minmax(0,1fr) 40px 50px;}
 }
+/* 9 Dec 2026 · who may decide, by role */
+.gp-roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:4px 0 12px;}
+.gp-rs{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid #E2E8E6;border-radius:12px;padding:12px 14px;cursor:pointer;}
+.gp-rs input{width:18px;height:18px;margin-top:2px;accent-color:#1E6B5E;flex:none;}
+.gp-rs span{display:flex;flex-direction:column;gap:2px;} .gp-rs b{font-size:13px;} .gp-rs small{font-size:11.5px;color:#55665F;}
+.gp-rs.dis{opacity:.6;cursor:default;}
+@media (max-width:900px){ .gp-roles{grid-template-columns:minmax(0,1fr);} }
 </style>
 <script id="nf-gp">// ══════════════════════════════════════════════════════════════
 // GAPS BY TYPE · DECISIONS · TRAININGS (9 Dec 2026, design "Gap categories and decisions", approved 9 Dec)
@@ -47553,8 +47560,15 @@ function gpCanDecide() {
   if (typeof appMode !== 'undefined' && appMode === 'sc-admin') return true;
   try { return scIsDistrict() && !!(_scSup && _scSup.canDecide); } catch (e) { return false; }
 }
+// who may decide: the person's own setting ("Always" true / "Never" false) or, when not set, the role switch HealSol sets
+function gpRoleKey(d) { return (d || {}).scope === 'block' ? 'block' : 'district'; }
+function gpCanBy(d, roles) { var v = (d || {}).canDecide; return v === true || (v !== false && !!(roles || {})[gpRoleKey(d)]); }
 async function gpLoadCan() {
-  try { if (scIsDistrict() && _scSup && _scSup.id && (_scSup.canDecide == null || _gp.reCan)) { _gp.reCan = 0; var v = await fbGet('sc_district_admins/' + _scSup.id + '/canDecide'); _scSup.canDecide = v === true; } } catch (e) {}
+  try {
+    if (_gp.roles == null || _gp.reCan) { var r = await fbGet('sc_gd_roles'); _gp.roles = r || {}; }
+    if (scIsDistrict() && _scSup && _scSup.id && (_scSup.canDecide == null || _gp.reCan)) { var v = await fbGet('sc_district_admins/' + _scSup.id + '/canDecide'); _scSup.canDecide = gpCanBy({ canDecide: v, scope: _scSup.scope }, _gp.roles); }
+    _gp.reCan = 0;
+  } catch (e) {}
 }
 function gpMeRole() { try { if (appMode === 'sc-admin') return 'HealSol Academy'; if (scIsDistrict()) return _scSup.scope === 'block' ? 'MOIC' + (_scSup.block ? ' ' + _scSup.block : '') : 'District Admin'; } catch (e) {} return 'Supervisor'; }
 function gpMeName() { try { return appMode === 'sc-admin' ? 'HealSol Academy' : ((_scSup || {}).name || ''); } catch (e) { return ''; } }
@@ -47673,14 +47687,26 @@ function gpSentHTML() {
 }
 // HealSol: who may decide (District Admin and MOIC block logins)
 function gpWhoHTML() {
-  var D = (typeof _scDistricts !== 'undefined' && _scDistricts) || {}, ids = Object.keys(D).sort();
-  if (!ids.length) return '';
-  return '<h2 class="gp-h2">Who may decide <small class="gp-sm">HealSol only · turn it on for each District Admin or MOIC login</small></h2><div class="gp-tw"><table class="gp-t"><thead><tr><th>Login</th><th>Scope</th><th>Can decide</th></tr></thead><tbody>'
-    + ids.map(function (id) { var d = D[id] || {}; return '<tr><td><b>' + gpE(d.name || id) + '</b><small class="gp-sm">' + gpE(id) + '</small></td><td>' + gpE(d.scope === 'block' ? 'MOIC · ' + (d.block || '') + ' block' : 'District · ' + (d.district || '')) + '</td><td><label class="gp-sw"><input type="checkbox"' + (d.canDecide ? ' checked' : '') + ' onchange="gpSetCan(\'' + gpJ(id) + '\',this.checked)"> ' + (d.canDecide ? 'Yes' : 'No') + '</label></td></tr>'; }).join('')
+  var D = (typeof _scDistricts !== 'undefined' && _scDistricts) || {}, ids = Object.keys(D).sort(), R = _gp.roles || {};
+  var sw = function (k, lab, sub, dis) { return '<label class="gp-rs' + (dis ? ' dis' : '') + '"><input type="checkbox"' + (R[k] ? ' checked' : '') + (dis ? ' disabled' : '') + ' onchange="gpSetRole(\'' + k + '\',this.checked)"><span><b>' + gpE(lab) + '</b><small>' + gpE(sub) + '</small></span></label>'; };
+  var nB = ids.filter(function (id) { return gpRoleKey(D[id]) === 'block'; }).length, nD = ids.length - nB;
+  var h = '<h2 class="gp-h2">Who may decide <small class="gp-sm">HealSol only · by role, with exceptions for a person</small></h2>'
+    + '<div class="gp-roles">' + sw('block', 'All Block MOICs', nB + (nB === 1 ? ' login' : ' logins') + ' now · and every MOIC added later') + sw('district', 'All District Admins / Programme Managers', nD + (nD === 1 ? ' login' : ' logins') + ' now · and every one added later') + sw('state', 'All State officials', 'Comes with the State login (Release 2)', true) + '</div>';
+  if (!ids.length) return h;
+  return h + '<div class="gp-tw"><table class="gp-t"><thead><tr><th>Login</th><th>Scope</th><th>Setting</th><th>Can decide now</th></tr></thead><tbody>'
+    + ids.map(function (id) { var d = D[id] || {}, v = d.canDecide === true ? 'always' : d.canDecide === false ? 'never' : 'role', can = gpCanBy(d, R);
+      return '<tr><td><b>' + gpE(d.name || id) + '</b><small class="gp-sm">' + gpE(id) + '</small></td><td>' + gpE(d.scope === 'block' ? 'MOIC · ' + (d.block || '') + ' block' : 'District · ' + (d.district || '')) + '</td>'
+        + '<td><select aria-label="Who may decide: ' + gpE(d.name || id) + '" onchange="gpSetCan(\'' + gpJ(id) + '\',this.value)">' + [['role', 'Follow the role'], ['always', 'Always'], ['never', 'Never']].map(function (o) { return '<option value="' + o[0] + '"' + (v === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></td>'
+        + '<td>' + (can ? '<span class="gp-st g">Yes</span>' : '<span class="gp-st n">No</span>') + '</td></tr>'; }).join('')
     + '</tbody></table></div>';
 }
-async function gpSetCan(id, on) {
-  try { await db.ref('sc_district_admins/' + id + '/canDecide').set(on ? true : null); (_scDistricts[id] = _scDistricts[id] || {}).canDecide = on || null; showToast(on ? 'They can now decide on gaps.' : 'Turned off.', 'ok'); } catch (e) { showToast('Could not save.', 'err'); }
+async function gpSetRole(k, on) {
+  try { await db.ref('sc_gd_roles/' + k).set(!!on); _gp.roles = _gp.roles || {}; _gp.roles[k] = !!on; showToast(on ? 'Turned on for the whole role.' : 'Turned off for the role · people set to "Always" still decide.', 'ok'); } catch (e) { showToast('Could not save.', 'err'); }
+  gpRender();
+}
+async function gpSetCan(id, v) {
+  var val = v === 'always' ? true : v === 'never' ? false : null;
+  try { await db.ref('sc_district_admins/' + id + '/canDecide').set(val); (_scDistricts[id] = _scDistricts[id] || {}).canDecide = val; showToast(val === true ? 'Always may decide.' : val === false ? 'Never decides, whatever the role.' : 'Follows the role switch.', 'ok'); } catch (e) { showToast('Could not save.', 'err'); }
   gpRender();
 }
 
@@ -48164,7 +48190,7 @@ async function gpfFix(d, note) {
 function gpfCardBanner(di) {
   try { if (appMode !== 'cho' || di < 7 || di > 48) return ''; var day = getDay(di), ids = {}; (day.cps || []).forEach(function (cp) { ids[cp.id] = 1; });
     var L = gpfList(true).filter(function (d) { return ids[d.cp] && gpfMine(d) && (d.st === 'open' || d.st === 'notyet'); }); if (!L.length) return '';
-    return '<div class="gpf-line" id="gpf-line">' + L.map(function (d) { return '<div><b>' + gpE(gpT('FROM THE ', '') + gpfLevel(d).toUpperCase() + gpT('', ' से') + ' · ' + d.t) + '</b><br>' + gpE(gpHi() && d.msgHi ? d.msgHi : d.msg) + '</div>' + gpfMsgHTML(d).replace(/^[\s\S]*?(<div class="gpf-acts">[\s\S]*<\/div>|<span class="gpf-[a-z]+">[\s\S]*<\/span>)<\/div>$/, '$1'); }).join('') + '</div>';
+    return '<div class="gpf-line" id="gpf-line">' + L.map(function (d) { return '<div><b>' + gpE(gpT('FROM THE ', '') + gpfLevel(d).toUpperCase() + gpT('', ' से') + ' · ' + d.t) + '</b><br>' + gpE(gpHi() && d.msgHi ? d.msgHi : d.msg) + (d.kind === 'supply' && d.due && d.due >= scTodayStr() ? '<br><small>' + gpE(gpT('This fix shows as waiting for supply, not late, until ', 'यह सुधार ') + gpDay(d.due) + gpT('. Your Supervisor sees the same.', ' तक आपूर्ति की प्रतीक्षा में दिखेगा, देर से नहीं। सुपरवाइज़र को भी यही दिखेगा।')) + '</small>' : '') + '</div>' + gpfMsgHTML(d).replace(/^[\s\S]*?(<div class="gpf-acts">[\s\S]*<\/div>|<span class="gpf-[a-z]+">[\s\S]*<\/span>)<\/div>$/, '$1'); }).join('') + '</div>';
   } catch (e) { return ''; }
 }
 // ── "Our gaps" (S1) and "My trainings" (S3) ──
@@ -48262,6 +48288,31 @@ async function gpfSelfSave(btn) {
     renderCard = function (di) { var r = oc.apply(this, arguments);
       try { var cont = document.getElementById('card-container'), b = gpfCardBanner(+di); var old = document.getElementById('gpf-line'); if (old) old.remove(); if (cont && b) cont.insertAdjacentHTML('afterbegin', b); } catch (e) {}
       return r; }; }
+})();
+
+// ── 9 Dec 2026 · design P3: a fix the Block / District promised a supply for waits — not late — until that date ──
+function gpWaitIdx(code) {   // cp|sid|j → the date promised, for supply decisions still open with a date today or later
+  var D = (_gp.dec || {})[code] || {}, today = scTodayStr(), M = {};
+  Object.keys(D).forEach(function (id) { var d = D[id]; if (!d || d.kind !== 'supply' || !(d.st === 'open' || d.st === 'notyet') || !d.due || d.due < today) return;
+    var k = d.cp + '|' + d.sid + '|' + (d.j >= 0 ? d.j : -1); if (!M[k] || d.due > M[k]) M[k] = d.due; });
+  return M;
+}
+function gpWaitOf(it, code) {   // every open line (and every open item of a list) is covered → the latest date; else ''
+  try { if (!it || it.isFull || !it.gap || !it.gap.length) return ''; var M = gpWaitIdx(code), last = '';
+    if (!Object.keys(M).length) return '';
+    var okAll = it.gap.every(function (s) { var x = it.L.st[s.id] || {}, raw = x.nraw != null ? x.nraw : x.raw;
+      if (s.kind === 'list') { var js = []; (s.items || []).forEach(function (_, j) { if (raw != null && blsItemState(s, String(raw), j) === 'n') js.push(j); });
+        return js.length > 0 && js.every(function (j) { var due = M[it.cp.id + '|' + s.id + '|' + j]; if (due && due > last) last = due; return !!due; }); }
+      var due = M[it.cp.id + '|' + s.id + '|-1'] || M[it.cp.id + '|' + s.id + '|0']; if (due && due > last) last = due; return !!due; });
+    return okAll ? last : '';
+  } catch (e) { return ''; }
+}
+(function () {
+  if (typeof imfItems === 'function') { var oi = imfItems;
+    imfItems = function (ctx) { var L = oi.apply(this, arguments); try { var code = (ctx && ctx.code) || choState.facilityCode; L.forEach(function (it) { var w = gpWaitOf(it, code); if (w) it.wait = w; else delete it.wait; }); } catch (e) {} return L; }; }
+  if (typeof imfTodayList === 'function') { var ot = imfTodayList;   // a waiting fix is not "due" — it does not hold up the day or count as behind
+    imfTodayList = function (items, di) { return ot.call(this, (items || []).filter(function (it) { return !it.wait || it.touched; }), di); }; }
+  if (typeof imfMoreLeft === 'function') { var om = imfMoreLeft; imfMoreLeft = function (items, di) { return om.call(this, (items || []).filter(function (it) { return !it.wait || it.touched; }), di); }; }
 })();
 
 // ── Supervisor and Champion: decisions for my facilities (P4) ──
