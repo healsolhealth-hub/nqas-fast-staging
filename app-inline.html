@@ -47409,7 +47409,7 @@ var GP_CATS = [
   ['rec', 'Records & reporting', 'रिकॉर्ड और रिपोर्टिंग', '#475569', '#EEF2F7'],
   ['pat', 'Patient & community', 'मरीज़ और समुदाय', '#BE185D', '#FCE7F1']];
 var GP_UP = { drug: 1, dx: 1, equip: 1, infra: 1, hr: 1 };   // usually needs the Block / District
-var GP_KIND = { supply: ['Supply by a date', 'तारीख़ तक आपूर्ति'], fac: ['Facility to fix', 'केंद्र स्वयं सुधारे'], train: ['Training on a date', 'तारीख़ पर प्रशिक्षण'], up: ['Sent up', 'ऊपर भेजा'], no: ['Not possible now', 'अभी संभव नहीं'] };
+var GP_KIND = { supply: ['Supply by a date', 'तारीख़ तक आपूर्ति'], fac: ['Facility to fix', 'केंद्र स्वयं सुधारे'], train: ['Training on a date', 'तारीख़ पर प्रशिक्षण'], up: ['Sent up', 'ऊपर भेजा'], no: ['Not possible now', 'अभी संभव नहीं'], self: ['Arranged by the facility', 'केंद्र ने व्यवस्था की'] };
 var _gp = { blk: '', cat: '', tab: 'types', dec: {}, at: {}, cache: {}, can: null, sel: {} };
 function gpHi() { return typeof _appLang !== 'undefined' && _appLang === 'hi'; }
 function gpT(en, hi) { return gpHi() && hi ? hi : en; }
@@ -47475,14 +47475,20 @@ function gpDecOf(code, gkey) {   // the newest decision on this gap at this faci
   Object.keys(D).forEach(function (id) { var d = D[id]; if (!d || d.gkey !== gkey || d.st === 'closed') return; if (!best || String(d.at) > String(best.at)) best = Object.assign({ id: id }, d); });
   return best;
 }
+function gpSelfTxt(d) {   // what the facility did itself, without who
+  var SL = { store: 'from the Block / District store', untied: 'untied fund', jas: 'JAS / RKS fund', donated: 'donated', other: 'borrowed / other' };
+  return (d.src === 'learn' ? gpT('Learned at the facility', 'केंद्र पर सीखा') : d.src === 'rec' ? gpT('Records maintained', 'रिकॉर्ड रखा') : d.src === 'train' ? gpT('Attended training', 'प्रशिक्षण लिया') + (d.due ? ' ' + gpDay(d.due) : '') : gpT('Arranged by the facility', 'केंद्र ने व्यवस्था की') + (SL[d.src] ? ' · ' + SL[d.src] : ''));
+}
 function gpDecTxt(d) {
   if (!d) return '';
+  if (d.kind === 'self') return gpSelfTxt(d) + ' · ' + (d.by || '') + (d.byRole ? ' (' + d.byRole + ')' : '');
   var k = d.kind, w = k === 'supply' ? gpT('Supply by ', 'आपूर्ति ') + gpDay(d.due) : k === 'train' ? gpT('Training ', 'प्रशिक्षण ') + gpDay(d.due) : k === 'fac' ? gpT('Facility to fix', 'केंद्र स्वयं सुधारे') : k === 'up' ? (d.to === 'state' ? gpT('Sent up to the State', 'राज्य को भेजा') : gpT('Sent up to the District', 'ज़िले को भेजा')) : gpT('Not possible now', 'अभी संभव नहीं');
   return w + ' · ' + (d.byRole || '');
 }
 function gpDay(iso) { if (!iso) return ''; try { return scFmtDate(iso); } catch (e) { return iso; } }
 function gpStTxt(d) {
   var st = d && d.st; if (!st || st === 'open') return '';
+  if (st === 'done' && d.rx && d.rx.early) return gpT('Arranged by the facility first', 'केंद्र ने पहले ही व्यवस्था की');
   return st === 'received' ? gpT('Received', 'मिल गया') : st === 'notyet' ? gpT('Not received yet', 'अभी नहीं मिला') : st === 'noted' ? gpT('Noted', 'नोट किया') : st === 'done' ? gpT('Done', 'हो गया') : '';
 }
 function gpLate(d) { return d && d.kind === 'supply' && d.due && d.st !== 'received' && d.due < scTodayStr(); }
@@ -47604,7 +47610,7 @@ function gpSentHTML() {
   if (!L.length) return '<div class="nfo-empty sm">' + gpE(gpT('No decisions yet.', 'अभी कोई निर्णय नहीं।')) + '</div>';
   return '<div class="gp-tw"><table class="gp-t"><thead><tr><th>' + gpE(gpT('Decision', 'निर्णय')) + '</th><th>' + gpE(gpT('Item', 'मद')) + '</th><th>' + gpE(gpT('By', 'किसने')) + '</th><th>' + gpE(gpT('Facilities', 'केंद्र')) + '</th></tr></thead><tbody>'
     + L.map(function (A) { var d = A[0], c = gpCat(d.cat);
-      return '<tr><td><span class="gp-chip" style="--c:' + c[3] + ';--l:' + c[4] + '">' + gpE(gpCatName(d.cat).split(' ')[0]) + '</span><br><b>' + gpE(gpDecTxt(d).split(' · ')[0]) + '</b></td><td>' + gpE(d.t) + '<small class="gp-sm">' + gpE(d.msg || '') + '</small></td><td>' + gpE(d.by + ' · ' + d.byRole) + '<small class="gp-sm">' + gpE(gpDay(String(d.at).slice(0, 10))) + '</small></td><td>'
+      return '<tr><td><span class="gp-chip" style="--c:' + c[3] + ';--l:' + c[4] + '">' + gpE(gpCatName(d.cat).split(' ')[0]) + '</span><br><b>' + gpE(d.kind === 'self' ? gpSelfTxt(d) : gpDecTxt(d).split(' · ')[0]) + '</b></td><td>' + gpE(d.t) + '<small class="gp-sm">' + gpE(d.msg || '') + '</small></td><td>' + gpE(d.by + ' · ' + d.byRole) + '<small class="gp-sm">' + gpE(gpDay(String(d.at).slice(0, 10))) + '</small></td><td>'
         + A.map(function (x) { var s = gpStTxt(x), late = gpLate(x); return '<div class="gp-fs"><span>' + gpE(((F[x.code] || {}).name || x.code)) + '</span><em class="' + (late ? 'r' : s ? 'g' : '') + '">' + gpE(late ? gpT('late', 'देर') : s || gpT('waiting', 'इंतज़ार')) + '</em>' + (x.nudge ? '<small class="gp-sm">' + gpE(gpT('Supervisor: ', 'सुपरवाइज़र: ') + (x.nudge.note || gpT('reminded', 'याद दिलाया'))) + '</small>' : '') + '</div>'; }).join('') + '</td></tr>'; }).join('')
     + '</tbody></table></div>';
 }
@@ -47831,7 +47837,7 @@ function gpfMine(d) { var me = gpfMe(); return !!(d && d.mobs && d.mobs[me]); }
 function gpfList(all) {   // decisions for me: the CHO sees all of them, others the ones on their lines
   var D = _gpf.dec || {}, me = gpfMe(), cho = gpfRole() === 'CHO', today = scTodayStr();
   return Object.keys(D).map(function (id) { return Object.assign({ id: id }, D[id]); })
-    .filter(function (d) { if (!d || d.st === 'closed') return false; if (!(cho || gpfMine(d))) return false;
+    .filter(function (d) { if (!d || d.st === 'closed' || d.kind === 'self') return false; if (!(cho || gpfMine(d))) return false;
       if (all) return true; var fin = d.st === 'received' || d.st === 'done' || d.st === 'noted'; return !fin || String((d.rx || {}).at || d.at).slice(0, 10) >= hsAddDaysSafe(today, -7); })
     .sort(function (a, b) { var fa = a.st === 'open' || a.st === 'notyet', fb = b.st === 'open' || b.st === 'notyet'; return (fb - fa) || String(b.at).localeCompare(String(a.at)); });
 }
@@ -47886,12 +47892,12 @@ async function gpfFix(d, note) {
   try {
     var code = choState.facilityCode, pid = choState.progId, me = gpfMe(), im = imfImplLoc(pid, d.cp), b = imfBaseLoc(pid, d.cp); if (!im || !b) return false;
     var cp = scDayDef(pid, b.di).cps[b.ci], f = gpfF(), s = blsSlots(cp, f.clFlags).filter(function (x) { return x.id === d.sid; })[0]; if (!s) return false;
-    if (s.kind !== 'tri' && s.kind !== 'list') return false;
+    if (['tri', 'list', 'mcq', 'sample'].indexOf(s.kind) < 0) return false;
     var ctx = rqCtx(code, f, gpfP()), L = imfLines(ctx, cp), x = L.st[s.id] || {}, val;
     if (s.kind === 'list') { var n = (s.items || []).length, str = String(x.nraw != null ? x.nraw : (x.raw != null ? x.raw : '')); while (str.length < n) str += '-'; var a = str.split(''); if (d.j >= 0 && d.j < n) a[d.j] = '1'; val = a.join(''); }
-    else val = '1';
+    else if (s.kind === 'mcq') val = 'o' + s.q.a; else if (s.kind === 'sample') val = '5'; else val = '1';
     var up = {}, base = 'sc_progress/' + code + '/' + me + '/day_' + im.di + '/';
-    up[base + 'fx/c' + im.ci + '/st'] = 'done'; up[base + 'fx/c' + im.ci + '/at'] = rqNow(); up[base + 'fx/c' + im.ci + '/note'] = note; up[base + 'fx/c' + im.ci + '/src'] = 'gd';
+    up[base + 'fx/c' + im.ci + '/st'] = 'done'; up[base + 'fx/c' + im.ci + '/at'] = rqNow(); up[base + 'fx/c' + im.ci + '/note'] = note; up[base + 'fx/c' + im.ci + '/src'] = d.kind === 'self' ? 'self' : 'gd'; up[base + 'fx/c' + im.ci + '/notes/' + String(s.id + '_' + (d.j >= 0 ? d.j : 'x')).replace(/[.#$\[\]\/]/g, '_')] = note;
     up[base + 'fxAns/c' + im.ci + '/' + s.id] = val;
     await db.ref().update(up); return true;
   } catch (e) { console.warn('[GPF] fix', e); return false; }
@@ -47913,7 +47919,7 @@ function gpfGapsOpen() {
     var row = '<button type="button" class="gpf-r" style="width:100%;background:none;border:0;border-top:1px solid #EEF2F0;cursor:pointer;font:inherit;text-align:left;color:inherit" onclick="_gpf.open=_gpf.open===\'' + c[0] + '\'?\'\':\'' + c[0] + '\';gpfGapsOpen()"><i style="background:' + c[3] + '"></i><span style="flex:1">' + gpE(gpT(c[1], c[2])) + '</span>' + (mine ? '<span class="gpf-me">' + gpE(gpT('Mine ', 'मेरी ') + mine) + '</span>' : '') + '<b>' + L.length + '</b></button>';
     if (!op || !L.length) return row;
     return row + L.sort(function (a, b) { return ((b.owners || []).indexOf(me) >= 0) - ((a.owners || []).indexOf(me) >= 0); }).map(function (x) { var d = gpDecOf(code, x.gkey), mineX = (x.owners || []).indexOf(me) >= 0;
-      return '<div class="gpf-ln"><span><b>' + gpE(x.t) + '</b> · ' + gpE(mineX ? gpT('Mine', 'मेरी') : (x.owners || []).map(nm).join(', ')) + '</span><small style="color:' + (d ? (gpLate(d) ? '#B42318' : '#92400E') : '#55665F') + '">' + gpE(d ? gpfLevel(d) + ': ' + gpDecTxt(d).split(' · ')[0] + (gpStTxt(d) ? ' · ' + gpStTxt(d) : '') : x.cp.id + (x.why ? ' · ' + x.why : '')) + '</small></div>'; }).join(''); }).join('');
+      return '<div class="gpf-ln"><span><b>' + gpE(x.t) + '</b> · ' + gpE(mineX ? gpT('Mine', 'मेरी') : (x.owners || []).map(nm).join(', ')) + '</span><small style="color:' + (d ? (gpLate(d) ? '#B42318' : '#92400E') : '#55665F') + '">' + gpE(d ? gpfLevel(d) + ': ' + gpDecTxt(d).split(' · ')[0] + (gpStTxt(d) ? ' · ' + gpStTxt(d) : '') : x.cp.id + (x.why ? ' · ' + x.why : '')) + '</small>' + (mineX ? gpfSelfBtn(x) : '') + '</div>'; }).join(''); }).join('');
   ov.innerHTML = '<div class="gp-dlg" style="max-width:460px"><div class="gp-dh"><div><small style="color:#1E6B5E">' + gpE(gpT('OUR GAPS', 'हमारी कमियाँ')) + '</small><b>' + gpE((((choState.facility || {}).name || choState.facilityCode || '')) + ' · ' + open + gpT(' open', ' खुली')) + '</b><span class="gp-sm">' + gpE(gpT('The whole facility. Mine = lines you answer. Tap a type.', 'पूरा केंद्र। मेरी = जिनका उत्तर आप देते हैं। प्रकार दबाएँ।')) + '</span></div><button type="button" class="gp-x" aria-label="Close" onclick="document.getElementById(\'gpf-gaps\').remove()">×</button></div>'
     + '<div>' + h + '</div><div class="gp-note"><b>' + gpE(gpT('Baseline ', 'बेसलाइन ') + was + ' → ' + gpT('now ', 'अब ') + open) + '</b> · ' + gpE((was - open > 0 ? was - open : 0) + gpT(' gaps closed by the team', ' कमियाँ टीम ने बंद कीं')) + '</div>'
     + '<div class="gp-acts"><button type="button" class="gp-btn o" onclick="gpfTrainOpen()">' + gpE(gpT('My trainings', 'मेरे प्रशिक्षण')) + ' ›</button></div></div>';
@@ -47926,12 +47932,67 @@ function gpfTrainOpen() {
   var done = rows.filter(function (r) { return r.st === 'y'; }).length, inv = function (key) { return gpfList(true).filter(function (d) { return d.kind === 'train' && d.tkey === key && gpfMine(d); })[0]; };
   var grp = {}; rows.forEach(function (r) { (grp[r.own === 'ALL' ? 'ALL' : 'R'] = grp[r.own === 'ALL' ? 'ALL' : 'R'] || []).push(r); });
   var sec = function (k, lab) { var L = grp[k] || []; if (!L.length) return ''; return '<div class="gp-lb">' + gpE(lab) + '</div>' + L.map(function (r) { var d = inv(r.key);
-      return '<div class="gpf-m"><b>' + gpE(r.t) + '</b>' + (r.st === 'y' ? '<span class="gpf-ok">✓ ' + gpE(gpT('Done', 'पूरा')) + '</span>' : d ? gpfMsgHTML(d) : '<span class="gpf-late" style="color:#92400E">' + gpE(r.st === 'n' ? gpT('Not done yet', 'अभी नहीं') : gpT('Not answered yet', 'अभी उत्तर नहीं')) + '</span>') + '</div>'; }).join(''); };
+      return '<div class="gpf-m"><b>' + gpE(r.t) + '</b>' + (r.st === 'y' ? '<span class="gpf-ok">✓ ' + gpE(gpT('Done', 'पूरा')) + '</span>' : d ? gpfMsgHTML(d) : '<span class="gpf-late" style="color:#92400E">' + gpE(r.st === 'n' ? gpT('Not done yet', 'अभी नहीं') : gpT('Not answered yet', 'अभी उत्तर नहीं')) + '</span>') + (r.st !== 'y' ? '<div class="gpf-acts"><button type="button" class="o" onclick="gpfSelfOpen(\'' + gpJ(r.key) + '\',1)">' + gpE(gpT('I attended this training', 'मैंने यह प्रशिक्षण लिया')) + '</button></div>' : '') + '</div>'; }).join(''); };
   var ov = document.getElementById('gpf-gaps'); if (!ov) { ov = document.createElement('div'); ov.id = 'gpf-gaps'; ov.className = 'gp-ov'; document.body.appendChild(ov); }
   ov.innerHTML = '<div class="gp-dlg" style="max-width:460px"><div class="gp-dh"><div><small style="color:#2563EB">' + gpE(gpT('MY TRAININGS', 'मेरे प्रशिक्षण')) + '</small><b>' + gpE((choState.staffName || '') + ' · ' + role) + '</b><span class="gp-sm">' + gpE(done + gpT(' of ', ' में से ') + rows.length + gpT(' mandated trainings done', ' अनिवार्य प्रशिक्षण पूरे')) + '</span></div><button type="button" class="gp-x" aria-label="Close" onclick="document.getElementById(\'gpf-gaps\').remove()">×</button></div>'
     + '<span class="gp-bar b"><i style="width:' + Math.round(done * 100 / Math.max(1, rows.length)) + '%"></i></span>'
     + sec('R', role + gpT(' · your trainings', ' · आपके प्रशिक्षण')) + sec('ALL', gpT('ALL STAFF · C-023', 'सभी स्टाफ़ · C-023'))
-    + '<div class="gp-note">' + gpE(gpT('From your answers to the training lines of the checklist. A training you attend is updated when the line is fixed or in the end-line.', 'चेकलिस्ट की प्रशिक्षण पंक्तियों के आपके उत्तरों से।')) + '</div></div>';
+    + '<div class="gp-note">' + gpE(gpT('From your answers to the training lines of the checklist. Attended one? Tap "I attended this training" — your day card is fixed with the date and place.', 'चेकलिस्ट की प्रशिक्षण पंक्तियों के आपके उत्तरों से।')) + '</div></div>';
+}
+// ── staff mark their own line before any decision (9 Dec 2026): We have it now / Arranged / Learned / Records maintained / I attended ──
+var GPF_SRC = [['store', 'Collected from the Block / District store', 'ब्लॉक / ज़िला स्टोर से लिया'], ['untied', 'Bought from the untied fund', 'अनटाइड फ़ंड से ख़रीदा'], ['jas', 'JAS / RKS fund', 'JAS / RKS फ़ंड'], ['donated', 'Donated', 'दान में मिला'], ['other', 'Borrowed / other', 'उधार / अन्य']];
+function gpfSelfKind(x) {   // what the button says for this line, or '' when it is fixed only on the day card
+  if (!x || !x.s || ['tri', 'list', 'mcq', 'sample'].indexOf(x.s.kind) < 0) return '';
+  return { drug: 'have', dx: 'have', equip: 'have', infra: 'arr', hr: 'arr', know: 'learn', rec: 'rec' }[x.cat] || '';
+}
+function gpfSelfLab(k) { return { have: gpT('We have it now', 'अब हमारे पास है'), arr: gpT('Arranged', 'व्यवस्था हो गई'), learn: gpT('Learned', 'सीख लिया'), rec: gpT('Records maintained', 'रिकॉर्ड रखा'), train: gpT('I attended this training', 'मैंने यह प्रशिक्षण लिया') }[k]; }
+function gpfSelfBtn(x) { var k = gpfSelfKind(x); return k ? '<div class="gpf-acts"><button type="button" class="o" onclick="gpfSelfOpen(\'' + gpJ(x.gkey) + '\')">' + gpE(gpfSelfLab(k)) + '</button></div>' : ''; }
+function gpfSelfItem(gkey, train) {
+  var v = gpFac(choState.facilityCode, gpfP(), gpfF()); if (!v) return null;
+  if (!train) return v.items.filter(function (x) { return x.gkey === gkey; })[0] || null;
+  var a = String(gkey).split('|'), pid = choState.progId, b = imfBaseLoc(pid, a[0]); if (!b) return null;
+  var cp = scDayDef(pid, b.di).cps[b.ci], s0 = blsSlots(cp, gpfF().clFlags).filter(function (s) { return s.id === a[1]; })[0]; if (!s0) return null;
+  return { gkey: gkey, cp: cp, sid: s0.id, s: s0, j: +a[2], t: String(((s0.items || [])[+a[2]] || {}).n || ''), cat: 'train', route: 'L' };
+}
+var _gpfS = null;
+function gpfSelfOpen(gkey, train) {
+  var x = gpfSelfItem(gkey, train); if (!x) return; var k = train ? 'train' : gpfSelfKind(x); if (!k) return;
+  _gpfS = { x: x, k: k, src: '', note: '', date: scTodayStr(), place: '' }; gpfSelfPaint();
+}
+function gpfSelfPaint() {
+  var S = _gpfS; if (!S) return; var x = S.x, k = S.k, c = gpCat(x.cat === 'train' ? 'know' : x.cat);
+  var ov = document.getElementById('gpf-self'); if (!ov) { ov = document.createElement('div'); ov.id = 'gpf-self'; ov.className = 'gp-ov'; ov.style.zIndex = 10060; document.body.appendChild(ov); }
+  var body = '';
+  if (k === 'have' || k === 'arr') body = '<div class="gp-lb">' + gpE(gpT('WHERE DID IT COME FROM?', 'यह कहाँ से आया?')) + '</div><div class="gp-ops">' + GPF_SRC.map(function (o) { return '<label class="gp-op' + (S.src === o[0] ? ' on' : '') + '"><input type="radio" name="gpfs"' + (S.src === o[0] ? ' checked' : '') + ' onchange="_gpfS.src=\'' + o[0] + '\';gpfSelfPaint()"><span><b>' + gpE(gpT(o[1], o[2])) + '</b></span></label>'; }).join('') + '</div>'
+    + '<div class="gp-row"><label style="flex:1">' + gpE(S.src === 'other' ? gpT('From where? (needed)', 'कहाँ से? (ज़रूरी)') : gpT('Note (optional)', 'नोट (वैकल्पिक)')) + ' <input type="text" maxlength="120" value="' + gpE(S.note) + '" oninput="_gpfS.note=this.value"></label></div>';
+  else if (k === 'train') body = '<div class="gp-row"><label>' + gpE(gpT('Date of the training', 'प्रशिक्षण की तारीख़')) + ' <input type="date" value="' + gpE(S.date) + '" max="' + scTodayStr() + '" onchange="_gpfS.date=this.value"></label><label style="flex:1">' + gpE(gpT('Where / by whom', 'कहाँ / किसने कराया')) + ' <input type="text" maxlength="100" value="' + gpE(S.place) + '" oninput="_gpfS.place=this.value"></label></div>';
+  else body = '<div class="gp-row"><label style="flex:1">' + gpE(k === 'learn' ? gpT('How did you learn it? (optional)', 'कैसे सीखा? (वैकल्पिक)') : gpT('Note (optional)', 'नोट (वैकल्पिक)')) + ' <input type="text" maxlength="120" value="' + gpE(S.note) + '" oninput="_gpfS.note=this.value"></label></div>';
+  ov.innerHTML = '<div class="gp-dlg" style="max-width:460px" role="dialog"><div class="gp-dh"><i style="background:' + c[3] + '"></i><div><small style="color:' + c[3] + '">' + gpE(gpfSelfLab(k).toUpperCase()) + '</small><b>' + gpE(x.t) + '</b><span class="gp-sm">' + gpE(x.cp.id) + '</span></div><button type="button" class="gp-x" aria-label="Close" onclick="gpfSelfClose()">×</button></div>'
+    + body + '<div class="gp-note">' + gpE(gpT('Your day card for this checkpoint is marked fixed, with the date, your name and this note. The Quality Champion checks it like any fix; the Block / District and your Supervisor can see it.', 'इस चेकपॉइंट का आपका दिन-कार्ड तारीख़, आपके नाम और इस नोट के साथ सुधरा माना जाएगा। क्वालिटी चैंपियन इसे जाँचेंगे; ब्लॉक / ज़िला और सुपरवाइज़र देख सकते हैं।')) + '</div>'
+    + '<div class="gp-acts"><button type="button" class="gp-btn o" onclick="gpfSelfClose()">' + gpE(gpT('Cancel', 'रद्द करें')) + '</button><button type="button" class="gp-btn" onclick="gpfSelfSave(this)">' + gpE(gpT('Save — it is fixed', 'सेव करें — सुधर गया')) + '</button></div></div>';
+}
+function gpfSelfClose() { var o = document.getElementById('gpf-self'); if (o) o.remove(); _gpfS = null; }
+async function gpfSelfSave(btn) {
+  var S = _gpfS; if (!S) return; var x = S.x, k = S.k, code = choState.facilityCode, me = gpfMe(), at = rqNow(), name = choState.staffName || '', role = gpfRole(), who = name + ' (' + role + ')', day = gpDay(at.slice(0, 10));
+  var src = (GPF_SRC.filter(function (o) { return o[0] === S.src; })[0] || [])[1] || '', note0 = String(S.note || '').trim();
+  if ((k === 'have' || k === 'arr') && !S.src) { showToast(gpT('Choose where it came from.', 'चुनें कि यह कहाँ से आया।'), 'err'); return; }
+  if (S.src === 'other' && !note0) { showToast(gpT('Write where it came from.', 'लिखें कि कहाँ से आया।'), 'err'); return; }
+  if (k === 'train' && (!S.date || S.date > scTodayStr())) { showToast(gpT('Choose the date of the training.', 'प्रशिक्षण की तारीख़ चुनें।'), 'err'); return; }
+  var note = k === 'train' ? 'Attended "' + x.t + '" on ' + gpDay(S.date) + (S.place ? ', ' + S.place.trim() : '') + ' — marked by ' + who + ' on ' + day
+    : (k === 'learn' ? 'Learned' : k === 'rec' ? 'Records maintained' : 'Arranged by the facility') + ' on ' + day + (src ? ' · ' + src.toLowerCase() : '') + (note0 ? ' · ' + note0 : '') + ' · ' + who;
+  if (btn) btn.disabled = true;
+  var d = { kind: 'self', cp: x.cp.id, sid: x.sid, j: x.j }, ok = await gpfFix(d, note);
+  if (!ok) { if (btn) btn.disabled = false; showToast(gpT('Could not fix this line here — open its day card.', 'यह पंक्ति यहाँ नहीं सुधरी — इसका दिन-कार्ड खोलें।'), 'err'); return; }
+  var up = {}, id = db.ref('x').push().key, mobs = {}; mobs[me] = true;
+  up['sc_gd/' + code + '/' + id] = scClean({ cat: x.cat, kind: 'self', cp: x.cp.id, sid: x.sid, j: x.j, t: String(x.t).slice(0, 200), gkey: x.gkey, route: x.route || null, src: k === 'train' ? 'train' : (S.src || k), note: note.slice(0, 300), place: S.place || null, due: k === 'train' ? S.date : null, tkey: k === 'train' ? x.gkey : null,
+    msg: note.slice(0, 600), by: name, byId: me, byRole: role, at: at, grp: id, st: 'done', mobs: mobs, rx: { at: at, by: name, mob: me, fixed: true, note: note.slice(0, 300) } });
+  Object.keys(_gpf.dec || {}).forEach(function (oid) { var o = _gpf.dec[oid]; if (!o || o.kind === 'self' || o.gkey !== x.gkey || !(o.st === 'open' || o.st === 'notyet') || !gpfMine(o)) return;   // a decision already sent on it: closed as arranged before it came
+    up['sc_gd/' + code + '/' + oid] = scClean(Object.assign({}, o, { st: 'done', rx: { at: at, by: name, mob: me, fixed: true, early: true, note: ('Arranged by the facility before the ' + (o.kind === 'train' ? 'training' : 'supply') + ' came · ' + note).slice(0, 300) } })); });
+  try { await db.ref().update(up); } catch (e) { if (btn) btn.disabled = false; showToast(gpT('Could not save — check the internet and try again.', 'सेव नहीं हुआ — इंटरनेट जाँचकर फिर कोशिश करें।'), 'err'); return; }
+  Object.keys(up).forEach(function (p) { _gpf.dec[p.split('/')[2]] = up[p]; });
+  gpfSelfClose(); showToast(gpT('Fixed on your day card — the Champion will check it.', 'आपके दिन-कार्ड पर सुधरा — चैंपियन जाँचेंगे।'), 'ok');
+  try { if (typeof nfLoadFacility === 'function') await nfLoadFacility(true); } catch (e) {}
+  _gp.cache = {}; gpfTodayPaint(); if (document.getElementById('gpf-gaps')) { if (k === 'train') gpfTrainOpen(); else gpfGapsOpen(); }
 }
 // ── hooks: Today, the fix card ──
 (function () {
