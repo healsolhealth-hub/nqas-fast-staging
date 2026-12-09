@@ -47376,6 +47376,19 @@ body.nf-admin:not(.nfv-gaps) .admin-main > [data-nfv="gaps"]{display:none!import
 .gpf-r{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #EEF2F0;font-size:13px;} .gpf-r:first-child{border-top:0;} .gpf-r>i{width:10px;height:22px;border-radius:4px;flex:none;}
 .gpf-r b{min-width:22px;text-align:right;} .gpf-me{font-size:10.5px;font-weight:700;border-radius:6px;padding:2px 6px;background:#134E48;color:#fff;white-space:nowrap;}
 .gpf-ln{display:flex;flex-direction:column;gap:2px;padding:7px 0 7px 20px;border-top:1px solid #F1F5F4;font-size:12.5px;} .gpf-ln small{font-size:11px;font-weight:600;}
+/* 9 Dec 2026: filters, paging, training chips */
+.gp-filt{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:2px 0 0;}
+.gp-filt label{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#10302B;}
+.gp-filt select{font:500 12.5px 'Poppins',sans-serif;border:1px solid #DCE4E1;border-radius:8px;padding:5px 8px;background:#fff;color:#10302B;max-width:280px;}
+.gp-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px;}
+.gp-chips button.on .gp-dot{outline:1.5px solid #fff;}
+.gp-seg button{padding:6px 14px;}
+.gp-more{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-top:-4px;}
+.gp-vo{display:flex;gap:8px;align-items:flex-start;background:#FFF7E6;color:#7A4B00;}
+.gp-tchips{display:flex;flex-wrap:wrap;gap:5px;}
+.gp-tc{font:600 11.5px 'Poppins',sans-serif;border-radius:7px;padding:3px 8px;background:#FDECEC;color:#B42318;border:0;text-align:left;}
+button.gp-tc{cursor:pointer;} button.gp-tc:hover{background:#FAD4D4;}
+.gp-tc.b{background:#E8F0FE;color:#1D4ED8;}
 </style>
 <script id="nf-gp">// ══════════════════════════════════════════════════════════════
 // GAPS BY TYPE · DECISIONS · TRAININGS (9 Dec 2026, design "Gap categories and decisions", approved 9 Dec)
@@ -47480,7 +47493,7 @@ function gpCanDecide() {
   try { return scIsDistrict() && !!(_scSup && _scSup.canDecide); } catch (e) { return false; }
 }
 async function gpLoadCan() {
-  try { if (scIsDistrict() && _scSup && _scSup.id && _scSup.canDecide == null) { var v = await fbGet('sc_district_admins/' + _scSup.id + '/canDecide'); _scSup.canDecide = v === true; } } catch (e) {}
+  try { if (scIsDistrict() && _scSup && _scSup.id && (_scSup.canDecide == null || _gp.reCan)) { _gp.reCan = 0; var v = await fbGet('sc_district_admins/' + _scSup.id + '/canDecide'); _scSup.canDecide = v === true; } } catch (e) {}
 }
 function gpMeRole() { try { if (appMode === 'sc-admin') return 'HealSol Academy'; if (scIsDistrict()) return _scSup.scope === 'block' ? 'MOIC' + (_scSup.block ? ' ' + _scSup.block : '') : 'District Admin'; } catch (e) {} return 'Supervisor'; }
 function gpMeName() { try { return appMode === 'sc-admin' ? 'HealSol Academy' : ((_scSup || {}).name || ''); } catch (e) { return ''; } }
@@ -47516,7 +47529,8 @@ function gpRender() {
   var h = '<div class="nfo-top"><div><h1>' + gpE(gpT('Gaps and decisions', 'कमियाँ और निर्णय')) + '</h1><small>' + gpE(all.length + gpT(all.length === 1 ? ' Sub-Centre · ' : ' Sub-Centres · ', ' उप-केंद्र · ') + gpMeRole() + (can ? gpT(' · can decide', ' · निर्णय ले सकते हैं') : gpT(' · view only', ' · केवल देखें'))) + '</small></div>'
     + '<button type="button" class="nfo-ic" title="Refresh" onclick="gpOpen(true)"><i class="ti ti-refresh"></i></button></div>';
   if (blks.length > 1) h += '<div class="gp-chips"><button type="button" class="' + (!_gp.blk ? 'on' : '') + '" onclick="_gp.blk=\'\';gpRender()">' + gpE(gpT('All blocks', 'सभी ब्लॉक')) + '</button>' + blks.map(function (b) { return '<button type="button" class="' + (_gp.blk === b ? 'on' : '') + '" onclick="_gp.blk=\'' + gpJ(b) + '\';gpRender()">' + gpE(b) + '</button>'; }).join('') + '</div>';
-  h += '<div class="gp-tabs">' + tabs.map(function (t) { return '<button type="button" class="' + (_gp.tab === t[0] ? 'on' : '') + '" onclick="_gp.tab=\'' + t[0] + '\';_gp.cat=\'\';gpRender()">' + gpE(t[1]) + '</button>'; }).join('') + '</div>';
+  h += '<div class="gp-tabs">' + tabs.map(function (t) { return '<button type="button" class="' + (_gp.tab === t[0] ? 'on' : '') + '" onclick="_gp.tab=\'' + t[0] + '\';_gp.cat=\'\';_gp.pg=1;gpRender()">' + gpE(t[1]) + '</button>'; }).join('') + '</div>';
+  if (!can) h += '<div class="gp-info gp-vo"><i class="ti ti-lock"></i> ' + gpE(gpT('View only. The Decide and Plan a batch buttons appear when HealSol turns on "can decide" for your login. After that, tap refresh ↻.', 'केवल देखें। HealSol आपके लॉगिन के लिए "निर्णय ले सकते हैं" चालू करेगा, तब Decide और Plan a batch बटन दिखेंगे। फिर ↻ दबाएँ।')) + '</div>';
   if (_gp.tab === 'train') h += gpTrainHTML();
   else if (_gp.tab === 'sent') h += gpSentHTML();
   else if (_gp.cat) h += gpCatHTML(_gp.cat, can);
@@ -47529,17 +47543,37 @@ function gpTypesHTML(can) {
   var h = '<p class="gp-sub">' + gpE(D.codes.length + gpFs(D.codes.length) + ' · ' + tot + gpT(' open gaps · baseline ', ' खुली कमियाँ · बेसलाइन ') + was) + '</p><div class="gp-grid">';
   GP_CATS.forEach(function (c) { var t = T[c[0]], nf = Object.keys(t.facs).length, nb = Object.keys(t.blks).length, pct = t.was ? Math.max(0, Math.min(100, Math.round(t.open * 100 / t.was))) : (t.open ? 100 : 0);
     var chip = GP_UP[c[0]] || c[0] === 'know' ? (t.need ? '<span class="gp-st r">' + gpE(t.need + (c[0] === 'know' ? gpT(' topics need training', ' विषय · प्रशिक्षण चाहिए') : gpT(' items need a decision', ' पर निर्णय बाकी'))) + '</span>' : t.open ? '<span class="gp-st g">' + gpE(gpT('All decided', 'सभी पर निर्णय')) + '</span>' : '') : (t.open ? '<span class="gp-st n">' + gpE(gpT('Facility fixes', 'केंद्र स्वयं सुधारे')) + '</span>' : '');
-    h += '<button type="button" class="gp-card" style="--c:' + c[3] + ';--l:' + c[4] + '" onclick="_gp.cat=\'' + c[0] + '\';gpRender()"><i class="gp-band"></i><span class="gp-cn">' + gpE(gpT(c[1], c[2])) + '</span><span class="gp-num"><b>' + t.open + '</b><small>' + gpE(gpT('open · was ', 'खुली · पहले ') + t.was) + '</small></span><span class="gp-bar"><i style="width:' + pct + '%"></i></span><small class="gp-fn">' + gpE(nf + gpFs(nf) + (nb ? ' · ' + nb + gpT(nb === 1 ? ' block' : ' blocks', ' ब्लॉक') : '')) + '</small>' + chip + '</button>'; });
+    h += '<button type="button" class="gp-card" style="--c:' + c[3] + ';--l:' + c[4] + '" onclick="_gp.cat=\'' + c[0] + '\';_gp.pg=1;gpRender()"><i class="gp-band"></i><span class="gp-cn">' + gpE(gpT(c[1], c[2])) + '</span><span class="gp-num"><b>' + t.open + '</b><small>' + gpE(gpT('open · was ', 'खुली · पहले ') + t.was) + '</small></span><span class="gp-bar"><i style="width:' + pct + '%"></i></span><small class="gp-fn">' + gpE(nf + gpFs(nf) + (nb ? ' · ' + nb + gpT(nb === 1 ? ' block' : ' blocks', ' ब्लॉक') : '')) + '</small>' + chip + '</button>'; });
   h += '</div>';
   var a = 0, l = 0, f = 0; D.groups.forEach(function (g) { var n = Object.keys(g.facs).length; if (g.route === 'A') a += n; else if (g.route === 'L') l += n; else f += n; });
   h += '<div class="gp-who"><b>' + gpE(gpT('Who has to act', 'किसे करना है')) + '</b><span><b>' + gpE(gpT('Arrange', 'व्यवस्था')) + '</b> ' + a + gpE(gpT(' · Block / District', ' · ब्लॉक / ज़िला')) + '</span><span><b>' + gpE(gpT('Learn', 'सीखना')) + '</b> ' + l + gpE(gpT(' · training', ' · प्रशिक्षण')) + '</span><span><b>' + gpE(gpT('Record / Practise', 'दर्ज / अभ्यास')) + '</b> ' + f + gpE(gpT(' · the facility', ' · केंद्र')) + '</span>'
     + '<button type="button" class="gp-lnk" onclick="gpXlsx(this)"><i class="ti ti-download"></i> ' + gpE(gpT('Needs list (Excel)', 'ज़रूरतों की सूची (Excel)')) + '</button></div>';
   var CO = {}; GP_CATS.forEach(function (c, i) { CO[c[0]] = i; });
   var need = D.groups.filter(function (g) { return g.needs; }).sort(function (x, y) { return (y.upd - x.upd) || (CO[x.cat] - CO[y.cat]) || (Object.keys(y.facs).length - Object.keys(x.facs).length); });
-  h += '<h2 class="gp-h2">' + gpE(gpT('Needs a decision', 'निर्णय बाकी') + ' · ' + need.length) + '</h2>';
-  h += need.length ? gpGroupTable(need.slice(0, _gp.allNeed ? 400 : 12), can, true) + (need.length > 12 && !_gp.allNeed ? '<button type="button" class="gp-lnk" onclick="_gp.allNeed=1;gpRender()">' + gpE(gpT('See all ', 'सभी देखें ') + need.length) + ' ›</button>' : '')
-    : '<div class="nfo-empty sm">' + gpE(gpT('Nothing waits for a decision.', 'कोई निर्णय बाकी नहीं।')) + '</div>';
+  h += '<h2 class="gp-h2" id="gp-need">' + gpE(gpT('Needs a decision', 'निर्णय बाकी') + ' · ' + need.length) + '</h2>';
+  if (!need.length) return h + '<div class="nfo-empty sm">' + gpE(gpT('Nothing waits for a decision.', 'कोई निर्णय बाकी नहीं।')) + '</div>';
+  h += gpFiltHTML(need, true); var L = gpFilt(need, true);
+  return h + gpPaged(L, function (P) { return gpGroupTable(P, can, true); });
   return h;
+}
+// filters for the item tables: facility (and gap type on the needs list), 15 rows at a time
+function gpFilt(list, byType) { return list.filter(function (g) { return (!_gp.fFac || g.facs[_gp.fFac]) && (!byType || !_gp.fCat || g.cat === _gp.fCat); }); }
+function gpFiltHTML(list, byType) {
+  var F = scMasterFacilities || {}, fc = {}; list.forEach(function (g) { if (byType && _gp.fCat && g.cat !== _gp.fCat) return; Object.keys(g.facs).forEach(function (c) { fc[c] = (fc[c] || 0) + 1; }); });
+  var codes = Object.keys(fc).sort(function (a, b) { return String((F[a] || {}).name || a).localeCompare(String((F[b] || {}).name || b)); });
+  if (_gp.fFac && !fc[_gp.fFac]) codes.unshift(_gp.fFac);
+  var h = '<div class="gp-filt"><label>' + gpE(gpT('Facility', 'केंद्र')) + ' <select onchange="_gp.fFac=this.value;_gp.pg=1;gpRender()"><option value="">' + gpE(gpT('All facilities', 'सभी केंद्र')) + ' (' + codes.length + ')</option>'
+    + codes.map(function (c) { return '<option value="' + gpE(c) + '"' + (_gp.fFac === c ? ' selected' : '') + '>' + gpE(((F[c] || {}).name || c) + ((F[c] || {}).block ? ' · ' + F[c].block : '') + ' (' + (fc[c] || 0) + ')') + '</option>'; }).join('') + '</select></label>';
+  if (byType) { var ct = {}; list.forEach(function (g) { if (!_gp.fFac || g.facs[_gp.fFac]) ct[g.cat] = (ct[g.cat] || 0) + 1; });
+    var all = Object.keys(ct).reduce(function (n, k) { return n + ct[k]; }, 0);
+    h += '<div class="gp-chips"><button type="button" class="' + (!_gp.fCat ? 'on' : '') + '" onclick="_gp.fCat=\'\';_gp.pg=1;gpRender()">' + gpE(gpT('All types', 'सभी प्रकार') + ' ' + all) + '</button>'
+      + GP_CATS.filter(function (c) { return ct[c[0]]; }).map(function (c) { return '<button type="button" class="' + (_gp.fCat === c[0] ? 'on' : '') + '" onclick="_gp.fCat=\'' + c[0] + '\';_gp.pg=1;gpRender()"><i class="gp-dot" style="background:' + c[3] + '"></i>' + gpE(gpT(c[1], c[2]).split(' ')[0] + ' ' + ct[c[0]]) + '</button>'; }).join('') + '</div>'; }
+  return h + '</div>';
+}
+function gpPaged(L, draw) {
+  if (!L.length) return '<div class="nfo-empty sm">' + gpE(gpT('Nothing for this filter.', 'इस फ़िल्टर में कुछ नहीं।')) + '</div>';
+  var n = Math.min(L.length, 15 * (_gp.pg || 1));
+  return draw(L.slice(0, n)) + '<div class="gp-more"><small class="gp-sm">' + gpE(gpT('Showing ', 'दिख रहे ') + n + gpT(' of ', ' / ') + L.length) + '</small>' + (n < L.length ? '<button type="button" class="gp-btn o" onclick="_gp.pg=(_gp.pg||1)+1;gpRender()">' + gpE(gpT('Show 15 more', '15 और दिखाएँ')) + '</button>' : '') + '</div>';
 }
 function gpFacList(codes) { var F = scMasterFacilities || {}; var n = codes.map(function (c) { return String((F[c] || {}).name || c).replace(/^(Demo )?(AAM-)?(SC|HSC)[- ]*/i, ''); }); return n.slice(0, 4).join(', ') + (n.length > 4 ? ' +' + (n.length - 4) : ''); }
 function gpBlkTxt(codes) { var F = scMasterFacilities || {}, b = {}; codes.forEach(function (c) { var k = (F[c] || {}).block || '—'; b[k] = (b[k] || 0) + 1; }); return Object.keys(b).map(function (k) { return k + ' ' + b[k]; }).join(' · '); }
@@ -47554,9 +47588,9 @@ function gpGroupTable(list, can, needMode) {
 }
 function gpCatHTML(cat, can) {
   var D = gpData(), t = D.T[cat], c = gpCat(cat), G = D.groups.filter(function (g) { return g.cat === cat; }).sort(function (x, y) { return (y.needs - x.needs) || (Object.keys(y.facs).length - Object.keys(x.facs).length); });
-  var h = '<button type="button" class="gp-back" onclick="_gp.cat=\'\';gpRender()"><i class="ti ti-arrow-left"></i> ' + gpE(gpT('Gaps by type', 'प्रकार अनुसार कमियाँ')) + '</button>'
+  var h = '<button type="button" class="gp-back" onclick="_gp.cat=\'\';_gp.pg=1;gpRender()"><i class="ti ti-arrow-left"></i> ' + gpE(gpT('Gaps by type', 'प्रकार अनुसार कमियाँ')) + '</button>'
     + '<div class="gp-ch" style="--c:' + c[3] + '"><i></i><div><h2>' + gpE(gpT(c[1], c[2])) + '</h2><small>' + gpE(t.open + gpT(' open gaps · ', ' खुली कमियाँ · ') + Object.keys(t.facs).length + gpT((Object.keys(t.facs).length === 1 ? ' facility' : ' facilities') + ' · was ', ' केंद्र · पहले ') + t.was) + '</small></div></div>';
-  h += G.length ? gpGroupTable(G, can) : '<div class="nfo-empty sm">' + gpE(gpT('No open gaps of this type.', 'इस प्रकार की कोई खुली कमी नहीं।')) + '</div>';
+  h += G.length ? gpFiltHTML(G, false) + gpPaged(gpFilt(G, false), function (P) { return gpGroupTable(P, can); }) : '<div class="nfo-empty sm">' + gpE(gpT('No open gaps of this type.', 'इस प्रकार की कोई खुली कमी नहीं।')) + '</div>';
   var F = scMasterFacilities || {}, rows = Object.keys(t.facs).sort(function (a, b) { return t.facs[b] - t.facs[a]; }).slice(0, 8);
   if (rows.length) h += '<h2 class="gp-h2">' + gpE(gpT('Facilities with the most open gaps of this type', 'इस प्रकार की सबसे ज़्यादा कमियों वाले केंद्र')) + '</h2><div class="gp-tw"><table class="gp-t"><thead><tr><th>' + gpE(gpT('Facility', 'केंद्र')) + '</th><th>' + gpE(gpT('Block', 'ब्लॉक')) + '</th><th>' + gpE(gpT('Open', 'खुली')) + '</th><th></th></tr></thead><tbody>'
     + rows.map(function (code) { var f = F[code] || {}; return '<tr><td><b>' + gpE(f.name || code) + '</b></td><td>' + gpE(f.block || '—') + '</td><td>' + t.facs[code] + '</td><td class="gp-r"><button type="button" class="gp-lnk" onclick="scDrillIn(\'' + gpJ(code) + '\')">' + gpE(gpT('Open facility', 'केंद्र खोलें')) + ' ›</button></td></tr>'; }).join('') + '</tbody></table></div>';
@@ -47653,7 +47687,7 @@ function gpTrainRows(codes) {
       d.cps.forEach(function (cp, ci) { var S = blsSlots(cp, ctx.flags).filter(function (s) { return s.ty === 'train'; }); if (!S.length) return;
         S.forEach(function (s) { (s.items || []).forEach(function (it, i) { var key = cp.id + '|' + s.id + '|' + i, r = R[key] || (R[key] = { key: key, cp: cp.id, sid: s.id, j: i, t: String(it.n || ''), own: s.own, done: 0, not: 0, people: [], na: 0 });
           Object.keys(ctx.staff || {}).forEach(function (m) { var st = ctx.staff[m] || {}; if (st.disabled || !blsOwnerOK(s.own, st.role, ctx.present)) return;
-            var cur = gpTrainState(P, m, f.progId, cp, di, ci, s, i); if (cur === 'x') { r.na++; return; } if (cur === 'y') r.done++; else if (cur === 'n') { r.not++; r.people.push({ code: code, mob: m, name: st.name || m, role: st.role }); } }); }); }); }); }
+            var cur = gpTrainState(P, m, f.progId, cp, di, ci, s, i); if (cur === 'x') { r.na++; return; } var pp = { code: code, mob: m, name: st.name || st.role || gpT('Staff', 'स्टाफ़'), role: st.role || '', st: cur }; (r.all = r.all || []).push(pp); if (cur === 'y') r.done++; else if (cur === 'n') { r.not++; r.people.push(pp); } }); }); }); }); }
   });
   return Object.keys(R).map(function (k) { return R[k]; });
 }
@@ -47666,21 +47700,43 @@ function gpTrainState(P, m, progId, cp, di, ci, s, i) {
   if (v == null) return null; return blsItemState(s, v, i);
 }
 function gpTrainHTML() {
-  var codes = gpCodes().filter(gpInBlk), R = gpTrainRows(codes).filter(function (r) { return r.done + r.not; }), can = gpCanDecide();
+  var all = gpCodes().filter(gpInBlk), F = scMasterFacilities || {}, can = gpCanDecide(), view = _gp.tv || 't';
+  if (_gp.fFac && all.indexOf(_gp.fFac) < 0) _gp.fFac = '';
+  var codes = _gp.fFac ? [_gp.fFac] : all, R = gpTrainRows(codes).filter(function (r) { return r.done + r.not; });
+  var h = '<div class="gp-info">' + gpE(gpT('From the Sub-Centre checklist itself: C-020 CHO · C-021 ANM and MPW · C-022 ASHA · C-023 all staff. Each staff member answers them in the baseline; fixes and the end-line update them.', 'उप-केंद्र चेकलिस्ट से: C-020 CHO · C-021 ANM और MPW · C-022 ASHA · C-023 सभी स्टाफ़।')) + '</div>';
+  h += '<div class="gp-filt"><div class="gp-chips gp-seg">' + [['t', gpT('By training', 'प्रशिक्षण अनुसार')], ['s', gpT('By staff', 'स्टाफ़ अनुसार')]].map(function (v) { return '<button type="button" class="' + (view === v[0] ? 'on' : '') + '" onclick="_gp.tv=\'' + v[0] + '\';_gp.pg=1;gpRender()">' + gpE(v[1]) + '</button>'; }).join('') + '</div>'
+    + (all.length > 1 ? '<label>' + gpE(gpT('Facility', 'केंद्र')) + ' <select onchange="_gp.fFac=this.value;_gp.pg=1;gpRender()"><option value="">' + gpE(gpT('All facilities', 'सभी केंद्र')) + ' (' + all.length + ')</option>' + all.slice().sort(function (a, b) { return String((F[a] || {}).name || a).localeCompare(String((F[b] || {}).name || b)); }).map(function (c) { return '<option value="' + gpE(c) + '"' + (_gp.fFac === c ? ' selected' : '') + '>' + gpE(((F[c] || {}).name || c) + ((F[c] || {}).block ? ' · ' + F[c].block : '')) + '</option>'; }).join('') + '</select></label>' : '')
+    + (view === 's' ? '<label>' + gpE(gpT('Role', 'भूमिका')) + ' <select onchange="_gp.fRole=this.value;_gp.pg=1;gpRender()"><option value="">' + gpE(gpT('All roles', 'सभी भूमिकाएँ')) + '</option>' + ['CHO', 'ANM', 'MPW', 'ASHA'].map(function (r) { return '<option' + (_gp.fRole === r ? ' selected' : '') + '>' + r + '</option>'; }).join('') + '</select></label>' : '') + '</div>';
+  if (!R.length) return h + '<div class="nfo-empty sm">' + gpE(gpT('No training answers yet — they come from the baseline.', 'अभी कोई उत्तर नहीं — ये बेसलाइन से आते हैं।')) + '</div>';
+  if (view === 's') return h + gpTrainStaffHTML(R, can);
   R.sort(function (a, b) { return (b.not / Math.max(1, b.done + b.not)) - (a.not / Math.max(1, a.done + a.not)); });
   var who = function (o) { return o === 'ALL' || !o ? gpT('All staff', 'सभी स्टाफ़') : String(o).replace(/\+/g, ', '); };
-  return '<div class="gp-info">' + gpE(gpT('From the Sub-Centre checklist itself: C-020 CHO · C-021 ANM and MPW · C-022 ASHA · C-023 all staff. Each staff member answers them in the baseline; fixes and the end-line update them.', 'उप-केंद्र चेकलिस्ट से: C-020 CHO · C-021 ANM और MPW · C-022 ASHA · C-023 सभी स्टाफ़।')) + '</div>'
-    + (R.length ? '<div class="gp-tw"><table class="gp-t"><thead><tr><th>' + gpE(gpT('Training', 'प्रशिक्षण')) + '</th><th>' + gpE(gpT('Who must have it', 'किसके लिए')) + '</th><th>' + gpE(gpT('Trained', 'प्रशिक्षित')) + '</th><th>' + gpE(gpT('Not yet', 'अभी नहीं')) + '</th><th>' + gpE(gpT('Next batch', 'अगला बैच')) + '</th><th></th></tr></thead><tbody>'
-      + R.map(function (r) { var tot = r.done + r.not, p = Math.round(r.done * 100 / Math.max(1, tot)), bt = gpTrainBatch(r.key);
-        return '<tr><td><b>' + gpE(r.t) + '</b><small class="gp-sm">' + gpE(r.cp) + '</small></td><td>' + gpE(who(r.own)) + '</td><td>' + r.done + gpE(gpT(' of ', ' में से ')) + tot + ' · ' + p + '%<span class="gp-bar b"><i style="width:' + p + '%"></i></span></td><td><b>' + r.not + '</b></td><td>' + (bt ? '<span class="gp-st b">' + gpE(gpDay(bt.due) + (bt.place ? ' · ' + bt.place : '')) + '</span>' : '—') + '</td><td class="gp-r">' + (can && r.not ? '<button type="button" class="gp-btn" onclick="gpTrainPlan(\'' + gpJ(r.key) + '\')">' + gpE(gpT('Plan a batch', 'बैच तय करें')) + '</button>' : '') + '</td></tr>'; }).join('')
-      + '</tbody></table></div>' : '<div class="nfo-empty sm">' + gpE(gpT('No training answers yet — they come from the baseline.', 'अभी कोई उत्तर नहीं — ये बेसलाइन से आते हैं।')) + '</div>');
+  return h + gpPaged(R, function (P) { return '<div class="gp-tw"><table class="gp-t"><thead><tr><th>' + gpE(gpT('Training', 'प्रशिक्षण')) + '</th><th>' + gpE(gpT('Who must have it', 'किसके लिए')) + '</th><th>' + gpE(gpT('Trained', 'प्रशिक्षित')) + '</th><th>' + gpE(gpT('Not yet', 'अभी नहीं')) + '</th><th>' + gpE(gpT('Next batch', 'अगला बैच')) + '</th><th></th></tr></thead><tbody>'
+      + P.map(function (r) { var tot = r.done + r.not, p = Math.round(r.done * 100 / Math.max(1, tot)), bt = gpTrainBatch(r.key);
+        return '<tr><td><b>' + gpE(r.t) + '</b><small class="gp-sm">' + gpE(r.cp) + '</small></td><td>' + gpE(who(r.own)) + '</td><td>' + r.done + gpE(gpT(' of ', ' में से ')) + tot + ' · ' + p + '%<span class="gp-bar b"><i style="width:' + p + '%"></i></span></td><td><b>' + r.not + '</b>' + (r.not ? '<small class="gp-sm">' + gpE(r.people.slice(0, 3).map(function (x) { return String(x.name).split(' ')[0] + ' (' + x.role + ')'; }).join(', ') + (r.not > 3 ? ' +' + (r.not - 3) : '')) + '</small>' : '') + '</td><td>' + (bt ? '<span class="gp-st b">' + gpE(gpDay(bt.due) + (bt.place ? ' · ' + bt.place : '')) + '</span>' : '—') + '</td><td class="gp-r">' + (can && r.not ? '<button type="button" class="gp-btn" onclick="gpTrainPlan(\'' + gpJ(r.key) + '\')">' + gpE(gpT('Plan a batch', 'बैच तय करें')) + '</button>' : '') + '</td></tr>'; }).join('')
+      + '</tbody></table></div>'; });
+}
+// By staff: each person, how many of their mandated trainings are done, and which are not yet
+function gpTrainStaffHTML(R, can) {
+  var F = scMasterFacilities || {}, S = {};
+  R.forEach(function (r) { (r.all || []).forEach(function (p) { var k = p.code + '|' + p.mob, x = S[k] || (S[k] = { code: p.code, name: p.name, role: p.role, done: 0, not: [], na: 0 }); if (p.st === 'y') x.done++; else if (p.st === 'n') x.not.push(r); else x.na++; }); });
+  var L = Object.keys(S).map(function (k) { return S[k]; }).filter(function (x) { return !_gp.fRole || x.role === _gp.fRole; })
+    .sort(function (a, b) { return (b.not.length - a.not.length) || String(a.name).localeCompare(String(b.name)); });
+  var tr = L.reduce(function (n, x) { return n + (!x.not.length && x.done ? 1 : 0); }, 0);
+  return '<p class="gp-sub">' + gpE(L.length + gpT(' staff · ', ' स्टाफ़ · ') + tr + gpT(' have all their mandated trainings', ' के सभी अनिवार्य प्रशिक्षण पूरे')) + '</p>'
+    + gpPaged(L, function (P) { return '<div class="gp-tw"><table class="gp-t"><thead><tr><th>' + gpE(gpT('Staff', 'स्टाफ़')) + '</th><th>' + gpE(gpT('Facility', 'केंद्र')) + '</th><th>' + gpE(gpT('Trained', 'प्रशिक्षित')) + '</th><th>' + gpE(gpT('Not yet', 'अभी नहीं')) + '</th></tr></thead><tbody>'
+      + P.map(function (x) { var tot = x.done + x.not.length, p = Math.round(x.done * 100 / Math.max(1, tot)), f = F[x.code] || {};
+        return '<tr><td><b>' + gpE(x.name) + '</b><small class="gp-sm">' + gpE(x.role) + '</small></td><td>' + gpE(f.name || x.code) + '<small class="gp-sm">' + gpE(f.block || '') + '</small></td><td>' + (tot ? x.done + gpE(gpT(' of ', ' में से ')) + tot + ' · ' + p + '%<span class="gp-bar b"><i style="width:' + p + '%"></i></span>' : '—') + (x.na ? '<small class="gp-sm">' + gpE(x.na + gpT(' not answered yet', ' का उत्तर बाकी')) + '</small>' : '') + '</td><td>'
+          + (x.not.length ? '<div class="gp-tchips">' + x.not.map(function (r) { var bt = gpTrainBatch(r.key), lab = r.t + (bt ? ' · ' + gpDay(bt.due) : '');
+              return can ? '<button type="button" class="gp-tc' + (bt ? ' b' : '') + '" title="' + gpE(gpT('Plan a batch for this facility', 'इस केंद्र के लिए बैच तय करें')) + '" onclick="gpTrainPlan(\'' + gpJ(r.key) + '\',\'' + gpJ(x.code) + '\')">' + gpE(lab) + '</button>' : '<span class="gp-tc' + (bt ? ' b' : '') + '">' + gpE(lab) + '</span>'; }).join('') + '</div>'
+            : x.done ? '<span class="gp-st g">' + gpE(gpT('All done', 'सभी पूरे')) + '</span>' : '<span class="gp-st n">' + gpE(gpT('Not answered yet', 'अभी उत्तर नहीं')) + '</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>'; });
 }
 function gpTrainBatch(key) { var best = null; Object.keys(_gp.dec).forEach(function (code) { var D = _gp.dec[code] || {}; Object.keys(D).forEach(function (id) { var d = D[id]; if (d && d.kind === 'train' && d.tkey === key && d.st !== 'closed' && d.due >= scTodayStr() && (!best || d.due < best.due)) best = d; }); }); return best; }
-function gpTrainPlan(key) {
+function gpTrainPlan(key, only) {
   var codes = gpCodes().filter(gpInBlk), r = gpTrainRows(codes).filter(function (x) { return x.key === key; })[0]; if (!r) return;
   var facs = {}; r.people.forEach(function (p) { var x = facs[p.code] || (facs[p.code] = { code: p.code, owners: [], cp: { id: r.cp }, sid: r.sid, j: r.j }); x.owners.push(p.mob); });
   var g = { gkey: r.cp + '|' + r.sid + '|' + r.j, cat: 'know', route: 'L', t: r.t, cp: { id: r.cp }, sid: r.sid, j: r.j, facs: facs, dec: {}, nodec: Object.keys(facs).length, tkey: key };
-  _gp.sel = {}; Object.keys(facs).forEach(function (c) { _gp.sel[c] = 1; });
+  _gp.sel = {}; Object.keys(facs).forEach(function (c) { if (!only || c === only) _gp.sel[c] = 1; });
   _gp.dg = { g: g, kind: 'train', due: '', place: '', note: '', edited: false, tkey: key }; gpDecPaint();
 }
 // ── Excel: needs list, training needs, gaps by type, decisions ──
@@ -47693,7 +47749,7 @@ async function gpXlsx(btn) {
     codes.forEach(function (code) { var v = gpFac(code); if (!v) return; var f = v.f, cnt = {};
       v.items.forEach(function (x) { if (!x.open || x.cat === 'train') return; cnt[x.cat] = (cnt[x.cat] || 0) + 1; var d = gpDecOf(code, x.gkey);
         if (x.route === 'A' || GP_UP[x.cat]) need.push([gpCat(x.cat)[1], x.t, x.cp.id, f.name || code, f.block || '', RT[x.route] || '', d ? gpDecTxt(d).split(' · ')[0] : '', d ? d.byRole : '', d && d.due || '', d ? (gpLate(d) ? 'Late' : gpStTxt(d)) : '']);
-        else if (x.route === 'L' || x.cat === 'know') learn.push([x.t, x.cp.id, f.name || code, f.block || '', (x.owners || []).map(function (m) { var s = (f.staff || {})[m] || {}; return (s.name || m) + ' (' + (s.role || '') + ')'; }).join(', '), d ? gpDecTxt(d).split(' · ')[0] : '', d && d.due || '']); });
+        else if (x.route === 'L' || x.cat === 'know') learn.push([x.t, x.cp.id, f.name || code, f.block || '', (x.owners || []).map(function (m) { var s = (f.staff || {})[m] || {}; return (s.name || s.role || 'Staff') + ' (' + (s.role || '') + ')'; }).join(', '), d ? gpDecTxt(d).split(' · ')[0] : '', d && d.due || '']); });
       all.push([f.name || code, f.block || ''].concat(GP_CATS.map(function (c) { return cnt[c[0]] || 0; }))); });
     var tr = [['Training', 'Checkpoint', 'Who must have it', 'Trained', 'Not yet', 'Not yet: who']]; gpTrainRows(codes).forEach(function (r) { tr.push([r.t, r.cp, r.own || 'ALL', r.done, r.not, r.people.map(function (p) { return p.name + ' (' + p.role + ', ' + (((F[p.code] || {}).name) || p.code) + ')'; }).join('; ')]); });
     var dec = [['Date', 'Type', 'Item', 'Decision', 'Due', 'By', 'Facility', 'Block', 'Status', 'Message']];
@@ -47710,7 +47766,7 @@ async function gpXlsx(btn) {
 
 // ── open / menu ──
 async function gpOpen(force) {
-  _gp.cache = force ? {} : _gp.cache; await gpLoadCan(); await gpLoadDec(gpCodes(), !!force); gpRender();
+  _gp.cache = force ? {} : _gp.cache; if (force) _gp.reCan = 1; await gpLoadCan(); await gpLoadDec(gpCodes(), !!force); gpRender();
 }
 (function () {
   if (typeof nfAdminItems !== 'function') return;
@@ -47726,7 +47782,7 @@ async function gpOpen(force) {
 // ── one-facility report: gaps by type and the action plan from the fixes (GD4) ──
 function gpRptHTML(code) {
   var v = gpFac(code); if (!v) return '';
-  var E = scEsc, T = {}, plan = [], today = scTodayStr(), F = v.f || {}, nm = function (m) { var s = (F.staff || {})[m] || {}; return (s.name || m) + (s.role ? ' (' + s.role + ')' : ''); };
+  var E = scEsc, T = {}, plan = [], today = scTodayStr(), F = v.f || {}, nm = function (m) { var s = (F.staff || {})[m] || {}; return (s.name || s.role || 'Staff') + (s.role ? ' (' + s.role + ')' : ''); };
   var RT = { A: 'Block / District', L: 'Training', R: 'Facility · record', P: 'Facility · practise' };
   GP_CATS.forEach(function (c) { T[c[0]] = { was: 0, open: 0, dec: 0 }; });
   v.items.forEach(function (x) { if (x.cat === 'train') return; var t = T[x.cat]; if (!t) return; if (x.was) t.was++; if (!x.open) return; t.open++;
@@ -47790,7 +47846,7 @@ function gpfMsgHTML(d, opts) {
   else if (mine && d.kind === 'supply') acts = '<div class="gpf-acts"><button type="button" onclick="gpfAnswer(' + J(d.id) + ',\'received\')">' + gpE(gpT('Received', 'मिल गया')) + '</button>' + (st === 'notyet' ? '' : '<button type="button" class="o" onclick="gpfAnswer(' + J(d.id) + ',\'notyet\')">' + gpE(gpT('Not received yet', 'अभी नहीं मिला')) + '</button>') + '</div>' + (st === 'notyet' ? '<span class="gpf-late">' + gpE(gpT('You said not received yet · ', 'आपने बताया अभी नहीं मिला · ') + gpDay(String((d.rx || {}).at || '').slice(0, 10))) + '</span>' : '');
   else if (mine && d.kind === 'train') acts = '<div class="gpf-acts"><button type="button" class="o" onclick="gpfAnswer(' + J(d.id) + ',\'noted\')">' + gpE(gpT('Noted', 'नोट किया')) + '</button></div>';
   else if (mine && d.kind === 'fac') acts = '<div class="gpf-acts"><button type="button" onclick="gpfAnswer(' + J(d.id) + ',\'done\')">' + gpE(gpT('Done', 'हो गया')) + '</button></div>';
-  else if (!mine && (d.kind === 'supply' || d.kind === 'fac' || d.kind === 'train')) { var nm = Object.keys(d.mobs || {}).map(function (m) { return String(((gpfF().staff || {})[m] || {}).name || m).split(' ')[0]; }).join(', '); acts = '<span class="gpf-who">' + gpE(gpT('For ', 'इनके लिए: ') + (nm || '—') + (st === 'notyet' ? gpT(' · not received yet', ' · अभी नहीं मिला') : '')) + '</span>'; }
+  else if (!mine && (d.kind === 'supply' || d.kind === 'fac' || d.kind === 'train')) { var nm = Object.keys(d.mobs || {}).map(function (m) { return String(((gpfF().staff || {})[m] || {}).name || ((gpfF().staff || {})[m] || {}).role || 'Staff').split(' ')[0]; }).join(', '); acts = '<span class="gpf-who">' + gpE(gpT('For ', 'इनके लिए: ') + (nm || '—') + (st === 'notyet' ? gpT(' · not received yet', ' · अभी नहीं मिला') : '')) + '</span>'; }
   var late = gpLate(d) ? '<span class="gpf-late">' + gpE(gpT('Past the date · ', 'तारीख़ निकल गई · ') + gpDay(d.due)) + '</span>' : '';
   return '<div class="gpf-m"><div class="gpf-k"><span class="gpf-tg" style="--c:' + c[3] + ';--l:' + c[4] + '">' + gpE(d.kind === 'train' ? gpT('TRAINING', 'प्रशिक्षण') : gpCatName(d.cat).split(' ')[0].toUpperCase()) + '</span><small>' + gpE(gpfLevel(d) + ' · ' + gpfWhen(d)) + '</small>' + (opts.isNew ? '<span class="gpf-new">' + gpE(gpT('new', 'नया')) + '</span>' : '') + '</div>'
     + '<span>' + gpE(hi && d.msgHi ? d.msgHi : d.msg) + '</span>' + late + acts + '</div>';
@@ -47852,7 +47908,7 @@ function gpfGapsOpen() {
   var code = choState.facilityCode, v = gpFac(code, gpfP(), gpfF()), me = gpfMe(); if (!v) return;
   var ov = document.getElementById('gpf-gaps'); if (!ov) { ov = document.createElement('div'); ov.id = 'gpf-gaps'; ov.className = 'gp-ov'; document.body.appendChild(ov); }
   var by = {}, was = 0, open = 0; v.items.forEach(function (x) { if (x.cat === 'train') return; if (x.was) was++; if (!x.open) return; open++; (by[x.cat] = by[x.cat] || []).push(x); });
-  var nm = function (m) { return String(((gpfF().staff || {})[m] || {}).name || m).split(' ')[0]; };
+  var nm = function (m) { return String(((gpfF().staff || {})[m] || {}).name || ((gpfF().staff || {})[m] || {}).role || 'Staff').split(' ')[0]; };
   var h = GP_CATS.map(function (c) { var L = by[c[0]] || [], mine = L.filter(function (x) { return (x.owners || []).indexOf(me) >= 0; }).length, op = _gpf.open === c[0];
     var row = '<button type="button" class="gpf-r" style="width:100%;background:none;border:0;border-top:1px solid #EEF2F0;cursor:pointer;font:inherit;text-align:left;color:inherit" onclick="_gpf.open=_gpf.open===\'' + c[0] + '\'?\'\':\'' + c[0] + '\';gpfGapsOpen()"><i style="background:' + c[3] + '"></i><span style="flex:1">' + gpE(gpT(c[1], c[2])) + '</span>' + (mine ? '<span class="gpf-me">' + gpE(gpT('Mine ', 'मेरी ') + mine) + '</span>' : '') + '<b>' + L.length + '</b></button>';
     if (!op || !L.length) return row;
