@@ -6,10 +6,11 @@
 // • Nothing else is touched: Firebase database / sign-in / functions, App Check, Razorpay, WhatsApp, the card page.
 // Emergency switch: open the app with ?nosw=reset (removes this worker and its caches on that phone), or publish a sw.js
 // that only unregisters itself.
-const BUILD = "17e119962aa3";
+const BUILD = "c63790ed959f";
 const ASSETS = [
  "assets/data-sc-bl-data.6ea4835e81.js",
  "assets/data-sc-days.f202fca2e5.js",
+ "assets/data-sc-gap-names.c79f39fc35.js",
  "assets/data-sc-kq-extra.6f7a99fbe2.js",
  "assets/data-sc-line-cards.11d4444c9d.js",
  "assets/dept-admin.ee8d5ffab0.js",
@@ -67,7 +68,7 @@ const ASSETS = [
  "assets/sc-endline.d2f4ae3440.js",
  "assets/sc-fadm.386da48b04.css",
  "assets/sc-fadm.6e92f59dd3.js",
- "assets/sc-gaps-fac.39917f7fa8.js",
+ "assets/sc-gaps-fac.1edada7ed1.js",
  "assets/sc-gaps.8a4a1631c2.js",
  "assets/sc-graduation.2d4cb1b4d3.js",
  "assets/sc-healsol-view.fdd1503355.js",
@@ -133,8 +134,8 @@ const ASSETS = [
  "assets/shared-fac-ready.d54ea4bd70.js",
  "assets/shared-fac-sc.5e2a4ee502.js",
  "assets/shared-freebl.5fc4b02137.js",
- "assets/shared-gaps-over.2cdd8cc85d.js",
- "assets/shared-gaps.2d935431d6.js",
+ "assets/shared-gaps-over.b889951a7c.js",
+ "assets/shared-gaps.b08dbf1e95.js",
  "assets/shared-gaps.e6df13f248.css",
  "assets/shared-getapp.8fe42b80ef.js",
  "assets/shared-hide-demo-ui.4b2f5a9239.js",
