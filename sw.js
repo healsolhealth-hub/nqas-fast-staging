@@ -6,7 +6,7 @@
 // • Nothing else is touched: Firebase database / sign-in / functions, App Check, Razorpay, WhatsApp, the card page.
 // Emergency switch: open the app with ?nosw=reset (removes this worker and its caches on that phone), or publish a sw.js
 // that only unregisters itself.
-const BUILD = "710a952628fd";
+const BUILD = "17e119962aa3";
 const ASSETS = [
  "assets/data-sc-bl-data.6ea4835e81.js",
  "assets/data-sc-days.f202fca2e5.js",
@@ -62,7 +62,7 @@ const ASSETS = [
  "assets/sc-cp-progress.02e5f35df1.js",
  "assets/sc-cross-cutting.74584f8128.js",
  "assets/sc-day-placement.b8f73a27ff.js",
- "assets/sc-district.94320f56ac.js",
+ "assets/sc-district.63f86601f9.js",
  "assets/sc-endline.3a0c2b5e18.css",
  "assets/sc-endline.d2f4ae3440.js",
  "assets/sc-fadm.386da48b04.css",
@@ -77,9 +77,9 @@ const ASSETS = [
  "assets/sc-impl-fix.8fa85e9060.js",
  "assets/sc-implementation.d8e703e421.js",
  "assets/sc-laptop.3b958233dd.css",
- "assets/sc-laptop.5637a7ba37.js",
+ "assets/sc-laptop.fefcdcaa9c.js",
  "assets/sc-linked-checks.0eddd56dc9.js",
- "assets/sc-links.97c266978d.js",
+ "assets/sc-links.6dc1f8ad67.js",
  "assets/sc-links.e145d9c6bb.css",
  "assets/sc-login-3tier.2facd72da9.js",
  "assets/sc-looks-met.c2aaaff056.js",
@@ -97,6 +97,7 @@ const ASSETS = [
  "assets/sc-setup-start.5b2cf96864.js",
  "assets/sc-staff-app.4f4b2c6a3d.css",
  "assets/sc-staff-app.ca13af0a06.js",
+ "assets/sc-state-admin.d8bd2d7be4.js",
  "assets/sc-summary.15830c67e5.js",
  "assets/sc-today-impl.1b634cd4f6.css",
  "assets/sc-today-impl.a975b6cbcb.js",
@@ -122,7 +123,7 @@ const ASSETS = [
  "assets/shared-cert.8c83cc40b9.js",
  "assets/shared-content-shell.afbafa0c3e.css",
  "assets/shared-content-shell.ba4570feab.js",
- "assets/shared-dashboards.8d4cbd6a3a.js",
+ "assets/shared-dashboards.451b659e65.js",
  "assets/shared-dashboards.9030b996af.css",
  "assets/shared-day-score.6043d84372.js",
  "assets/shared-demo.f28f4a1c7f.js",
@@ -133,8 +134,8 @@ const ASSETS = [
  "assets/shared-fac-sc.5e2a4ee502.js",
  "assets/shared-freebl.5fc4b02137.js",
  "assets/shared-gaps-over.2cdd8cc85d.js",
- "assets/shared-gaps.426c887ce0.css",
- "assets/shared-gaps.63f33b594e.js",
+ "assets/shared-gaps.2d935431d6.js",
+ "assets/shared-gaps.e6df13f248.css",
  "assets/shared-getapp.8fe42b80ef.js",
  "assets/shared-hide-demo-ui.4b2f5a9239.js",
  "assets/shared-hindi-admin.a43e18db13.js",
@@ -143,8 +144,8 @@ const ASSETS = [
  "assets/shared-hs-home.8bbbf957dc.js",
  "assets/shared-hs-home.f2fa190596.css",
  "assets/shared-hs-pages.69e3f4fdd7.js",
+ "assets/shared-hs-people.22bce8cd3f.js",
  "assets/shared-hs-people.27b03a54f6.css",
- "assets/shared-hs-people.9db514dd1d.js",
  "assets/shared-hs-roles.d381b3e930.js",
  "assets/shared-hs-settings.f1365f98fb.js",
  "assets/shared-impact.4b45f1ae2f.js",

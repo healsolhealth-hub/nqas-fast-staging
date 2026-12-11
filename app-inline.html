@@ -12463,9 +12463,9 @@ function scDistEnsurePanel(){
     el=document.createElement('div'); el.id='scd-dist-panel'; el.className='hs-only';
     el.style.cssText='background:var(--bgc);border-radius:14px;border:1px solid var(--br);padding:16px;margin-bottom:14px;';
     el.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">'
-      +'<div style="font-size:13px;font-weight:800;color:var(--t1);font-family:\'Poppins\',sans-serif;display:flex;align-items:center;gap:6px;"><i class="ti ti-map-2" style="color:var(--teal);font-size:15px;"></i> District Admins</div>'
-      +'<button class="scx-btn sm" style="flex:0 0 auto;" onclick="scEditDistrict(null)"><i class="ti ti-user-plus"></i> Add District Admin</button></div>'
-      +'<div style="font-size:11px;color:var(--t3);margin-bottom:10px;">View-only access to readiness dashboards and reports for the facilities of one district — ticked one by one, or all of them including ones enrolled later. They log in from the map button on the login screen.</div>'
+      +'<div style="font-size:13px;font-weight:800;color:var(--t1);font-family:\'Poppins\',sans-serif;display:flex;align-items:center;gap:6px;"><i class="ti ti-map-2" style="color:var(--teal);font-size:15px;"></i> District &amp; State Admins</div>'
+      +'<button class="scx-btn sm" style="flex:0 0 auto;" onclick="scEditDistrict(null)"><i class="ti ti-user-plus"></i> Add District or State Admin</button></div>'
+      +'<div style="font-size:11px;color:var(--t3);margin-bottom:10px;">View-only access to readiness dashboards and reports for the facilities of one district — ticked one by one, or all of them including ones enrolled later. A State Admin sees every facility of one state and is switched on when the state joins. They log in from the map button on the login screen.</div>'
       +'<div id="scd-dist-list"></div>';
     var host=sup.parentNode; host.parentNode.insertBefore(el,host.nextSibling);
   }
@@ -12476,9 +12476,11 @@ function scRenderDistrictAdmin(){
   var list=document.getElementById('scd-dist-list'); if(!list) return;
   try{ nfPLoginsRender(); }catch(e){ console.warn('[logins]',e); }
   var ids=Object.keys(_scDistricts||{}).filter(function(k){ return ((_scDistricts[k]||{}).scope)!=='block'; }).sort();   // block MOIC views: their own list below (27 Oct)
-  if(!ids.length){ list.innerHTML='<div class="scx-empty" style="padding:10px;">No District Admins yet.</div>'; return; }
+  if(!ids.length){ list.innerHTML='<div class="scx-empty" style="padding:10px;">No District or State Admins yet.</div>'; return; }
+  ids.sort(function(a,b){ return ((_scDistricts[b]||{}).scope==='state')-((_scDistricts[a]||{}).scope==='state')||a.localeCompare(b); });
   list.innerHTML=ids.map(function(id){
     var d=_scDistricts[id]||{}, facs=scDistFacilities(d), I=scJs(id), dn=scDistNames(facs);
+    if(d.scope==='state'&&typeof stRowHTML==='function') return stRowHTML(id,d,facs);
     return '<div class="scx-sup-row"'+(d.disabled?' style="opacity:0.6;"':'')+'><div class="scx-av">'+scEsc(String(d.name||id).charAt(0).toUpperCase())+'</div>'
       +'<div style="flex:1;min-width:180px;"><div style="font-size:12px;font-weight:800;color:var(--t1);">'+scEsc(d.name||id)+(d.disabled?' <span class="scx-chip end">Disabled</span>':'')+'</div>'
       +'<div style="font-size:10px;color:var(--t3);font-weight:700;">ID: '+scEsc(id)+' · '+facs.length+' facilit'+(facs.length===1?'y':'ies')+(dn.length?' · '+scEsc(dn.join(', ')):(d.district?' · '+scEsc(d.district):''))+(d.auto?' · <span class="scx-chip pkg">All of '+scEsc(d.district||'the district')+', incl. new</span>':'')+'</div></div>'
@@ -12641,7 +12643,7 @@ async function scDistrictLogin(){
   var oDash=scRenderMasterDashboard;
   scRenderMasterDashboard=function(){ var r=oDash.apply(this,arguments); try{ scRenderDistrictAdmin(); }catch(e){} return r; };
   var oActor=scActor;
-  scActor=function(){ if(scIsDistrict()) return {name:_scSup.name||_scSup.id,role:_scSup.scope==='block'?'MOIC':'District Admin',id:_scSup.id}; return oActor.apply(this,arguments); };
+  scActor=function(){ if(scIsDistrict()) return {name:_scSup.name||_scSup.id,role:_scSup.scope==='block'?'MOIC':_scSup.scope==='state'?'State Admin':'District Admin',id:_scSup.id}; return oActor.apply(this,arguments); };
   // read-only: no writes, no verification, no peer-review management
   var oWrite=scCanWriteFacility; scCanWriteFacility=function(){ if(scIsDistrict()) return false; return oWrite.apply(this,arguments); };
   var oVer=scAdmCanVerify; scAdmCanVerify=function(){ if(scIsDistrict()) return false; return oVer.apply(this,arguments); };
@@ -14931,7 +14933,7 @@ function nfAdminShell(){
   var app=document.getElementById('admin-app'); if(!app||!nfAdminRole()) return;
   document.body.classList.add('nf-admin');
   var side=document.getElementById('nfs-side'); if(!side){ side=document.createElement('aside'); side.id='nfs-side'; side.className='nfs-side'; app.insertBefore(side,app.firstChild); }
-  var r=nfAdminRole(), user={name:r==='admin'?'HealSol Admin':((_scSup||{}).name||''),role:r==='admin'?'Administrator':r==='district'?((_scSup||{}).scope==='block'?'MOIC · '+((_scSup||{}).block||(_scSup||{}).chcName||'block')+' block':'District Admin · '+nfPlFac(((_scSup||{}).facilities||[]).length)):'Supervisor · '+nfPlFac(((_scSup||{}).facilities||[]).length),logout:'logoutAdmin()'};
+  var r=nfAdminRole(), user={name:r==='admin'?'HealSol Admin':((_scSup||{}).name||''),role:r==='admin'?'Administrator':r==='district'?((_scSup||{}).scope==='block'?'MOIC · '+((_scSup||{}).block||(_scSup||{}).chcName||'block')+' block':(_scSup||{}).scope==='state'?'State Admin · '+((_scSup||{}).state||''):'District Admin · '+nfPlFac(((_scSup||{}).facilities||[]).length)):'Supervisor · '+nfPlFac(((_scSup||{}).facilities||[]).length),logout:'logoutAdmin()'};
   side.innerHTML=nfShellHTML(nfAdminItems(),user);
   var leg=document.querySelector('#admin-app .admin-main > [data-nfv="legacy"]');
 }
@@ -20151,7 +20153,7 @@ async function nfNudge(kind,code){
 (function(){
   var oLoad=scLoadMasterData;
   scLoadMasterData=async function(){
-    if(scIsDistrict()){ try{ var d=await fbGet('sc_district_admins/'+_scSup.id)||{}; _scSup.scope=d.scope||''; _scSup.block=d.block||''; _scSup.chcName=d.chcName||''; }catch(e){} }
+    if(scIsDistrict()){ try{ var d=await fbGet('sc_district_admins/'+_scSup.id)||{}; _scSup.scope=d.scope||''; _scSup.state=d.state||''; _scSup.block=d.block||''; _scSup.chcName=d.chcName||''; }catch(e){} }
     return oLoad.apply(this,arguments);
   };
   var oChrome=scSetDashboardChrome;
@@ -22320,14 +22322,14 @@ async function nfDAdminRender(load){
   var box=document.getElementById('nf-stdon'); if(!box){ box=document.createElement('div'); box.id='nf-stdon'; box.dataset.nfv='stdon'; main.insertBefore(box,main.firstChild); }
   if(load||!_nfD.ports){ if(!box.innerHTML) box.innerHTML='<div class="nfr-empty">Loading…</div>'; await nfDAdminLoad(load); }
   var P=_nfD.ports||{}, VW=_nfD.viewers||{}, t=_nfD.tab;
-  var h='<div class="nfo-top"><div><h1>State &amp; Donor dashboards</h1><small>HealSol only · view-only dashboards for State Admins and Donors / Partners, and the public impact page</small></div><button type="button" class="nfo-ic" title="Refresh" onclick="nfDAdminRender(\'force\')"><i class="ti ti-refresh"></i></button></div>'
+  var h='<div class="nfo-top"><div><h1>State &amp; Donor dashboards</h1><small>HealSol only · numbers-only dashboards for Donors / Partners (and states before they join), and the public impact page</small></div><button type="button" class="nfo-ic" title="Refresh" onclick="nfDAdminRender(\'force\')"><i class="ti ti-refresh"></i></button></div>'
     +'<div class="nfr-tabs" role="tablist">'+[['ports','🗂 Portfolios',Object.keys(P).length],['logins','🔑 Logins',Object.keys(VW).length],['public','🌐 Public page','']].map(function(x){ return '<button type="button" role="tab" class="'+(t===x[0]?'on':'')+'" onclick="_nfD.tab=\''+x[0]+'\';nfDAdminRender()">'+x[1]+(x[2]!==''?' <em>'+x[2]+'</em>':'')+'</button>'; }).join('')+'</div>';
   if(t==='logins') h+=nfDLoginsHTML(); else if(t==='public') h+=nfDPublicHTML(); else h+=nfDPortsHTML();
   h+='<div class="nfr-row"><button type="button" class="nfr-btn ghost" id="nfd-upd" onclick="nfDUpdateNow()"><i class="ti ti-refresh"></i> Update dashboards now</button><small class="nfr-muted">Dashboards and the public page are prepared every night at 2 AM. Use this after changing a portfolio.</small></div>';
   box.innerHTML=h; }
 function nfDPortsHTML(){ var P=_nfD.ports||{}, VW=_nfD.viewers||{}, ids=Object.keys(P).sort(function(a,b){ return String(P[a].name).localeCompare(String(P[b].name)); });
   var cnt=function(pid){ return Object.keys(VW).filter(function(k){ return VW[k]&&VW[k].portfolio===pid&&!VW[k].disabled; }).length; };
-  return '<div class="nfr-card"><div class="nfr-head"><div><h3>Portfolios</h3><p>A portfolio is the set of facilities one dashboard shows: whole states, districts, blocks and/or hand-picked facilities (a facility in any of them counts). Give a State Admin a state portfolio, and a Donor the facilities they fund.</p></div>'
+  return '<div class="nfr-card"><div class="nfr-head"><div><h3>Portfolios</h3><p>A portfolio is the set of facilities one dashboard shows: whole states, districts, blocks and/or hand-picked facilities (a facility in any of them counts). Give a Donor the facilities they fund, or a state a numbers-only dashboard of its portfolio. The full State login (live screens, Gaps &amp; decisions) is made in Settings → People → District &amp; State Admins.</p></div>'
     +'<button type="button" class="nfr-btn" onclick="nfDPortForm()"><i class="ti ti-plus"></i> New portfolio</button></div>'
     +(ids.length?'<div class="nfr-tw"><table class="nfr-t"><thead><tr><th>Portfolio</th><th>Type</th><th>Covers</th><th>Facilities now</th><th>Logins</th><th></th></tr></thead><tbody>'
       +ids.map(function(pid){ var p=P[pid]; return '<tr class="'+(p.off?'dim':'')+'"><td>'+(p.logo?'<img src="'+p.logo+'" alt="" style="height:22px;vertical-align:middle;margin-right:6px;">':'')+'<b>'+scEsc(p.name)+'</b>'+(p.off?' <span class="nfr-chip n">Off</span>':'')+'</td><td>'+(p.kind==='state'?'State':'Donor / Partner')+'</td><td>'+scEsc(nfDScopeText(p.scope))+'</td><td>'+nfDMatchCount(p.scope)+'</td><td>'+cnt(pid)+'</td>'
@@ -22388,7 +22390,7 @@ function nfDLoginsHTML(){ var VW=_nfD.viewers||{}, P=_nfD.ports||{}, ids=Object.
   return '<div class="nfr-card"><div class="nfr-head"><div><h3>Logins</h3><p>Each login sees one portfolio, view only. They sign in on the normal NQAS | FAST login screen with their ID and password (a temporary password is shown once, to send them).</p></div>'
     +'<button type="button" class="nfr-btn" onclick="nfDLoginForm()"'+(Object.keys(P).length?'':' disabled title="Create a portfolio first"')+'><i class="ti ti-plus"></i> New login</button></div>'
     +(ids.length?'<div class="nfr-tw"><table class="nfr-t"><thead><tr><th>Login ID</th><th>Name</th><th>Type</th><th>Portfolio</th><th>Status</th><th></th></tr></thead><tbody>'
-      +ids.map(function(id){ var w=VW[id]||{}; return '<tr class="'+(w.disabled?'dim':'')+'"><td><b>'+scEsc(id)+'</b></td><td>'+scEsc(w.name||'')+'<small>'+scEsc(w.org||'')+'</small></td><td>'+(w.kind==='state'?'State Admin':'Donor / Partner')+'</td><td>'+scEsc(((P[w.portfolio]||{}).name)||w.portfolio||'—')+'</td><td>'+(w.disabled?'<span class="nfr-chip n">Blocked</span>':'<span class="nfr-chip g">Active</span>')+'</td>'
+      +ids.map(function(id){ var w=VW[id]||{}; return '<tr class="'+(w.disabled?'dim':'')+'"><td><b>'+scEsc(id)+'</b></td><td>'+scEsc(w.name||'')+'<small>'+scEsc(w.org||'')+'</small></td><td>'+(w.kind==='state'?'State dashboard (numbers only)':'Donor / Partner')+'</td><td>'+scEsc(((P[w.portfolio]||{}).name)||w.portfolio||'—')+'</td><td>'+(w.disabled?'<span class="nfr-chip n">Blocked</span>':'<span class="nfr-chip g">Active</span>')+'</td>'
         +'<td class="nfr-act"><button type="button" title="Reset password" onclick="nfDLoginReset(\''+scJs(id)+'\')"><i class="ti ti-key"></i></button><button type="button" title="'+(w.disabled?'Unblock':'Block')+'" onclick="nfDLoginBlock(\''+scJs(id)+'\','+(!w.disabled)+')"><i class="ti '+(w.disabled?'ti-lock-open':'ti-lock')+'"></i></button><button type="button" class="del" title="Remove" onclick="nfDLoginDel(\''+scJs(id)+'\')"><i class="ti ti-trash"></i></button></td></tr>'; }).join('')+'</tbody></table></div>'
       :'<div class="nfr-empty">No logins yet.</div>')+'</div>'; }
 function nfDLoginForm(){ var P=_nfD.ports||{};
@@ -22404,7 +22406,7 @@ async function nfDLoginSave(){ var g=function(i){ var e=document.getElementById(
   if(name.length<3){ err.textContent='Enter the name.'; return; } if(!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(id)||/^\d{10}$/.test(id)){ err.textContent='Login ID: at least 3 letters / numbers (dots and dashes allowed), not a mobile number.'; return; } if(!P){ err.textContent='Choose the portfolio.'; return; }
   btn.disabled=true; btn.textContent='Creating…';
   try{ var r=await nfCall('createAccount',{kind:'viewer',id:id,name:name,org:g('nfd-lo'),portfolio:pid,viewKind:P.kind}); nfrClose(); await nfDAdminLoad(true); nfDAdminRender();
-    nfShowTempPassword(name,r.identifier,r.tempPassword,'Login created — '+(P.kind==='state'?'State Admin':'Donor / Partner')); }
+    nfShowTempPassword(name,r.identifier,r.tempPassword,'Login created — '+(P.kind==='state'?'State dashboard (numbers only)':'Donor / Partner')); }
   catch(e){ err.textContent=nfErrText?nfErrText(e):(e.message||'Could not create the login.'); btn.disabled=false; btn.textContent='Create login'; } }
 async function nfDLoginReset(id){ var w=(_nfD.viewers||{})[id]||{}; try{ var r=await nfCall('resetPassword',{identifier:id}); nfShowTempPassword(w.name||id,r.identifier,r.tempPassword,'Password reset'); }catch(e){ showToast(nfErrText(e),'err'); } }
 async function nfDLoginBlock(id,block){ try{ await nfCall('setAccountDisabled',{identifier:id,disabled:!!block}); await fbSet('sc_viewers/'+id+'/disabled',block?true:null); if(_nfD.viewers[id]){ if(block) _nfD.viewers[id].disabled=true; else delete _nfD.viewers[id].disabled; }
@@ -31848,7 +31850,7 @@ body.hs-admin.nfv-setup[data-hsst="people"] .admin-main > [data-nfv="setup"][dat
 </style>
 <script id="nf-hsp">// ══ Settings tidy-up (28 Oct 2026; HealSol: Partner logos → Partners · People as tabs with counts · Quality Champions →
 //    Recognition) and Programme rules → Self sign-up (no-cost baseline at once, per facility type; off = HealSol approves) ══
-var HSP_TABS = [['sup', 'Supervisors', 'ti-binoculars'], ['dist', 'District Admins', 'ti-map-2'], ['moic', 'MOIC & MO', 'ti-building-hospital'], ['hsa', 'HealSol Admins', 'ti-shield-lock']];
+var HSP_TABS = [['sup', 'Supervisors', 'ti-binoculars'], ['dist', 'District & State Admins', 'ti-map-2'], ['moic', 'MOIC & MO', 'ti-building-hospital'], ['hsa', 'HealSol Admins', 'ti-shield-lock']];
 function hspGroupOf(el) {
   var id = el.id || '';
   if (id === 'scd-dist-panel') return 'dist'; if (id === 'nf-plogins') return 'moic'; if (id === 'nf-sec-panel') return 'hsa';
@@ -31916,7 +31918,7 @@ function hspChampHost() {
       if (on) { [].forEach.call(tabs.querySelectorAll('button'), function (b) { b.classList.toggle('on', !!b.getAttribute('data-hsp-logos')); });
         while (tabs.nextSibling) tabs.parentNode.removeChild(tabs.nextSibling);
         var d = document.createElement('div'); d.id = 'hsp-logos'; d.innerHTML = nfrLogosHTML(); tabs.parentNode.appendChild(d); }
-      var sm = box.querySelector('.nfo-top small'); if (sm) sm.textContent = 'HealSol only · view-only dashboards for State Admins and Donors / Partners, the public impact page, and partner logos on impact cards';
+      var sm = box.querySelector('.nfo-top small'); if (sm) sm.textContent = 'HealSol only · numbers-only dashboards for Donors / Partners (and states before they join), the public impact page, and partner logos on impact cards';
       var h1 = box.querySelector('.nfo-top h1'); if (h1) h1.textContent = 'Partners';
     } catch (e) { console.warn('[hsp] partners', e); }
     return r;
@@ -47451,6 +47453,12 @@ button.gp-tc{cursor:pointer;} button.gp-tc:hover{background:#FAD4D4;}
 .gp-rs span{display:flex;flex-direction:column;gap:2px;} .gp-rs b{font-size:13px;} .gp-rs small{font-size:11.5px;color:#55665F;}
 .gp-rs.dis{opacity:.6;cursor:default;}
 @media (max-width:900px){ .gp-roles{grid-template-columns:minmax(0,1fr);} }
+/* 11 Dec 2026 · State Admin (design W1 · W2) */
+.st-off{font:600 11px Poppins,sans-serif;background:#FFF4E5;color:#92400E;border-radius:7px;padding:3px 8px;white-space:nowrap;}
+.st-on{font:600 11px Poppins,sans-serif;background:#E0F1EE;color:#15803D;border-radius:7px;padding:3px 8px;}
+.st-home{display:flex;flex-direction:column;gap:12px;margin-bottom:16px;font-family:Poppins,sans-serif;color:#10302B;}
+.st-hh h2{margin:0;font-size:22px;font-weight:600;} .st-hh small{font-size:13px;color:#55665F;}
+.st-home .gpo-kpi{margin-bottom:0;} .st-home .gpo-card{margin-bottom:0;}
 </style>
 <script id="nf-gp">// ══════════════════════════════════════════════════════════════
 // GAPS BY TYPE · DECISIONS · TRAININGS (9 Dec 2026, design "Gap categories and decisions", approved 9 Dec)
@@ -47561,16 +47569,23 @@ function gpCanDecide() {
   try { return scIsDistrict() && !!(_scSup && _scSup.canDecide); } catch (e) { return false; }
 }
 // who may decide: the person's own setting ("Always" true / "Never" false) or, when not set, the role switch HealSol sets
-function gpRoleKey(d) { return (d || {}).scope === 'block' ? 'block' : 'district'; }
+function gpRoleKey(d) { var sc = (d || {}).scope; return sc === 'block' ? 'block' : sc === 'state' ? 'state' : 'district'; }
+function gpIsState() { try { return scIsDistrict() && _scSup && _scSup.scope === 'state'; } catch (e) { return false; } }
+function gpSlug(x) { return String(x || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+// 11 Dec 2026: where "Send up" goes — MOIC → District; District → the State when it has an active State login, else HealSol
+function gpUpTo() { try { if (appMode === 'sc-admin' || gpIsState()) return ''; if (scIsDistrict() && _scSup.scope === 'block') return 'district'; return _gp.stateOn ? 'state' : 'healsol'; } catch (e) { return ''; } }
+function gpUpName(to) { return to === 'district' ? gpT('District', 'ज़िला') : to === 'state' ? gpT('State', 'राज्य') : 'HealSol'; }
+function gpUpForMe(d) { if (!d || d.kind !== 'up' || d.st === 'closed' || gpMineUp(d)) return false; try { if (appMode === 'sc-admin') return d.to === 'healsol' || d.to === 'state'; if (gpIsState()) return d.to === 'state'; if (scIsDistrict() && _scSup.scope !== 'block') return d.to === 'district'; } catch (e) {} return false; }
 function gpCanBy(d, roles) { var v = (d || {}).canDecide; return v === true || (v !== false && !!(roles || {})[gpRoleKey(d)]); }
 async function gpLoadCan() {
   try {
     if (_gp.roles == null || _gp.reCan) { var r = await fbGet('sc_gd_roles'); _gp.roles = r || {}; }
+    if (scIsDistrict() && _scSup && _scSup.scope !== 'block' && _scSup.scope !== 'state' && (_gp.stateOn == null || _gp.reCan)) { var st = _scSup.state || (((scMasterFacilities || {})[(_scSup.facilities || [])[0]] || {}).state) || ''; _gp.stateOn = st ? (await fbGet('sc_state_on/' + gpSlug(st))) === true : false; }
     if (scIsDistrict() && _scSup && _scSup.id && (_scSup.canDecide == null || _gp.reCan)) { var v = await fbGet('sc_district_admins/' + _scSup.id + '/canDecide'); _scSup.canDecide = gpCanBy({ canDecide: v, scope: _scSup.scope }, _gp.roles); }
     _gp.reCan = 0;
   } catch (e) {}
 }
-function gpMeRole() { try { if (appMode === 'sc-admin') return 'HealSol Academy'; if (scIsDistrict()) return _scSup.scope === 'block' ? 'MOIC' + (_scSup.block ? ' ' + _scSup.block : '') : 'District Admin'; } catch (e) {} return 'Supervisor'; }
+function gpMeRole() { try { if (appMode === 'sc-admin') return 'HealSol Academy'; if (scIsDistrict()) return _scSup.scope === 'block' ? 'MOIC' + (_scSup.block ? ' ' + _scSup.block : '') : _scSup.scope === 'state' ? 'State Admin' + (_scSup.state ? ' · ' + _scSup.state : '') : 'District Admin'; } catch (e) {} return 'Supervisor'; }
 function gpMeName() { try { return appMode === 'sc-admin' ? 'HealSol Academy' : ((_scSup || {}).name || ''); } catch (e) { return ''; } }
 
 // ── the facilities in view ──
@@ -47589,7 +47604,7 @@ function gpData() {
       var g = G[x.gkey] || (G[x.gkey] = { gkey: x.gkey, cat: x.cat, route: x.route, t: x.t, q: x.q || '', cp: x.cp, sid: x.sid, j: x.j, facs: {}, dec: {}, nodec: 0 });
       var d = gpDecOf(code, x.gkey); g.facs[code] = x; if (d) g.dec[code] = d; else g.nodec++; }); });
   var groups = Object.keys(G).map(function (k) { return G[k]; });
-  groups.forEach(function (g) { var t = T[g.cat]; if (!t) return; var upd = Object.keys(g.dec).some(function (c) { return g.dec[c].kind === 'up' && g.dec[c].to !== 'state' && !gpMineUp(g.dec[c]); });
+  groups.forEach(function (g) { var t = T[g.cat]; if (!t) return; var upd = Object.keys(g.dec).some(function (c) { return gpUpForMe(g.dec[c]); });
     g.needs = (GP_UP[g.cat] || g.route === 'A' || g.route === 'L') && (g.nodec > 0 || upd); g.upd = upd; if (g.needs) t.need++; else if (Object.keys(g.dec).length) t.dec++; });
   return { codes: codes, T: T, groups: groups };
 }
@@ -47601,7 +47616,8 @@ function gpRender() {
   var box = document.getElementById('gp-view'); if (!box) { box = document.createElement('div'); box.id = 'gp-view'; box.dataset.nfv = 'gaps'; main.insertBefore(box, main.firstChild); }
   if (typeof appMode !== 'undefined' && appMode === 'sc-admin' && !_gp.adminLoaded) { box.innerHTML = '<div class="nfo-empty sm">' + gpE(gpT('Loading the Sub-Centres…', 'उप-केंद्र लोड हो रहे हैं…')) + '</div>'; return; }
   var all = gpCodes(), blks = gpBlocks(all), can = gpCanDecide();
-  var tabs = [['over', gpT('Overview', 'सारांश')], ['types', gpT('Gaps by type', 'प्रकार अनुसार कमियाँ')], ['train', gpT('Trainings', 'प्रशिक्षण')], ['sent', gpT('Decisions', 'निर्णय')]];
+  var nUp = (appMode === 'sc-admin' || gpIsState()) ? gpUpList().length : 0;
+  var tabs = [['over', gpT('Overview', 'सारांश')]].concat(appMode === 'sc-admin' || gpIsState() ? [['up', (gpIsState() ? gpT('Sent up to the State', 'राज्य को भेजे गए') : gpT('Sent up to HealSol', 'HealSol को भेजे गए')) + ' · ' + nUp]] : []).concat([['types', gpT('Gaps by type', 'प्रकार अनुसार कमियाँ')], ['train', gpT('Trainings', 'प्रशिक्षण')], ['sent', gpT('Decisions', 'निर्णय')]]);
   var h = '<div class="nfo-top"><div><h1>' + gpE(gpT('Gaps and decisions', 'कमियाँ और निर्णय')) + '</h1><small>' + gpE(all.length + gpT(all.length === 1 ? ' Sub-Centre · ' : ' Sub-Centres · ', ' उप-केंद्र · ') + gpMeRole() + (can ? gpT(' · can decide', ' · निर्णय ले सकते हैं') : gpT(' · view only', ' · केवल देखें'))) + '</small></div>'
     + '<button type="button" class="nfo-ic" title="Refresh" onclick="gpOpen(true)"><i class="ti ti-refresh"></i></button></div>';
   if (blks.length > 1) h += '<div class="gp-chips"><button type="button" class="' + (!_gp.blk ? 'on' : '') + '" onclick="_gp.blk=\'\';if(window._gpo)_gpo.fac=\'\';gpRender()">' + gpE(gpT('All blocks', 'सभी ब्लॉक')) + '</button>' + blks.map(function (b) { return '<button type="button" class="' + (_gp.blk === b ? 'on' : '') + '" onclick="_gp.blk=\'' + gpJ(b) + '\';if(window._gpo)_gpo.fac=\'\';gpRender()">' + gpE(b) + '</button>'; }).join('') + '</div>';
@@ -47610,6 +47626,7 @@ function gpRender() {
   if (_gp.tab === 'over' && typeof gpOverHTML === 'function') h += gpOverHTML();
   else if (_gp.tab === 'train') h += gpTrainHTML();
   else if (_gp.tab === 'sent') h += gpSentHTML();
+  else if (_gp.tab === 'up') h += gpUpHTML(can);
   else if (_gp.cat) h += gpCatHTML(_gp.cat, can);
   else h += gpTypesHTML(can);
   if (typeof appMode !== 'undefined' && appMode === 'sc-admin') h += gpWhoHTML();
@@ -47685,17 +47702,37 @@ function gpSentHTML() {
         + A.map(function (x) { var s = gpStTxt(x), late = gpLate(x); return '<div class="gp-fs"><span>' + gpE(((F[x.code] || {}).name || x.code)) + '</span><em class="' + (late ? 'r' : s ? 'g' : '') + '">' + gpE(late ? gpT('late', 'देर') : s || gpT('waiting', 'इंतज़ार')) + '</em>' + (x.nudge ? '<small class="gp-sm">' + gpE(gpT('Supervisor: ', 'सुपरवाइज़र: ') + (x.nudge.note || gpT('reminded', 'याद दिलाया'))) + '</small>' : '') + '</div>'; }).join('') + '</td></tr>'; }).join('')
     + '</tbody></table></div>';
 }
+// ── 11 Dec 2026 · "Sent up to the State" (State Admin) / "Sent up to HealSol" (HealSol): what the Districts and MOICs escalated ──
+function gpUpList() {
+  var D = gpData(), out = [];
+  D.groups.forEach(function (g) { var ups = Object.keys(g.dec).map(function (c) { return g.dec[c]; }).filter(gpUpForMe); if (!ups.length) return;
+    ups.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); }); out.push({ g: g, ups: ups, n: ups.length }); });
+  return out.sort(function (a, b) { return b.n - a.n || String(b.ups[0].at).localeCompare(String(a.ups[0].at)); });
+}
+function gpUpHTML(can) {
+  var L = gpUpList(), st = gpIsState();
+  var h = '<div class="gp-info">' + gpE(st ? gpT('When a District Admin or Block MOIC chooses "Send up to the State", the item comes here. Your decision goes straight to the facilities, with the District and Block copied.', 'जब ज़िला या ब्लॉक "राज्य को भेजें" चुनते हैं, वह यहाँ आता है। आपका निर्णय सीधे केंद्रों तक जाता है।')
+    : gpT('Items the Districts sent up while their state has no active State login. When HealSol switches a State login on, new items go to the State; these stay here.', 'जिन राज्यों में सक्रिय राज्य लॉगिन नहीं है, वहाँ के ज़िलों ने ये भेजे हैं।')) + '</div>';
+  if (!L.length) return h + '<div class="nfo-empty sm">' + gpE(gpT('Nothing sent up.', 'कुछ ऊपर नहीं भेजा गया।')) + '</div>';
+  return h + '<div class="gp-tw"><table class="gp-t"><thead><tr><th>' + gpE(gpT('Item', 'चीज़')) + '</th><th>' + gpE(gpT('Type', 'प्रकार')) + '</th><th>' + gpE(gpT('Sent up by', 'किसने भेजा')) + '</th><th>' + gpE(gpT('Facilities', 'केंद्र')) + '</th><th>' + gpE(gpT('Their note', 'उनका नोट')) + '</th><th></th></tr></thead><tbody>'
+    + L.map(function (r) { var g = r.g, c = gpCat(g.cat), u = r.ups[0], who = {}; r.ups.forEach(function (x) { who[(x.byRole || '') + '|' + (x.by || '')] = x; });
+      var by = Object.keys(who).map(function (k) { var x = who[k]; return gpE(x.byRole || x.by || '') + '<small class="gp-sm">' + gpE((x.by && x.byRole ? x.by + ' · ' : '') + gpDay(String(x.at).slice(0, 10))) + '</small>'; }).join('');
+      var train = g.cat === 'know' || g.route === 'L';
+      return '<tr><td><b>' + gpE(g.t) + '</b><small class="gp-sm">' + gpE(g.cp.id) + '</small></td><td><span class="gpo-chip" style="background:' + c[4] + ';color:' + c[3] + '">' + gpE(gpT(c[1], c[2]).split(' ')[0]) + '</span></td><td>' + by + '</td><td>' + r.n + gpFs(r.n) + '</td><td class="gp-sm">' + gpE(u.note || '—') + '</td><td class="gp-r">'
+        + (can ? '<button type="button" class="gp-btn' + (train ? ' o' : '') + '" onclick="gpDecide(\'' + gpJ(g.gkey) + '\')">' + gpE(train ? gpT('Plan a batch', 'बैच तय करें') : gpT('Decide', 'निर्णय लें')) + '</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>'
+    + '<span class="gp-sm">' + gpE(gpT('Decided items move to the Decisions tab; the District and Block see your decision on their own list.', 'निर्णय हो चुकी चीज़ें "निर्णय" टैब में जाती हैं।')) + '</span>';
+}
 // HealSol: who may decide (District Admin and MOIC block logins)
 function gpWhoHTML() {
   var D = (typeof _scDistricts !== 'undefined' && _scDistricts) || {}, ids = Object.keys(D).sort(), R = _gp.roles || {};
   var sw = function (k, lab, sub, dis) { return '<label class="gp-rs' + (dis ? ' dis' : '') + '"><input type="checkbox"' + (R[k] ? ' checked' : '') + (dis ? ' disabled' : '') + ' onchange="gpSetRole(\'' + k + '\',this.checked)"><span><b>' + gpE(lab) + '</b><small>' + gpE(sub) + '</small></span></label>'; };
-  var nB = ids.filter(function (id) { return gpRoleKey(D[id]) === 'block'; }).length, nD = ids.length - nB;
+  var nB = ids.filter(function (id) { return gpRoleKey(D[id]) === 'block'; }).length, nS = ids.filter(function (id) { return gpRoleKey(D[id]) === 'state'; }).length, nD = ids.length - nB - nS;
   var h = '<h2 class="gp-h2">Who may decide <small class="gp-sm">HealSol only · by role, with exceptions for a person</small></h2>'
-    + '<div class="gp-roles">' + sw('block', 'All Block MOICs', nB + (nB === 1 ? ' login' : ' logins') + ' now · and every MOIC added later') + sw('district', 'All District Admins / Programme Managers', nD + (nD === 1 ? ' login' : ' logins') + ' now · and every one added later') + sw('state', 'All State officials', 'Comes with the State login (Release 2)', true) + '</div>';
+    + '<div class="gp-roles">' + sw('block', 'All Block MOICs', nB + (nB === 1 ? ' login' : ' logins') + ' now · and every MOIC added later') + sw('district', 'All District Admins / Programme Managers', nD + (nD === 1 ? ' login' : ' logins') + ' now · and every one added later') + sw('state', 'All State officials', nS + (nS === 1 ? ' login' : ' logins') + ' now · and every one added later') + '</div>';
   if (!ids.length) return h;
   return h + '<div class="gp-tw"><table class="gp-t"><thead><tr><th>Login</th><th>Scope</th><th>Setting</th><th>Can decide now</th></tr></thead><tbody>'
     + ids.map(function (id) { var d = D[id] || {}, v = d.canDecide === true ? 'always' : d.canDecide === false ? 'never' : 'role', can = gpCanBy(d, R);
-      return '<tr><td><b>' + gpE(d.name || id) + '</b><small class="gp-sm">' + gpE(id) + '</small></td><td>' + gpE(d.scope === 'block' ? 'MOIC · ' + (d.block || '') + ' block' : 'District · ' + (d.district || '')) + '</td>'
+      return '<tr><td><b>' + gpE(d.name || id) + '</b><small class="gp-sm">' + gpE(id) + '</small></td><td>' + gpE(d.scope === 'block' ? 'MOIC · ' + (d.block || '') + ' block' : d.scope === 'state' ? 'State · ' + (d.state || '') + (d.disabled ? ' · off' : '') : 'District · ' + (d.district || '')) + '</td>'
         + '<td><select aria-label="Who may decide: ' + gpE(d.name || id) + '" onchange="gpSetCan(\'' + gpJ(id) + '\',this.value)">' + [['role', 'Follow the role'], ['always', 'Always'], ['never', 'Never']].map(function (o) { return '<option value="' + o[0] + '"' + (v === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></td>'
         + '<td>' + (can ? '<span class="gp-st g">Yes</span>' : '<span class="gp-st n">No</span>') + '</td></tr>'; }).join('')
     + '</tbody></table></div>';
@@ -47718,16 +47755,16 @@ function gpDecide(gkey, only) {
   gpDecPaint();
 }
 function gpDefMsg() {
-  var X = _gp.dg, g = X.g, item = g.t, k = X.kind, due = X.due ? gpDay(X.due) : '…', who = gpMeName() + ', ' + gpMeRole(), lvl = /MOIC/.test(gpMeRole()) ? 'Block' : 'District';
+  var X = _gp.dg, g = X.g, item = g.t, k = X.kind, due = X.due ? gpDay(X.due) : '…', who = gpMeName() + ', ' + gpMeRole(), lvl = /MOIC/.test(gpMeRole()) ? 'Block' : gpIsState() ? 'State' : 'District', upN = gpUpName(gpUpTo());
   var en = k === 'supply' ? 'The ' + lvl + ' will send ' + item + ' to your Sub-Centre by ' + due + '. When it arrives, tap "Received": the gap is marked fixed with a note.'
     : k === 'train' ? 'Training on "' + item + '" on ' + due + (X.place ? ', ' + X.place : '') + '. Please attend and tap "Noted".'
     : k === 'fac' ? 'Please fix this at your Sub-Centre: ' + item + '.' + (X.note ? ' ' + X.note : '') + ' Tap "Done" when it is done.'
-    : k === 'up' ? 'We have asked the ' + (lvl === 'Block' ? 'District' : 'State') + ' about ' + item + '.' + (X.note ? ' ' + X.note : '')
+    : k === 'up' ? 'We have asked ' + (upN === 'HealSol' ? 'HealSol Academy' : 'the ' + upN) + ' about ' + item + '.' + (X.note ? ' ' + X.note : '')
     : 'Not possible now: ' + item + '.' + (X.note ? ' ' + X.note : '');
-  var hi = k === 'supply' ? (lvl === 'Block' ? 'ब्लॉक' : 'ज़िला') + ' ' + due + ' तक आपके उप-केंद्र पर ' + item + ' भेजेगा। मिलने पर "मिल गया" दबाएँ: कमी एक नोट के साथ सुधरी मानी जाएगी।'
+  var hi = k === 'supply' ? (lvl === 'Block' ? 'ब्लॉक' : lvl === 'State' ? 'राज्य' : 'ज़िला') + ' ' + due + ' तक आपके उप-केंद्र पर ' + item + ' भेजेगा। मिलने पर "मिल गया" दबाएँ: कमी एक नोट के साथ सुधरी मानी जाएगी।'
     : k === 'train' ? '"' + item + '" पर प्रशिक्षण ' + due + (X.place ? ', ' + X.place : '') + '। कृपया आएँ और "नोट किया" दबाएँ।'
     : k === 'fac' ? 'कृपया अपने उप-केंद्र पर इसे ठीक करें: ' + item + '।' + (X.note ? ' ' + X.note : '') + ' होने पर "हो गया" दबाएँ।'
-    : k === 'up' ? item + ' के बारे में ' + (lvl === 'Block' ? 'ज़िले' : 'राज्य') + ' से पूछा गया है।' + (X.note ? ' ' + X.note : '')
+    : k === 'up' ? item + ' के बारे में ' + (upN === 'HealSol' ? 'HealSol Academy' : upN) + ' से पूछा गया है।' + (X.note ? ' ' + X.note : '')
     : 'अभी संभव नहीं: ' + item + '।' + (X.note ? ' ' + X.note : '');
   return { en: en + ' — ' + who, hi: hi + ' — ' + who };
 }
@@ -47735,7 +47772,7 @@ function gpDecPaint() {
   var X = _gp.dg; if (!X) return; var g = X.g, c = gpCat(g.cat), F = scMasterFacilities || {}, cs = Object.keys(g.facs), n = Object.keys(_gp.sel).length;
   var ov = document.getElementById('gp-dec'); if (!ov) { ov = document.createElement('div'); ov.id = 'gp-dec'; ov.className = 'gp-ov'; document.body.appendChild(ov); }
   var block = /MOIC/.test(gpMeRole());
-  var K = [['supply', gpT('Supply by a date', 'तारीख़ तक आपूर्ति'), gpT('Block or District sends it', 'ब्लॉक या ज़िला भेजेगा')], ['fac', gpT('Facility to fix', 'केंद्र स्वयं सुधारे'), gpT('e.g. buy from the untied fund, with your guidance', 'जैसे अनटाइड फ़ंड से, आपके मार्गदर्शन के साथ')], ['train', gpT('Training on a date', 'तारीख़ पर प्रशिक्षण'), gpT('for Knowledge & skills gaps', 'ज्ञान और कौशल की कमियों के लिए')], ['up', block ? gpT('Send up to the District', 'ज़िले को भेजें') : gpT('Send up to the State', 'राज्य को भेजें'), gpT('with a note on why', 'कारण के साथ')], ['no', gpT('Not possible now', 'अभी संभव नहीं'), gpT('with a reason the facility will see', 'कारण जो केंद्र देखेगा')]];
+  var K = [['supply', gpT('Supply by a date', 'तारीख़ तक आपूर्ति'), gpT('Block or District sends it', 'ब्लॉक या ज़िला भेजेगा')], ['fac', gpT('Facility to fix', 'केंद्र स्वयं सुधारे'), gpT('e.g. buy from the untied fund, with your guidance', 'जैसे अनटाइड फ़ंड से, आपके मार्गदर्शन के साथ')], ['train', gpT('Training on a date', 'तारीख़ पर प्रशिक्षण'), gpT('for Knowledge & skills gaps', 'ज्ञान और कौशल की कमियों के लिए')]].concat(gpUpTo() ? [['up', gpUpTo() === 'healsol' ? gpT('Send up to HealSol', 'HealSol को भेजें') : gpT('Send up to the ', 'ऊपर भेजें: ') + gpUpName(gpUpTo()), gpT('with a note on why · they decide, the facility sees it was sent up', 'कारण के साथ · वे निर्णय लेंगे')]] : []).concat([['no', gpT('Not possible now', 'अभी संभव नहीं'), gpT('with a reason the facility will see', 'कारण जो केंद्र देखेगा')]]);
   var M = X.edited ? { en: X.msg, hi: X.msgHi } : gpDefMsg();
   var needDate = X.kind === 'supply' || X.kind === 'train';
   ov.innerHTML = '<div class="gp-dlg" role="dialog" aria-label="Decide"><div class="gp-dh"><i style="background:' + c[3] + '"></i><div><small style="color:' + c[3] + '">' + gpE(gpT(c[1], c[2]).toUpperCase() + gpT(' · DECIDE', ' · निर्णय')) + '</small><b>' + gpE(g.t) + '</b></div><button type="button" class="gp-x" aria-label="Close" onclick="gpDecClose()">×</button></div>'
@@ -47746,7 +47783,7 @@ function gpDecPaint() {
     + (needDate ? '<div class="gp-row"><label>' + gpE(X.kind === 'train' ? gpT('Date of the training', 'प्रशिक्षण की तारीख़') : gpT('Supply by', 'आपूर्ति की तारीख़')) + ' <input type="date" value="' + gpE(X.due) + '" min="' + scTodayStr() + '" onchange="_gp.dg.due=this.value;_gp.dg.edited=false;gpDecPaint()"></label>' + (X.kind === 'train' ? '<label>' + gpE(gpT('Place and time', 'स्थान और समय')) + ' <input type="text" maxlength="80" value="' + gpE(X.place) + '" onchange="_gp.dg.place=this.value;_gp.dg.edited=false;gpDecPaint()"></label>' : '') + '</div>' : '')
     + (X.kind !== 'supply' && X.kind !== 'train' ? '<div class="gp-row"><label style="flex:1">' + gpE(X.kind === 'fac' ? gpT('Guidance (optional)', 'मार्गदर्शन (वैकल्पिक)') : gpT('Reason / note', 'कारण / नोट')) + ' <input type="text" maxlength="160" value="' + gpE(X.note) + '" onchange="_gp.dg.note=this.value;_gp.dg.edited=false;gpDecPaint()"></label></div>' : '')
     + '<div class="gp-lb">' + gpE(gpT('MESSAGE TO THE FACILITIES', 'केंद्रों को संदेश')) + '</div><textarea id="gp-msg" rows="3" maxlength="560" oninput="_gp.dg.edited=true;_gp.dg.msg=this.value;_gp.dg.msgHi=_gp.dg.msgHi||' + "''" + '">' + gpE(M.en) + '</textarea><div class="gp-hi" lang="hi">' + gpE(M.hi) + '</div>'
-    + '<div class="gp-note">' + gpE(X.kind === 'up' ? gpT('Facilities see that it was sent up; the ', 'केंद्र देखेंगे कि यह भेजा गया; ') + (block ? gpT('District', 'ज़िला') : gpT('State', 'राज्य')) + gpT(' sees it to decide.', ' निर्णय के लिए देखेगा।') : gpT('Goes straight to the facility: the CHO and the staff who answer this line see it on Today and on the line itself. Copied to their Supervisor and Quality Champion.', 'सीधे केंद्र को जाता है: CHO और इस लाइन का उत्तर देने वाला स्टाफ़ इसे Today पर देखेंगे। सुपरवाइज़र और क्वालिटी चैंपियन को भी दिखेगा।')) + '</div>'
+    + '<div class="gp-note">' + gpE(X.kind === 'up' ? gpT('Facilities see that it was sent up; the ', 'केंद्र देखेंगे कि यह भेजा गया; ') + gpUpName(gpUpTo()) + gpT(' sees it to decide.', ' निर्णय के लिए देखेगा।') : gpT('Goes straight to the facility: the CHO and the staff who answer this line see it on Today and on the line itself. Copied to their Supervisor and Quality Champion.', 'सीधे केंद्र को जाता है: CHO और इस लाइन का उत्तर देने वाला स्टाफ़ इसे Today पर देखेंगे। सुपरवाइज़र और क्वालिटी चैंपियन को भी दिखेगा।')) + '</div>'
     + '<div class="gp-acts"><button type="button" class="gp-btn o" onclick="gpDecClose()">' + gpE(gpT('Cancel', 'रद्द करें')) + '</button><button type="button" class="gp-btn" onclick="gpDecSend(this)">' + gpE(gpT('Send to ', 'भेजें: ') + n + gpFs(n)) + '</button></div></div>';
 }
 function gpSelT(code, on) { if (on) _gp.sel[code] = 1; else delete _gp.sel[code]; var y = (document.querySelector('#gp-dec .gp-dlg') || {}).scrollTop; gpDecPaint(); var d = document.querySelector('#gp-dec .gp-dlg'); if (d && y) d.scrollTop = y; }
@@ -47761,7 +47798,7 @@ async function gpDecSend(btn) {
   var grp = db.ref('x').push().key, at = rqNow(), up = {}, block = /MOIC/.test(gpMeRole());
   codes.forEach(function (code) { var x = g.facs[code]; if (!x) return; var id = db.ref('x').push().key, mobs = {}; (x.owners || []).forEach(function (m) { mobs[m] = true; });
     up['sc_gd/' + code + '/' + id] = scClean({ cat: g.cat, kind: X.kind, cp: g.cp.id, sid: g.sid, j: g.j, t: String(g.t).slice(0, 200), gkey: g.gkey, route: g.route, due: X.due || null, place: X.place || null, note: X.note || null,
-      to: X.kind === 'up' ? (block ? 'district' : 'state') : null, msg: M.en.slice(0, 600), msgHi: M.hi ? M.hi.slice(0, 600) : null, tkey: X.tkey || null, by: gpMeName() || me.name || '', byId: (appMode === 'sc-admin' ? 'healsol' : ((_scSup || {}).id || '')), byRole: gpMeRole(), at: at, grp: grp, st: 'open', mobs: mobs }); });
+      to: X.kind === 'up' ? gpUpTo() : null, msg: M.en.slice(0, 600), msgHi: M.hi ? M.hi.slice(0, 600) : null, tkey: X.tkey || null, by: gpMeName() || me.name || '', byId: (appMode === 'sc-admin' ? 'healsol' : ((_scSup || {}).id || '')), byRole: gpMeRole(), at: at, grp: grp, st: 'open', mobs: mobs }); });
   if (btn) btn.disabled = true;
   try { await db.ref().update(up); } catch (e) { if (btn) btn.disabled = false; showToast(gpT('Could not send — check the internet and try again.', 'नहीं भेजा जा सका — इंटरनेट जाँचकर फिर कोशिश करें।'), 'err'); return; }
   Object.keys(up).forEach(function (p) { var a = p.split('/'); (_gp.dec[a[1]] = _gp.dec[a[1]] || {})[a[2]] = up[p]; });
@@ -48355,6 +48392,163 @@ function gpfOverRow(codes) {
       try { var codes = Object.keys((_scq && _scq.facs) || {}); if (!gpfOverRow._lc) { gpfOverRow._lc = 1; gpLoadDec(codes).then(function () { var ov = document.getElementById('nf-cov'); if (ov && typeof rqChampAll === 'function') ov.innerHTML = '<div class="rq-wrap">' + rqChampTodayHTML() + '</div>'; }); }
         var row = gpfOverRow(codes); if (row) h += '<div class="rq-card rq-pl">' + row + '</div>'; } catch (e) {}
       return h; }; }
+})();
+</script>
+<script id="nf-st">// ══════════════════════════════════════════════════════════════
+// STATE ADMIN (11 Dec 2026, design W1 · W2 · W3, approved)
+//  A State Admin is a District-Admin-type login (sc_district_admins/{id}) with scope 'state': every facility of the state,
+//  including ones enrolled later (the server adds them, functions/core.js addToAutoDistrictAdmins). HealSol creates it
+//  switched off ("until the state joins") and switches it on from Settings → People → District & State Admins.
+//  While it is on, sc_state_on/{state} = true: a District's "Send up" then goes to the State (Gaps & decisions), else to HealSol.
+//  The State Admin sees what a District Admin sees, one level up: Facilities, Programme, Reports, Gaps & decisions,
+//  plus a Districts table on the Overview and the State summary report (one row per district).
+// ══════════════════════════════════════════════════════════════
+function stSlug(x) { return String(x || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+function stIsState() { try { return scIsDistrict() && _scSup && _scSup.scope === 'state'; } catch (e) { return false; } }
+
+// ── HealSol: the list row of a State Admin (W1) ──
+function stRowHTML(id, d, facs) {
+  var I = scJs(id), off = !!d.disabled;
+  return '<div class="scx-sup-row st-row"' + (off ? ' style="background:#FFFBF3;"' : '') + '><div class="scx-av">' + scEsc(String(d.name || id).charAt(0).toUpperCase()) + '</div>'
+    + '<div style="flex:1;min-width:180px;"><div style="font-size:12px;font-weight:800;color:var(--t1);">' + scEsc(d.name || id) + ' <span class="scx-chip pkg">State</span></div>'
+    + '<div style="font-size:10px;color:var(--t3);font-weight:700;">ID: ' + scEsc(id) + ' · all facilities in ' + scEsc(d.state || 'the state') + ', including new ones · ' + facs.length + ' now</div></div>'
+    + (off ? '<span class="st-off">Off · switch on when the state joins</span>' : '<span class="st-on">On</span>')
+    + '<button class="scx-btn sm' + (off ? '' : ' ghost') + '" style="flex:0 0 auto;" onclick="scToggleDistrict(\'' + I + '\')">' + (off ? 'Switch on' : 'Switch off') + '</button>'
+    + '<button class="scx-btn sm ghost" style="flex:0 0 auto;" onclick="scEditDistrict(\'' + I + '\')"><i class="ti ti-pencil"></i> Edit</button>'
+    + '<button class="scx-btn sm danger" style="flex:0 0 auto;" aria-label="Remove" onclick="scRemoveDistrict(\'' + I + '\')"><i class="ti ti-trash"></i></button></div>';
+}
+// every facility of a state (enrolled, not moved)
+async function stStateCodes(state) {   // read fresh: the HealSol screens do not keep every facility loaded
+  var F = {}; try { F = (await fbGet('sc_facilities')) || {}; } catch (e) { F = (typeof scMasterFacilities !== 'undefined' && scMasterFacilities) || {}; }
+  return Object.keys(F).filter(function (c) { var f = F[c]; return f && !f.migratedTo && stSlug(f.state) === stSlug(state); });
+}
+// sc_state_on/{state}: true while any State Admin of that state is switched on
+async function stSyncOn(state) {
+  if (!state) return; var D = _scDistricts || {}, on = Object.keys(D).some(function (k) { var d = D[k] || {}; return d.scope === 'state' && !d.disabled && stSlug(d.state) === stSlug(state); });
+  try { await db.ref('sc_state_on/' + stSlug(state)).set(on ? true : null); } catch (e) { console.warn('[state] on', e); }
+}
+
+// ── HealSol: add or edit a State Admin (W1) ──
+async function scEditState(id) {
+  if (appMode !== 'sc-admin') return; var d = id ? (_scDistricts[id] || {}) : null;
+  var v = await scDialog({ title: d ? 'Edit State Admin' : 'Add State Admin', icon: '🗺️', wide: true, okLabel: d ? 'Save' : 'Create State Admin',
+    message: d ? null : 'A State Admin sees every facility of the state, district by district, including facilities enrolled later: Facilities, Programme, Reports and Gaps & decisions. They cannot verify or change facility work.',
+    fields: [
+      d ? { key: '_id', label: 'State Admin ID', type: 'info', value: id } : { key: 'id', label: 'Login ID', required: true, placeholder: 'e.g. up-state' },
+      { key: 'name', label: 'Full name and designation', required: true, value: d ? d.name : '', placeholder: 'e.g. State Quality Cell, Uttar Pradesh' },
+      { key: 'state', label: 'State', type: 'select', required: true, value: (d && d.state) || 'Uttar Pradesh', options: hsxStates().map(function (s) { return { value: s, label: s }; }) },
+      { key: 'off', label: '', type: 'checklist', value: (d ? d.disabled : true) ? ['off'] : [], options: [{ value: 'off', label: 'Keep it switched off until the state joins — the login is ready but cannot be used; "Send up" from the districts stays with HealSol' }] }
+    ],
+    validate: function (x) {
+      if (!d) { var k = scSupKey(x.id); if (!k) return 'Enter a valid ID (letters, numbers, - and _).'; if (_scDistricts[k]) return 'That ID already exists.'; }
+      if (!x.state) return 'Choose the state.';
+      return null;
+    } });
+  if (!v) return;
+  var key = d ? id : scSupKey(v.id), fmap = {}; (await stStateCodes(v.state)).forEach(function (c) { fmap[c] = true; });
+  var was = d ? d.state : '', off = (v.off || []).length > 0;
+  var rec = Object.assign({}, d || { createdAt: scNowIso(), createdBy: 'HealSol Admin' }, { name: v.name.trim(), scope: 'state', state: v.state, district: null, auto: true, facilities: fmap, disabled: off, updatedAt: scNowIso() });
+  if (!await fbSet('sc_district_admins/' + key, scClean(rec))) { showToast('Could not save — check connection.', 'err'); return; }
+  _scDistricts[key] = scClean(rec); await stSyncOn(v.state); if (was && stSlug(was) !== stSlug(v.state)) await stSyncOn(was);
+  scRenderDistrictAdmin();
+  showToast(d ? 'State Admin updated.' : 'State Admin "' + key + '" created' + (off ? ' — switched off until the state joins.' : '.'), 'ok');
+  // the sign-in is made by the server, as for District Admins: a one-time password, shown once (it works only once the login is switched on)
+  if (!d) { try { var p = await nfCall('provisionAccount', { kind: 'district', key: key }); nfShowTempPassword(rec.name, p.identifier, p.tempPassword, 'State Admin login created' + (off ? ' · it works once you switch it on' : '')); } catch (e) { showToast('Saved, but the login failed: ' + nfErrText(e), 'err'); } }
+}
+(function () {
+  // "Add District or State Admin": choose the level first; editing goes by the login's own level
+  if (typeof scEditDistrict === 'function') { var oe = scEditDistrict;
+    scEditDistrict = async function (id) {
+      if (appMode !== 'sc-admin') return oe.apply(this, arguments);
+      if (id) return (_scDistricts[id] || {}).scope === 'state' ? scEditState(id) : oe.apply(this, arguments);
+      var v = await scDialog({ title: 'Add District or State Admin', icon: '🗺️', okLabel: 'Next',
+        fields: [{ key: 'lvl', label: 'Level', type: 'select', value: 'district', options: [{ value: 'district', label: 'District Admin — the facilities of one district' }, { value: 'state', label: 'State Admin — every facility of a state, district by district' }] }] });
+      if (!v) return; return v.lvl === 'state' ? scEditState(null) : oe.call(this, null);
+    }; }
+  // switching a State Admin on or off also tells the districts where "Send up" goes
+  if (typeof scToggleDistrict === 'function') { var ot = scToggleDistrict;
+    scToggleDistrict = async function (id) { var d = (_scDistricts || {})[id]; if (!d || d.scope !== 'state') return ot.apply(this, arguments);
+      if (appMode !== 'sc-admin') return; var to = !d.disabled;
+      if (!await fbSet('sc_district_admins/' + id + '/disabled', to)) { showToast('Update failed.', 'err'); return; }
+      d.disabled = to; await stSyncOn(d.state); scRenderDistrictAdmin();
+      showToast(to ? 'State Admin switched off. "Send up" from ' + (d.state || 'the state') + ' goes to HealSol.' : 'State Admin switched on. "Send up" from ' + (d.state || 'the state') + ' now goes to the State.', 'ok'); }; }
+  if (typeof scRemoveDistrict === 'function') { var orm = scRemoveDistrict;
+    scRemoveDistrict = async function (id) { var d = (_scDistricts || {})[id], st = d && d.scope === 'state' ? d.state : ''; var r = await orm.apply(this, arguments); if (st && !(_scDistricts || {})[id]) await stSyncOn(st); return r; }; }
+})();
+
+// ── The State Admin: districts at a glance (W2) and the State summary (one row per district) ──
+function stDistrictRows() {
+  var rows = (typeof nfAdminRows === 'function' ? nfAdminRows() : []), G = {}, tgt = (typeof gpoTarget === 'function' ? gpoTarget() : 70);
+  var up = {};
+  // items sent up, per district (one per facility and item)
+  try { Object.keys(_gp.dec || {}).forEach(function (code) { var X = _gp.dec[code] || {}, dn = ((scMasterFacilities || {})[code] || {}).district || '—'; Object.keys(X).forEach(function (k) { if (typeof gpUpForMe === 'function' && gpUpForMe(X[k])) up[dn] = (up[dn] || 0) + 1; }); }); } catch (e) {}
+  rows.forEach(function (x) { var dn = x.district || '—', g = G[dn] || (G[dn] = { d: dn, n: 0, sc: 0, other: 0, pct: [], base: [], ready: 0, days: [], open: 0, gapsKnown: 0, blocks: {}, admin: '' });
+    var f = (scMasterFacilities || {})[x.code] || {}, t = typeof nfTypeOf === 'function' ? nfTypeOf(f) : 'sc'; g.n++; if (t === 'sc') g.sc++; else g.other++; if (f.block) g.blocks[f.block] = 1;
+    var a = x.agg || {}; if (a.coverage && a.coverage.assessed) { g.pct.push(a.pct); if (a.baseline && a.baseline.assessed) g.base.push(a.baseline.pct); if (a.pct >= tgt) g.ready++; }
+    if (x.day != null) g.days.push(x.day);
+    try { var v = typeof gpFac === 'function' ? gpFac(x.code) : null; if (v) { g.gapsKnown++; v.items.forEach(function (it) { if (it.open && it.cat !== 'train') g.open++; }); } } catch (e) {} });
+  var D = (typeof _scDistricts !== 'undefined' && _scDistricts) || {};
+  return Object.keys(G).map(function (k) { var g = G[k], avg = function (L) { return L.length ? Math.round(L.reduce(function (s, v) { return s + v; }, 0) / L.length) : null; };
+    g.avgPct = avg(g.pct); g.avgBase = avg(g.base); g.day = g.days.length ? Math.max.apply(null, g.days) : null; g.up = up[k] || 0; g.nBlocks = Object.keys(g.blocks).length; return g; })
+    .sort(function (a, b) { return b.n - a.n || a.d.localeCompare(b.d); });
+}
+function stDayTxt(d) { return d == null ? 'Not started' : d === 0 ? 'Starts soon' : d <= 7 ? 'Baseline' : 'Day ' + Math.min(d, 60) + ' / 60'; }
+function stDistrictsCardHTML() {
+  var R = stDistrictRows(), st = (_scSup && _scSup.state) || '', all = R.reduce(function (s, g) { return s + g.n; }, 0), ups = R.reduce(function (s, g) { return s + g.up; }, 0);
+  var pct = R.filter(function (g) { return g.avgPct != null; }), aP = pct.length ? Math.round(pct.reduce(function (s, g) { return s + g.avgPct * g.pct.length; }, 0) / Math.max(1, pct.reduce(function (s, g) { return s + g.pct.length; }, 0))) : null;
+  var aB = R.filter(function (g) { return g.avgBase != null; }), bP = aB.length ? Math.round(aB.reduce(function (s, g) { return s + g.avgBase * g.base.length; }, 0) / Math.max(1, aB.reduce(function (s, g) { return s + g.base.length; }, 0))) : null;
+  var ready = R.reduce(function (s, g) { return s + g.ready; }, 0), tgt = typeof gpoTarget === 'function' ? gpoTarget() : 70;
+  return '<section class="st-home" id="st-home" aria-label="Districts">'
+    + '<div class="st-hh"><div><h2>' + scEsc(st || 'Your state') + '</h2><small>' + R.length + (R.length === 1 ? ' district' : ' districts') + ' · ' + all + (all === 1 ? ' facility' : ' facilities') + ' · the same screens a District Admin has, one level up</small></div></div>'
+    + '<div class="gpo-kpi"><div class="gpo-k"><small>Facilities</small><b>' + all + '</b><span>' + R.reduce(function (s, g) { return s + g.sc; }, 0) + ' Sub-Centres · ' + R.reduce(function (s, g) { return s + g.other; }, 0) + ' others</span></div>'
+    + '<div class="gpo-k"><small>Average readiness</small><b>' + (aP != null ? aP + '%' : '—') + '</b><span>' + (aP != null && bP != null ? '<em class="' + (aP >= bP ? 'g' : 'r') + '">' + (aP >= bP ? '+' : '') + (aP - bP) + '</em> since baseline · ' : '') + 'NQAS needs ' + tgt + '%</span></div>'
+    + '<div class="gpo-k"><small>At ' + tgt + '% or more</small><b>' + ready + ' <i>of ' + all + '</i></b><span>NQAS-ready on the checklist</span></div>'
+    + '<div class="gpo-k"><small>Sent up to the State</small><b class="' + (ups ? 'r' : '') + '">' + ups + '</b><span>' + (ups ? '<button type="button" class="gp-lnk" onclick="_gp.tab=\'up\';nfAdminView(\'gaps\')">open ›</button>' : 'nothing waiting') + '</span></div></div>'
+    + '<div class="gpo-card"><div class="gpo-h"><b>Districts</b><span>tap a district → its facilities, as its District Admin sees them</span><span class="sp"></span><button type="button" class="gp-btn o" onclick="stSummaryPDF()">State summary (PDF)</button><button type="button" class="gp-btn o" onclick="stSummaryXlsx(this)">Excel</button></div>'
+    + '<div class="gp-tw"><table class="gp-t"><thead><tr><th>District</th><th>Facilities</th><th>Programme</th><th>Readiness</th><th>At ' + tgt + '%+</th><th>Open gaps</th><th>Sent up</th></tr></thead><tbody>'
+    + R.map(function (g) { var D = (typeof _scDistricts !== 'undefined' && _scDistricts) || {};
+      return '<tr><td><button type="button" class="gpo-fl" onclick="stOpenDistrict(\'' + scJs(g.d) + '\')"><b>' + scEsc(g.d) + '</b></button><small class="gp-sm">' + g.nBlocks + (g.nBlocks === 1 ? ' block' : ' blocks') + '</small></td><td>' + g.n + '</td><td>' + stDayTxt(g.day) + '</td><td>' + (g.avgPct != null ? g.avgPct + '%<span class="gp-bar"><i style="width:' + g.avgPct + '%"></i></span>' : '—') + '</td><td>' + (g.pct.length ? g.ready : '—') + '</td><td>' + (g.gapsKnown ? g.open.toLocaleString('en-IN') : '—') + '</td><td>' + (g.up ? '<span class="gpo-chip r">' + g.up + '</span>' : '—') + '</td></tr>'; }).join('')
+    + '</tbody></table></div><span class="gp-sm">Open gaps count the Sub-Centres (other facility types have no gap types yet). Programme shows the furthest facility of the district.</span></div></section>';
+}
+function stOpenDistrict(d) { try { _nfOv.dist = d; } catch (e) {} if (typeof nfAdminView === 'function') nfAdminView('facilities'); setTimeout(function () { try { var s = document.querySelector('#admin-app input[type="search"]'); if (s) { s.value = d; s.dispatchEvent(new Event('input', { bubbles: true })); } } catch (e) {} }, 300); }
+function stPaintHome() {
+  if (!stIsState()) return; var ov = document.getElementById('nf-ov'); if (!ov) return;
+  var old = document.getElementById('st-home'); if (old) old.remove();
+  ov.insertAdjacentHTML('afterbegin', stDistrictsCardHTML());
+}
+// the State summary: one row per district — facilities, readiness, gaps, items sent up
+function stSummaryData() {
+  var R = stDistrictRows(), tgt = typeof gpoTarget === 'function' ? gpoTarget() : 70;
+  return { tgt: tgt, rows: R, head: ['District', 'Blocks', 'Facilities', 'Sub-Centres', 'Programme', 'Readiness now', 'Readiness at baseline', 'At ' + tgt + '%+', 'Open gaps (Sub-Centres)', 'Items sent up to the State'],
+    cells: R.map(function (g) { return [g.d, g.nBlocks, g.n, g.sc, stDayTxt(g.day), g.avgPct != null ? g.avgPct + '%' : '—', g.avgBase != null ? g.avgBase + '%' : '—', g.pct.length ? g.ready : '—', g.gapsKnown ? g.open : '—', g.up]; }) };
+}
+function stSummaryPDF() {
+  var S = stSummaryData(), st = (_scSup && _scSup.state) || (appMode === 'sc-admin' ? 'All states' : '');
+  var tot = S.rows.reduce(function (o, g) { o.n += g.n; o.sc += g.sc; o.ready += g.ready; o.open += g.open; o.up += g.up; return o; }, { n: 0, sc: 0, ready: 0, open: 0, up: 0 });
+  var body = '<h2>Districts<small>based on the NQAS standards · one row per district</small></h2><table><thead><tr>' + S.head.map(function (h, i) { return '<th' + (i ? ' class="c"' : '') + '>' + scEsc(h) + '</th>'; }).join('') + '</tr></thead><tbody>'
+    + S.cells.map(function (r) { return '<tr>' + r.map(function (v, i) { return '<td' + (i ? ' class="c"' : '') + '>' + (i ? scEsc(String(v)) : '<b>' + scEsc(String(v)) + '</b>') + '</td>'; }).join('') + '</tr>'; }).join('')
+    + '<tr><td><b>Total</b></td><td class="c">—</td><td class="c"><b>' + tot.n + '</b></td><td class="c">' + tot.sc + '</td><td class="c">—</td><td class="c">—</td><td class="c">—</td><td class="c"><b>' + tot.ready + '</b></td><td class="c"><b>' + tot.open + '</b></td><td class="c"><b>' + tot.up + '</b></td></tr></tbody></table>'
+    + '<div class="sm">Readiness is the average of the facilities that have done their baseline. Open gaps count the Sub-Centres; other facility types have no gap types yet.</div>';
+  nfRptOpen(nfRptDoc({ title: 'State summary', subtitle: st, meta: [['State', st || '—'], ['Districts', String(S.rows.length)], ['Facilities', String(tot.n)]], body: body }));
+}
+async function stSummaryXlsx(btn) {
+  var S = stSummaryData(); if (btn) btn.disabled = true;
+  try { var X = await nfLoadXlsx(), wb = X.utils.book_new(), ws = X.utils.aoa_to_sheet([S.head].concat(S.cells)); ws['!cols'] = S.head.map(function (h, i) { return { wch: i ? 14 : 24 }; });
+    X.utils.book_append_sheet(wb, ws, 'State summary'); var how = await nfSaveWb(X, wb, 'State summary · ' + (((_scSup && _scSup.state) || 'all') + ' · ' + scTodayStr()) + '.xlsx'); if (typeof nfDoneToast === 'function') nfDoneToast(how); }
+  catch (e) { showToast('Could not make the Excel file.', 'err'); }
+  if (btn) btn.disabled = false;
+}
+// the Reports screen: the State summary on top, for the State Admin
+function stPaintReports() {
+  if (!stIsState()) return; var main = document.querySelector('#admin-app .admin-main'); if (!main) return;
+  var el = document.getElementById('st-rep'); if (!el) { el = document.createElement('div'); el.id = 'st-rep'; el.dataset.nfv = 'reports'; main.insertBefore(el, main.firstChild); }
+  el.innerHTML = '<div class="gpo-card"><div class="gpo-h"><b>State summary</b><span>one row per district · facilities, readiness, gaps, items sent up</span><span class="sp"></span><button type="button" class="gp-btn" onclick="stSummaryPDF()">PDF</button><button type="button" class="gp-btn o" onclick="stSummaryXlsx(this)">Excel</button></div><span class="gp-sm">The district and facility reports below are the same ones a District Admin downloads, for every district of the state.</span></div>';
+}
+(function () {
+  if (typeof nfRenderOverview === 'function') { var ov = nfRenderOverview;
+    nfRenderOverview = function () { var r = ov.apply(this, arguments); try { if (stIsState()) { stPaintHome(); if (typeof gpLoadDec === 'function' && !_gp._stLd) { _gp._stLd = 1; gpLoadDec(gpCodes()).then(stPaintHome); } } } catch (e) { console.warn('[state] home', e); } return r; }; }
+  if (typeof nfAdminView === 'function') { var av = nfAdminView;
+    nfAdminView = function (v) { var r = av.apply(this, arguments); try { if (v === 'reports') stPaintReports(); } catch (e) {} return r; }; }
 })();
 </script>
 <style id="nf-el-css">/* end-line days (7 Dec 2026): purple, as the end-line phase everywhere (#7C3AED / #6D28D9 / #4C1D95) */
