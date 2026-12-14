@@ -6,7 +6,7 @@
 // • Nothing else is touched: Firebase database / sign-in / functions, App Check, Razorpay, WhatsApp, the card page.
 // Emergency switch: open the app with ?nosw=reset (removes this worker and its caches on that phone), or publish a sw.js
 // that only unregisters itself.
-const BUILD = "3293176fa15a";
+const BUILD = "4a1ed890c9d7";
 const ASSETS = [
  "assets/data-sc-bl-data.6ea4835e81.js",
  "assets/data-sc-days.f202fca2e5.js",
@@ -102,7 +102,7 @@ const ASSETS = [
  "assets/sc-summary.15830c67e5.js",
  "assets/sc-today-impl.1b634cd4f6.css",
  "assets/sc-today-impl.a975b6cbcb.js",
- "assets/sc-v2-core.8a682de8cc.js",
+ "assets/sc-v2-core.9d284d4392.js",
  "assets/sc-v2.003473bc68.css",
  "assets/sc-week-plan.0c222ce7f8.js",
  "assets/shared-accountant.a3886b11ca.js",
@@ -134,16 +134,17 @@ const ASSETS = [
  "assets/shared-fac-ready.d54ea4bd70.js",
  "assets/shared-fac-sc.5e2a4ee502.js",
  "assets/shared-freebl.5fc4b02137.js",
- "assets/shared-gaps-over.b889951a7c.js",
- "assets/shared-gaps.3bfebe0273.css",
- "assets/shared-gaps.a84176c117.js",
+ "assets/shared-gaps-over.e5efa3640f.js",
+ "assets/shared-gaps.11958e18c2.js",
+ "assets/shared-gaps.cad5dbb35b.css",
  "assets/shared-getapp.8fe42b80ef.js",
  "assets/shared-hide-demo-ui.4b2f5a9239.js",
  "assets/shared-hindi-admin.a43e18db13.js",
  "assets/shared-hindi-dom.55b2b08697.js",
  "assets/shared-hindi-ui.403f2b782c.js",
- "assets/shared-hs-home.01a0a071a3.js",
+ "assets/shared-hs-home.2c03a3d300.js",
  "assets/shared-hs-home.f2fa190596.css",
+ "assets/shared-hs-levels.908689fb24.js",
  "assets/shared-hs-pages.69e3f4fdd7.js",
  "assets/shared-hs-people.22bce8cd3f.js",
  "assets/shared-hs-people.27b03a54f6.css",
@@ -198,7 +199,7 @@ const ASSETS = [
  "assets/shared-settings-panels.bdc5b8ccfb.css",
  "assets/shared-startdate.643905932c.js",
  "assets/shared-tourcodes.07053f7204.js",
- "assets/shared-trainings.e73a2f8485.js",
+ "assets/shared-trainings.60d21edf7c.js",
  "assets/shared-verifylinks.fe4a6b0824.js",
  "assets/shared-vocab.22993a26fc.js",
  "assets/shared-whatsapp.a1352a77c3.js",
