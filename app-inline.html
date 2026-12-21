@@ -48504,7 +48504,8 @@ function gpMeRole() { try { if (appMode === 'sc-admin') return 'HealSol Academy'
 function gpMeName() { try { return appMode === 'sc-admin' ? 'HealSol Academy' : ((_scSup || {}).name || ''); } catch (e) { return ''; } }
 
 // ── the facilities in view ──
-function gpCodes() { var F = scMasterFacilities || {}; var L = []; try { L = scVisibleFacilityCodes(); } catch (e) {} return L.filter(function (c) { return gpIsSc(F[c]); }); }
+function gpFt0() { return (typeof _gp !== 'undefined' && _gp.ft) || 'sc'; }
+function gpCodes() { var F = scMasterFacilities || {}; var L = []; try { L = scVisibleFacilityCodes(); } catch (e) {} var ft = (_gp && _gp.ft) || 'sc'; return L.filter(function (c) { return ft === 'sc' ? gpIsSc(F[c]) : (typeof gpTypeOf === 'function' && gpTypeOf(F[c]) === ft); }); }
 function gpBlocks(codes) { var F = scMasterFacilities || {}, b = {}; codes.forEach(function (c) { var k = (F[c] || {}).block || ''; if (k) b[k] = (b[k] || 0) + 1; }); return Object.keys(b).sort(); }
 function gpInBlk(c) { return !_gp.blk || ((scMasterFacilities || {})[c] || {}).block === _gp.blk; }
 
@@ -48513,10 +48514,10 @@ function gpData() {
   var codes = gpCodes().filter(gpInBlk), T = {}, G = {}, facN = {};
   GP_CATS.forEach(function (c) { T[c[0]] = { open: 0, was: 0, facs: {}, blks: {}, need: 0, dec: 0 }; });
   codes.forEach(function (code) { var v = gpFac(code); if (!v) return; var blk = v.f.block || '';
-    v.items.forEach(function (x) { if (x.cat === 'train') return; var t = T[x.cat]; if (!t) return;
+    v.items.forEach(function (x) { if (x.cat === 'train' || (_gp.dpt && x.dept !== _gp.dpt)) return; var t = T[x.cat]; if (!t) return;
       if (x.was) t.was++;
       if (!x.open) return; t.open++; t.facs[code] = (t.facs[code] || 0) + 1; if (blk) t.blks[blk] = 1;
-      var g = G[x.gkey] || (G[x.gkey] = { gkey: x.gkey, cat: x.cat, route: x.route, t: x.t, q: x.q || '', cp: x.cp, sid: x.sid, j: x.j, facs: {}, dec: {}, nodec: 0 });
+      var g = G[x.gkey] || (G[x.gkey] = { gkey: x.gkey, cat: x.cat, route: x.route, t: x.t, q: x.q || '', cp: x.cp, sid: x.sid, j: x.j, dept: x.dept || '', deptName: x.deptName || '', tkey: x.tkey || null, facs: {}, dec: {}, nodec: 0 });
       var d = gpDecOf(code, x.gkey); g.facs[code] = x; if (d) g.dec[code] = d; else g.nodec++; }); });
   var groups = Object.keys(G).map(function (k) { return G[k]; });
   groups.forEach(function (g) { var t = T[g.cat]; if (!t) return; var upd = Object.keys(g.dec).some(function (c) { return gpUpForMe(g.dec[c]); });
@@ -48532,20 +48533,23 @@ function gpRender() {
   if (typeof appMode !== 'undefined' && appMode === 'sc-admin' && !_gp.adminLoaded) { box.innerHTML = '<div class="nfo-empty sm">' + gpE(gpT('Loading the Sub-Centres…', 'उप-केंद्र लोड हो रहे हैं…')) + '</div>'; return; }
   var all = gpCodes(), blks = gpBlocks(all), can = gpCanDecide();
   var nUp = (appMode === 'sc-admin' || gpIsState()) ? gpUpList().length : 0;
-  var tabs = [['over', gpT('Overview', 'सारांश')]].concat(appMode === 'sc-admin' && typeof hlOfficialsHTML === 'function' ? [['off', 'Officials' + (hlAdminN() ? ' · ' + hlAdminN() : '')]] : []).concat(appMode === 'sc-admin' || gpIsState() ? [['up', (gpIsState() ? gpT('Sent up to the State', 'राज्य को भेजे गए') : gpT('Sent up to HealSol', 'HealSol को भेजे गए')) + ' · ' + nUp]] : []).concat([['types', gpT('Gaps by type', 'प्रकार अनुसार कमियाँ')], ['train', gpT('Trainings', 'प्रशिक्षण')], ['sent', gpT('Decisions', 'निर्णय')]]);
-  var h = '<div class="nfo-top"><div><h1>' + gpE(gpT('Gaps and decisions', 'कमियाँ और निर्णय')) + '</h1><small>' + gpE(all.length + gpT(all.length === 1 ? ' Sub-Centre · ' : ' Sub-Centres · ', ' उप-केंद्र · ') + gpMeRole() + (can ? gpT(' · can decide', ' · निर्णय ले सकते हैं') : gpT(' · view only', ' · केवल देखें'))) + '</small></div>'
+  var tabs = [['over', gpT('Overview', 'सारांश')]].concat(appMode === 'sc-admin' && typeof hlOfficialsHTML === 'function' ? [['off', 'Officials' + (hlAdminN() ? ' · ' + hlAdminN() : '')]] : []).concat(appMode === 'sc-admin' || gpIsState() ? [['up', (gpIsState() ? gpT('Sent up to the State', 'राज्य को भेजे गए') : gpT('Sent up to HealSol', 'HealSol को भेजे गए')) + ' · ' + nUp]] : []).concat([['types', gpT('Gaps by type', 'प्रकार अनुसार कमियाँ')]]).concat(gpFt0() !== 'sc' ? [['dept', gpT('By department', 'विभाग अनुसार')]] : []).concat([['train', gpT('Trainings', 'प्रशिक्षण')], ['sent', gpT('Decisions', 'निर्णय')]]);
+  var h = '<div class="nfo-top"><div><h1>' + gpE(gpT('Gaps and decisions', 'कमियाँ और निर्णय')) + '</h1><small>' + gpE(all.length + (gpFt0() !== 'sc' ? ' ' + gpFtLab(all.length) + ' · ' : gpT(all.length === 1 ? ' Sub-Centre · ' : ' Sub-Centres · ', ' उप-केंद्र · ')) + gpMeRole() + (can ? gpT(' · can decide', ' · निर्णय ले सकते हैं') : gpT(' · view only', ' · केवल देखें'))) + '</small></div>'
     + '<button type="button" class="nfo-ic" title="Refresh" onclick="gpOpen(true)"><i class="ti ti-refresh"></i></button></div>';
-  if (typeof hlTopHTML === 'function') h += hlTopHTML();   // 11 Dec 2026: HealSol "See as" · reminders from HealSol for officials
+  if (typeof hlTopHTML === 'function') h += hlTopHTML();
+  if (typeof gpdTypeChipsHTML === 'function') h += gpdTypeChipsHTML();   // 21 Dec 2026: Sub-Centres · UPHC · PHC · CHC
+  if (_gp.ldt) { box.innerHTML = h + '<div class="nfo-empty sm">' + gpE(gpT('Loading the department cards…', 'विभाग कार्ड लोड हो रहे हैं…')) + '</div>'; return; }   // 11 Dec 2026: HealSol "See as" · reminders from HealSol for officials
   if (blks.length > 1) h += '<div class="gp-chips"><button type="button" class="' + (!_gp.blk ? 'on' : '') + '" onclick="_gp.blk=\'\';if(window._gpo)_gpo.fac=\'\';gpRender()">' + gpE(gpT('All blocks', 'सभी ब्लॉक')) + '</button>' + blks.map(function (b) { return '<button type="button" class="' + (_gp.blk === b ? 'on' : '') + '" onclick="_gp.blk=\'' + gpJ(b) + '\';if(window._gpo)_gpo.fac=\'\';gpRender()">' + gpE(b) + '</button>'; }).join('') + '</div>';
   h += '<div class="gp-tabs">' + tabs.map(function (t) { return '<button type="button" class="' + (_gp.tab === t[0] ? 'on' : '') + '" onclick="_gp.tab=\'' + t[0] + '\';_gp.cat=\'\';_gp.pg=1;if(window._gpo)_gpo.fac=\'\';gpRender()">' + gpE(t[1]) + '</button>'; }).join('') + '</div>';
   if (!can) h += '<div class="gp-info gp-vo"><i class="ti ti-lock"></i> ' + gpE(gpT('View only. The Decide and Organise buttons appear when HealSol turns on "can decide" for your login. After that, tap refresh ↻. You can still ask HealSol for a training session.', 'केवल देखें। HealSol आपके लॉगिन के लिए "निर्णय ले सकते हैं" चालू करेगा, तब Decide और Plan a batch बटन दिखेंगे। फिर ↻ दबाएँ।')) + '</div>';
   if (_gp.tab === 'over' && typeof gpOverHTML === 'function') h += gpOverHTML();
-  else if (_gp.tab === 'train') h += gpTrainHTML();
+  else if (_gp.tab === 'train') h += gpFt0() !== 'sc' && typeof gpdTrainHTML === 'function' ? gpdTrainHTML(gpCodes().filter(gpInBlk), can) : gpTrainHTML();
+  else if (_gp.tab === 'dept' && typeof gpdDeptTabHTML === 'function') h += gpdDeptTabHTML();
   else if (_gp.tab === 'off' && typeof hlOfficialsHTML === 'function') h += hlOfficialsHTML();
   else if (_gp.tab === 'sent') h += gpSentHTML();
   else if (_gp.tab === 'up') h += gpUpHTML(can);
-  else if (_gp.cat) h += gpCatHTML(_gp.cat, can);
-  else h += gpTypesHTML(can);
+  else if (_gp.cat) h += (typeof gpdDeptFilterHTML === 'function' ? gpdDeptFilterHTML() : '') + gpCatHTML(_gp.cat, can);
+  else h += (typeof gpdDeptFilterHTML === 'function' ? gpdDeptFilterHTML() : '') + gpTypesHTML(can);
   if (typeof appMode !== 'undefined' && appMode === 'sc-admin') h += gpWhoHTML();
   box.innerHTML = h; box.classList.toggle('hl-hs', typeof appMode !== 'undefined' && appMode === 'sc-admin');
 }
@@ -48636,7 +48640,7 @@ function gpUpHTML(can) {
       var by = Object.keys(who).map(function (k) { var x = who[k]; return gpE(x.byRole || x.by || '') + '<small class="gp-sm">' + gpE((x.by && x.byRole ? x.by + ' · ' : '') + gpDay(String(x.at).slice(0, 10))) + '</small>'; }).join('');
       var train = g.cat === 'know' || g.route === 'L';
       return '<tr><td><b>' + gpE(g.t) + '</b><small class="gp-sm">' + gpE(g.cp.id) + '</small></td><td><span class="gpo-chip" style="background:' + c[4] + ';color:' + c[3] + '">' + gpE(gpT(c[1], c[2]).split(' ')[0]) + '</span></td><td>' + by + '</td><td>' + r.n + gpFs(r.n) + '</td><td class="gp-sm">' + gpE(u.note || '—') + '</td><td class="gp-r">'
-        + (train && typeof trForGap === 'function' && trForGap(g.cp.id) ? '<button type="button" class="gp-btn o" onclick="' + (appMode === 'sc-admin' ? 'trPlan' : 'trAskOpen') + '(\'' + gpJ(trForGap(g.cp.id)) + '\')">' + gpE(appMode === 'sc-admin' ? gpT('Plan a session', 'सत्र तय करें') : gpT('Ask for a session', 'सत्र माँगें')) + '</button> ' : '')
+        + (train && typeof trForGap === 'function' && trForGap(g.cp.id, g) ? '<button type="button" class="gp-btn o" onclick="' + (appMode === 'sc-admin' ? 'trPlan' : 'trAskOpen') + '(\'' + gpJ(trForGap(g.cp.id, g)) + '\')">' + gpE(appMode === 'sc-admin' ? gpT('Plan a session', 'सत्र तय करें') : gpT('Ask for a session', 'सत्र माँगें')) + '</button> ' : '')
         + (can ? '<button type="button" class="gp-btn' + (train ? ' o' : '') + '" onclick="gpDecide(\'' + gpJ(g.gkey) + '\')">' + gpE(gpT('Decide', 'निर्णय लें')) + '</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>'
     + '<span class="gp-sm">' + gpE(gpT('Decided items move to the Decisions tab; the District and Block see your decision on their own list.', 'निर्णय हो चुकी चीज़ें "निर्णय" टैब में जाती हैं।')) + '</span>';
 }
@@ -48700,7 +48704,7 @@ function gpDecPaint() {
     + K.map(function (k) { return '<label class="gp-op' + (X.kind === k[0] ? ' on' : '') + '"><input type="radio" name="gpk"' + (X.kind === k[0] ? ' checked' : '') + ' onchange="_gp.dg.kind=\'' + k[0] + '\';_gp.dg.edited=false;gpDecPaint()"><span><b>' + gpE(k[1]) + '</b><small>' + gpE(k[2]) + '</small></span></label>'; }).join('') + '</div>'
     + (needDate ? '<div class="gp-row"><label>' + gpE(X.kind === 'train' ? gpT('Date of the training', 'प्रशिक्षण की तारीख़') : gpT('Supply by', 'आपूर्ति की तारीख़')) + ' <input type="date" value="' + gpE(X.due) + '" min="' + scTodayStr() + '" onchange="_gp.dg.due=this.value;_gp.dg.edited=false;gpDecPaint()"></label>' + (X.kind === 'train' ? '<label>' + gpE(gpT('Place and time', 'स्थान और समय')) + ' <input type="text" maxlength="80" value="' + gpE(X.place) + '" onchange="_gp.dg.place=this.value;_gp.dg.edited=false;gpDecPaint()"></label>' : '') + '</div>' : '')
     + (X.kind !== 'supply' && X.kind !== 'train' ? '<div class="gp-row"><label style="flex:1">' + gpE(X.kind === 'fac' ? gpT('Guidance (optional)', 'मार्गदर्शन (वैकल्पिक)') : gpT('Reason / note', 'कारण / नोट')) + ' <input type="text" maxlength="160" value="' + gpE(X.note) + '" onchange="_gp.dg.note=this.value;_gp.dg.edited=false;gpDecPaint()"></label></div>' : '')
-    + (X.kind === 'train' && typeof trForGap === 'function' && trForGap(g.cp.id) ? '<div class="gp-info">' + gpE(gpT('An online session instead? ', 'इसके बजाय ऑनलाइन सत्र? ')) + '<button type="button" class="gp-lnk" onclick="var k=\'' + gpJ(trForGap(g.cp.id)) + '\';gpDecClose();' + (appMode === 'sc-admin' ? 'trPlan(k)' : 'trAskOpen(k)') + '">' + gpE(appMode === 'sc-admin' ? gpT('Plan a HealSol session ›', 'HealSol सत्र तय करें ›') : gpT('Ask HealSol Academy for one ›', 'HealSol Academy से माँगें ›')) + '</button></div>' : '')
+    + (X.kind === 'train' && typeof trForGap === 'function' && trForGap(g.cp.id, g) ? '<div class="gp-info">' + gpE(gpT('An online session instead? ', 'इसके बजाय ऑनलाइन सत्र? ')) + '<button type="button" class="gp-lnk" onclick="var k=\'' + gpJ(trForGap(g.cp.id, g)) + '\';gpDecClose();' + (appMode === 'sc-admin' ? 'trPlan(k)' : 'trAskOpen(k)') + '">' + gpE(appMode === 'sc-admin' ? gpT('Plan a HealSol session ›', 'HealSol सत्र तय करें ›') : gpT('Ask HealSol Academy for one ›', 'HealSol Academy से माँगें ›')) + '</button></div>' : '')
     + '<div class="gp-lb">' + gpE(gpT('MESSAGE TO THE FACILITIES', 'केंद्रों को संदेश')) + '</div><textarea id="gp-msg" rows="3" maxlength="560" oninput="_gp.dg.edited=true;_gp.dg.msg=this.value;_gp.dg.msgHi=_gp.dg.msgHi||' + "''" + '">' + gpE(M.en) + '</textarea><div class="gp-hi" lang="hi">' + gpE(M.hi) + '</div>'
     + '<div class="gp-note">' + gpE(X.kind === 'up' ? gpT('Facilities see that it was sent up; the ', 'केंद्र देखेंगे कि यह भेजा गया; ') + gpUpName(gpUpTo()) + gpT(' sees it to decide.', ' निर्णय के लिए देखेगा।') : gpT('Goes straight to the facility: the CHO and the staff who answer this line see it on Today and on the line itself. Copied to their Supervisor and Quality Champion.', 'सीधे केंद्र को जाता है: CHO और इस लाइन का उत्तर देने वाला स्टाफ़ इसे Today पर देखेंगे। सुपरवाइज़र और क्वालिटी चैंपियन को भी दिखेगा।')) + '</div>'
     + '<div class="gp-acts"><button type="button" class="gp-btn o" onclick="gpDecClose()">' + gpE(gpT('Cancel', 'रद्द करें')) + '</button><button type="button" class="gp-btn" onclick="gpDecSend(this)">' + gpE(gpT('Send to ', 'भेजें: ') + n + gpFs(n)) + '</button></div></div>';
@@ -48715,7 +48719,7 @@ async function gpDecSend(btn) {
   var M = X.edited ? { en: String(X.msg || '').trim(), hi: '' } : gpDefMsg(); if (!M.en) { showToast(gpT('Write the message.', 'संदेश लिखें।'), 'err'); return; }
   var me = {}; try { me = rqMe(); } catch (e) {}
   var grp = db.ref('x').push().key, at = rqNow(), up = {}, block = /MOIC/.test(gpMeRole());
-  codes.forEach(function (code) { var x = g.facs[code]; if (!x) return; var id = db.ref('x').push().key, mobs = {}; (x.owners || []).forEach(function (m) { mobs[m] = true; });
+  codes.forEach(function (code) { var x = g.facs[code]; if (!x) return; var id = db.ref('x').push().key, mobs = {}; (x.rcpt || x.owners || []).forEach(function (m) { mobs[m] = true; });   // UPHC / PHC / CHC: the department team, its in-charge, the MOIC (and Pharmacy for drugs)
     up['sc_gd/' + code + '/' + id] = scClean({ cat: g.cat, kind: X.kind, cp: g.cp.id, sid: g.sid, j: g.j, t: String(g.t).slice(0, 200), gkey: g.gkey, route: g.route, due: X.due || null, place: X.place || null, note: X.note || null,
       to: X.kind === 'up' ? gpUpTo() : null, msg: M.en.slice(0, 600), msgHi: M.hi ? M.hi.slice(0, 600) : null, tkey: X.tkey || null, by: gpMeName() || me.name || '', byId: (appMode === 'sc-admin' ? 'healsol' : ((_scSup || {}).id || '')), byRole: gpMeRole(), at: at, grp: grp, st: 'open', mobs: mobs }); });
   if (btn) btn.disabled = true;
@@ -48828,7 +48832,7 @@ async function gpLoadAdminData(force) {
 }
 async function gpOpen(force) {
   if (typeof appMode !== 'undefined' && appMode === 'sc-admin') await gpLoadAdminData(force);
-  _gp.cache = force ? {} : _gp.cache; if (force) _gp.reCan = 1; await gpLoadCan(); await gpLoadDec(gpCodes(), !!force); gpRender();
+  _gp.cache = force ? {} : _gp.cache; if (force) _gp.reCan = 1; await gpLoadCan(); if (gpFt0() !== 'sc' && typeof gpdLoad === 'function') await gpdLoad(gpCodes(), !!force); await gpLoadDec(gpCodes(), !!force); gpRender();
 }
 (function () {
   if (typeof nfAdminItems !== 'function') return;
@@ -48930,9 +48934,10 @@ function gpoTypeBars(T, mx, note) {
 }
 
 function gpOverHTML() {
-  if (_gpo.fac) return gpoFacHTML(_gpo.fac);
+  var dpt = gpFt0() !== 'sc';   // 21 Dec 2026: UPHC / PHC / CHC — by department (Z1, Z2)
+  if (_gpo.fac) return dpt && typeof gpdFacHTML === 'function' ? gpdFacHTML(_gpo.fac) : gpoFacHTML(_gpo.fac);
   var D = gpData(), codes = D.codes, T = D.T, can = gpCanDecide(), tgt = gpoTarget();
-  if (!codes.length) return '<div class="nfo-empty sm">' + gpE(gpT('No Sub-Centres yet.', 'अभी कोई उप-केंद्र नहीं।')) + '</div>';
+  if (!codes.length) return '<div class="nfo-empty sm">' + gpE(dpt ? gpT('No ' + gpFtLab(2) + ' yet.', 'अभी कोई ' + gpFtLab(2) + ' नहीं।') : gpT('No Sub-Centres yet.', 'अभी कोई उप-केंद्र नहीं।')) + '</div>';
   var open = 0, was = 0; Object.keys(T).forEach(function (k) { open += T[k].open; was += T[k].was; });
   var ready = codes.filter(function (c) { var r = gpoReady(c); return r && r.pct >= tgt; }).length;
   var need = D.groups.filter(function (g) { return g.needs; }).length, late = 0;
@@ -48951,24 +48956,25 @@ function gpOverHTML() {
     + gpoTypeBars(T, mx, gpT('Tap a type → its items and facilities.', 'प्रकार दबाएँ → उसकी चीज़ें और केंद्र।')) + '</div>'
     + '<div class="gpo-card"><div class="gpo-h"><b>' + gpE(gpT('How fast gaps close', 'कमियाँ कितनी जल्दी बंद हो रही हैं')) + '</b><span>' + gpE(gpT('open gaps, week by week', 'खुली कमियाँ, सप्ताह अनुसार')) + '</span></div>'
     + gpoLineSVG(gpoWeeks(codes)) + '<span class="gp-sm">' + gpE(gpT('Built from the dates of the fixes. A flat week shows where the teams stalled.', 'सुधार की तारीख़ों से। सपाट सप्ताह = जहाँ टीम रुकी।')) + '</span></div></div>';
+  if (dpt && typeof gpdDeptBarsHTML === 'function') h += gpdDeptBarsHTML(D);
   if (appMode === 'sc-admin' && typeof hlAreaHTML === 'function') h += hlAreaHTML(D);   // 11 Dec 2026: HealSol · where the gaps are, by state / district / block
   // most common gaps
   var CO = {}; GP_CATS.forEach(function (c, i) { CO[c[0]] = i; });
-  var G = D.groups.filter(function (g) { return _gpo.com === 'all' || (_gpo.com === 'A' ? (GP_UP[g.cat] || g.route === 'A') && g.cat !== 'know' : (g.cat === 'know' || g.route === 'L')); })
+  var G = D.groups.filter(function (g) { return (!dpt || !_gp.dpt || g.dept === _gp.dpt) && (_gpo.com === 'all' || (_gpo.com === 'A' ? (GP_UP[g.cat] || g.route === 'A') && g.cat !== 'know' : (g.cat === 'know' || g.route === 'L'))); })
     .sort(function (a, b) { return (Object.keys(b.facs).length - Object.keys(a.facs).length) || (CO[a.cat] - CO[b.cat]) || (b.needs - a.needs) || String(a.t).localeCompare(String(b.t)); });
   var nShow = _gpo.comN || 10;
-  h += '<div class="gpo-card"><div class="gpo-h"><b>' + gpE(gpT('Most common gaps', 'सबसे आम कमियाँ')) + '</b><span>' + gpE(gpT('share of Sub-Centres where the line is still open · decide once for all of them', 'कितने उप-केंद्रों में अभी खुली · सबके लिए एक बार निर्णय')) + '</span><span class="sp"></span>'
+  h += '<div class="gpo-card"><div class="gpo-h"><b>' + gpE(gpT('Most common gaps', 'सबसे आम कमियाँ')) + '</b><span>' + gpE(dpt ? gpT('share of ' + gpFtLab(2) + ' where it is still open · decide once for all of them', 'कितने केंद्रों में अभी खुली · सबके लिए एक बार निर्णय') : gpT('share of Sub-Centres where the line is still open · decide once for all of them', 'कितने उप-केंद्रों में अभी खुली · सबके लिए एक बार निर्णय')) + '</span><span class="sp"></span>' + (dpt && typeof gpdDeptSelectHTML === 'function' ? gpdDeptSelectHTML() : '')
     + [['all', gpT('All types', 'सभी प्रकार')], ['A', gpT('Need the Block / District', 'ब्लॉक / ज़िले से')], ['L', gpT('Training', 'प्रशिक्षण')]].map(function (s) { return '<button type="button" class="gpo-seg' + (_gpo.com === s[0] ? ' on' : '') + '" onclick="_gpo.com=\'' + s[0] + '\';_gpo.comN=10;gpRender()">' + gpE(s[1]) + '</button>'; }).join('') + '</div>';
-  h += G.length ? '<div class="gpo-com"><div class="gpo-cr hd"><span class="gp-sm">' + gpE(gpT('Item', 'चीज़')) + '</span><span class="gp-sm">' + gpE(gpT('Type', 'प्रकार')) + '</span><span class="gp-sm">' + gpE(gpT('Sub-Centres', 'उप-केंद्र')) + '</span><span></span></div>'
+  h += G.length ? '<div class="gpo-com' + (dpt ? ' gpd' : '') + '"><div class="gpo-cr hd"><span class="gp-sm">' + gpE(gpT('Item', 'चीज़')) + '</span>' + (dpt ? '<span class="gp-sm">' + gpE(gpT('Department', 'विभाग')) + '</span>' : '') + '<span class="gp-sm">' + gpE(gpT('Type', 'प्रकार')) + '</span><span class="gp-sm">' + gpE(dpt ? gpFtLab(2) : gpT('Sub-Centres', 'उप-केंद्र')) + '</span><span></span></div>'
     + G.slice(0, nShow).map(function (g) { var c = gpCat(g.cat), n = Object.keys(g.facs).length, p = Math.round(n * 100 / codes.length), dd = Object.keys(g.dec).map(function (k) { return g.dec[k]; }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); })[0];
       var act = can && g.needs ? '<button type="button" class="gp-btn' + (g.cat === 'know' || g.route === 'L' ? ' o' : '') + '" onclick="gpDecide(\'' + gpJ(g.gkey) + '\')">' + gpE(g.cat === 'know' || g.route === 'L' ? gpT('Plan training', 'प्रशिक्षण तय करें') : gpT('Decide for ', 'निर्णय: ') + (g.nodec || n)) + '</button>'
         : dd ? '<span class="gpo-chip ' + (gpLate(dd) ? 'r' : 'g') + '">' + gpE(gpDecTxt(dd).split(' · ')[0]) + '</span>' : g.needs ? '<span class="gpo-chip r">' + gpE(gpT('No decision yet', 'अभी निर्णय नहीं')) + '</span>' : '<span class="gp-sm">' + gpE(gpT('Facility fixes', 'केंद्र सुधारेगा')) + '</span>';
-      return '<div class="gpo-cr"><span class="it"><b>' + gpE(g.t) + '</b><span class="gp-sm"> · ' + gpE(g.cp.id + (g.j < 0 && g.q ? ' · ' + g.q.slice(0, 80) : '')) + '</span></span><span><span class="gpo-chip" style="background:' + c[4] + ';color:' + c[3] + '">' + gpE(gpT(c[1], c[2]).split(' ')[0]) + '</span></span><span class="sh">' + gpE(n + gpT(' of ', ' / ') + codes.length + ' · ' + p + '%') + '<span class="gp-bar"><i style="width:' + p + '%;background:' + c[3] + '"></i></span></span><span class="gpo-r">' + (appMode === 'sc-admin' && typeof hlWithHTML === 'function' ? hlWithHTML(g, act) : act) + '</span></div>'; }).join('') + '</div>'
+      return '<div class="gpo-cr"><span class="it"><b>' + gpE(g.t) + '</b><span class="gp-sm"> · ' + gpE(g.cp.id + (g.q && (g.j < 0 || g.dept) ? ' · ' + g.q.slice(0, 80) : '')) + '</span></span>' + (dpt ? '<span class="gpd-dn">' + gpE(g.deptName || g.dept || '') + '</span>' : '') + '<span><span class="gpo-chip" style="background:' + c[4] + ';color:' + c[3] + '">' + gpE(gpT(c[1], c[2]).split(' ')[0]) + '</span></span><span class="sh">' + gpE(n + gpT(' of ', ' / ') + codes.length + ' · ' + p + '%') + '<span class="gp-bar"><i style="width:' + p + '%;background:' + c[3] + '"></i></span></span><span class="gpo-r">' + (appMode === 'sc-admin' && typeof hlWithHTML === 'function' ? hlWithHTML(g, act) : act) + '</span></div>'; }).join('') + '</div>'
       + (G.length > nShow ? '<button type="button" class="gp-lnk" onclick="_gpo.comN=' + (nShow + 10) + ';gpRender()">' + gpE(gpT('Show 10 more', '10 और')) + ' ›</button>' : '')
     : '<div class="nfo-empty sm">' + gpE(gpT('Nothing open.', 'कुछ खुला नहीं।')) + '</div>';
   h += '</div>';
   // where the gaps are
-  h += gpoHeatHTML(codes);
+  h += dpt && typeof gpdHeatHTML === 'function' ? gpdHeatHTML(codes) : gpoHeatHTML(codes);
   return h;
 }
 function gpoFacTypes(code) { var v = gpFac(code), o = {}, w = {}; GP_CATS.forEach(function (c) { o[c[0]] = 0; w[c[0]] = 0; }); if (v) v.items.forEach(function (x) { if (x.cat === 'train' || !(x.cat in o)) return; if (x.open) o[x.cat]++; if (x.was) w[x.cat]++; }); return { open: o, was: w }; }
@@ -49522,8 +49528,9 @@ function trTopicOf(cpid) {
       var ab = r.split(':'), a = trCpNum(ab[0]), b = trCpNum(ab[1] || ab[0]); if (a && b && c[0] === a[0] && c[1] >= a[1] && c[1] <= b[1]) return TR_TOPICS[i]; } }
   return null;
 }
-function trForGap(cpid) { var t = trTopicOf(cpid); return t ? 'tp:' + t[0] : ''; }
-function trTopicName(id) { var t = TR_TOPICS.filter(function (x) { return x[0] === id; })[0]; return t ? gpT(t[1], t[2]) : id; }
+function trForGap(cpid, x) { if (x && x.tkey) return x.tkey; var t = trTopicOf(cpid); return t ? 'tp:' + t[0] : ''; }
+function trTopicName(id) { var dm = /^(UPHC|PHC|CHC|uphc|phc|chc)\.(.+)$/.exec(String(id || '')); if (dm) { var T = dm[1].toLowerCase(), nm = typeof gpdDeptName === 'function' ? gpdDeptName(T, dm[2]) : dm[2]; return gpT(nm + ' · knowledge & skills (' + T.toUpperCase() + ')', nm + ' · ज्ञान और कौशल (' + T.toUpperCase() + ')'); }   // 21 Dec 2026: UPHC / PHC / CHC by department until their training lists come
+  var t = TR_TOPICS.filter(function (x) { return x[0] === id; })[0]; return t ? gpT(t[1], t[2]) : id; }
 function trIsTopic(k) { return /^tp:/.test(String(k || '')); }
 function trKeyName(k, fallback) { if (trIsTopic(k)) return trTopicName(String(k).slice(3)); return fallback || k; }
 function trHS() { return typeof appMode !== 'undefined' && appMode === 'sc-admin'; }
@@ -49563,7 +49570,7 @@ function trDemand(codes) {
   var add = function (key, base, p) { var r = out[key] || (out[key] = Object.assign({ tkey: key, people: {}, roles: {}, facs: {}, gaps: 0 }, base)); var k = p.code + '|' + p.mob; if (!r.people[k]) { r.people[k] = p; r.roles[p.role || 'Staff'] = 1; r.facs[p.code] = 1; } };
   try { gpTrainRows(codes).forEach(function (r) { r.people.forEach(function (p) { add(r.key, { kind: 'cl', t: r.t, cp: r.cp, own: r.own }, p); }); }); } catch (e) { console.warn('[TR] rows', e); }
   codes.forEach(function (code) { var v = null; try { v = gpFac(code); } catch (e) {} if (!v) return; var S = (v.f && v.f.staff) || (F[code] || {}).staff || {};
-    v.items.forEach(function (x) { if (x.cat !== 'know' || !x.open) return; var tp = trTopicOf(x.cp.id); if (!tp) return; var key = 'tp:' + tp[0];
+    v.items.forEach(function (x) { if (x.cat !== 'know' || !x.open) return; var tp = x.dept && x.tkey ? [x.tkey.slice(3), trTopicName(x.tkey.slice(3)), trTopicName(x.tkey.slice(3))] : trTopicOf(x.cp.id); if (!tp) return; var key = 'tp:' + tp[0];
       var own = x.owners || []; if (!own.length) return; own.forEach(function (m) { var st = S[m] || {}; if (st.disabled) return; add(key, { kind: 'tp', t: gpT(tp[1], tp[2]), tp: tp[0] }, { code: code, mob: m, name: st.name || st.role || gpT('Staff', 'स्टाफ़'), role: st.role || '' }); });
       out[key].gaps++; }); });
   return Object.keys(out).map(function (k) { var r = out[k]; r.n = Object.keys(r.people).length; r.nfac = Object.keys(r.facs).length; return r; }).filter(function (r) { return r.n; });
@@ -50018,9 +50025,9 @@ function hlTopHTML() {
   var bls = S.di ? hlUniq(all.filter(function (c) { return (F[c] || {}).state === S.st && (F[c] || {}).district === S.di; }).map(function (c) { return (F[c] || {}).block; })) : [];
   var sel = function (k, lab, all0, L, v, dis0) { return '<label>' + gpE(lab) + ' <select' + (dis0 ? ' disabled' : '') + ' onchange="hlSee(\'' + k + '\',this.value)"><option value="">' + gpE(all0) + '</option>' + L.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + gpE(x) + '</option>'; }).join('') + '</select></label>'; };
   var who = S.st ? hlWhoSees(S) : null, n = gpCodes().length;
-  var txt = !S.st ? 'All states: ' + n + ' Sub-Centres. Choose a State, District or Block to see exactly what that official sees.'
-    : who ? 'You see exactly what ' + (who.name || 'the official') + ' (' + (who.scope === 'block' ? 'MOIC' : who.scope === 'state' ? 'State Admin' : 'District Admin') + ') sees: ' + n + (n === 1 ? ' Sub-Centre.' : ' Sub-Centres.')
-    : 'No ' + (S.bl ? 'Block' : S.di ? 'District' : 'State') + ' login for ' + (S.bl || S.di || S.st) + ' yet — this is what it would see: ' + n + (n === 1 ? ' Sub-Centre.' : ' Sub-Centres.');
+  var txt = !S.st ? 'All states: ' + n + ' ' + hlFtLab(n) + '. Choose a State, District or Block to see exactly what that official sees.'
+    : who ? 'You see exactly what ' + (who.name || 'the official') + ' (' + (who.scope === 'block' ? 'MOIC' : who.scope === 'state' ? 'State Admin' : 'District Admin') + ') sees: ' + n + ' ' + hlFtLab(n) + '.'
+    : 'No ' + (S.bl ? 'Block' : S.di ? 'District' : 'State') + ' login for ' + (S.bl || S.di || S.st) + ' yet — this is what it would see: ' + n + ' ' + hlFtLab(n) + '.';
   return '<div class="hl-see"><span class="hl-k">See as</span>' + sel('st', 'State', 'All states', sts, S.st) + sel('di', 'District', 'All districts', dis, S.di, !S.st) + sel('bl', 'Block', 'All blocks', bls, S.bl, !S.di) + '<span class="hl-t">' + gpE(txt) + '</span></div>';
 }
 
@@ -50034,7 +50041,7 @@ function hlAreaHTML(D) {
     var X = _gp.dec[c] || {}; Object.keys(X).forEach(function (id) { var d = X[id]; if (d && d.kind === 'up' && d.st !== 'closed') { r.up++; r.upTo[d.to || 'healsol'] = 1; } }); });
   var L = Object.keys(R).map(function (k) { return R[k]; }).sort(function (a, b) { return b.open - a.open; });
   var lab = key === 'state' ? 'State' : key === 'district' ? 'District' : 'Block', subL = key === 'state' ? 'districts' : key === 'district' ? 'blocks' : '';
-  return '<div class="gpo-card"><div class="gpo-h"><b>Where the gaps are · by ' + lab.toLowerCase() + '</b><span>HealSol only · tap a row to see it as that official sees it</span></div><div class="gp-tw"><table class="gp-t"><thead><tr><th>' + lab + '</th><th>Sub-Centres</th><th>Open gaps</th><th>Closed since baseline</th><th>Waiting for a decision</th><th>Sent up, waiting</th>' + (key === 'state' ? '<th>State login</th>' : '<th>Official</th>') + '</tr></thead><tbody>'
+  return '<div class="gpo-card"><div class="gpo-h"><b>Where the gaps are · by ' + lab.toLowerCase() + '</b><span>HealSol only · tap a row to see it as that official sees it</span></div><div class="gp-tw"><table class="gp-t"><thead><tr><th>' + lab + '</th><th>' + hlFtLab(2) + '</th><th>Open gaps</th><th>Closed since baseline</th><th>Waiting for a decision</th><th>Sent up, waiting</th>' + (key === 'state' ? '<th>State login</th>' : '<th>Official</th>') + '</tr></thead><tbody>'
     + L.map(function (r) { var cl = r.was ? Math.max(0, Math.round((r.was - r.open) * 100 / r.was)) : 0, top = Object.keys(r.subW).sort(function (a, b) { return r.subW[b] - r.subW[a]; })[0];
       var nx = key === 'state' ? "hlSeeArea('" + gpJ(r.k) + "')" : key === 'district' ? "hlSeeArea('" + gpJ(S.st) + "','" + gpJ(r.k) + "')" : "hlSeeArea('" + gpJ(S.st) + "','" + gpJ(S.di) + "','" + gpJ(r.k) + "')";
       var who = key === 'state' ? null : hlWhoSees(key === 'district' ? { st: S.st, di: r.k, bl: '' } : { st: S.st, di: S.di, bl: r.k });
@@ -50050,7 +50057,7 @@ function hlWaitByCode(D) { var o = {}; (D.groups || []).forEach(function (g) { i
 // ── Y0 · on every common gap: whose it is · Remind them · Plan a session ──
 function hlWithHTML(g, act) {
   var F = scMasterFacilities || {}, noD = Object.keys(g.facs).filter(function (c) { return !g.dec[c]; }), dd = Object.keys(g.dec).map(function (k) { return g.dec[k]; }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); })[0];
-  if (g.cat === 'know' || g.route === 'L') { var tk = typeof trForGap === 'function' ? trForGap(g.cp.id) : ''; return tk ? '<button type="button" class="gp-btn o" onclick="trPlan(\'' + gpJ(tk) + '\')">Plan a session</button>' : act; }
+  if (g.cat === 'know' || g.route === 'L') { var tk = typeof trForGap === 'function' ? trForGap(g.cp.id, g) : ''; return tk ? '<button type="button" class="gp-btn o" onclick="trPlan(\'' + gpJ(tk) + '\')">Plan a session</button>' : act; }
   if (!g.needs) return act;
   var ds = hlUniq(noD.map(function (c) { return (F[c] || {}).district; })), oldest = '';
   var with0 = noD.length ? '<span class="gpo-chip r hl-with">With ' + gpE(ds.length === 1 ? (/district$/i.test(ds[0]) ? ds[0] : ds[0] + ' District') : ds.length + ' districts') + ' · no decision</span>' : dd ? '<span class="gpo-chip g">' + gpE(gpDecTxt(dd).split(' · ')[0]) + '</span>' : '';
@@ -50097,7 +50104,307 @@ function hlOfficialsHTML() {
 }
 function hlDataFor(codes) { var keep = _hl.see; _hl.see = { st: '', di: '', bl: '' }; try { var D = gpData(); D.groups = D.groups.filter(function () { return true; }); return D; } finally { _hl.see = keep; } }
 function hlWaitByKey(D) { var o = {}; (D.groups || []).forEach(function (g) { if (!g.needs) return; Object.keys(g.facs).forEach(function (c) { if (!g.dec[c]) (o[c] = o[c] || []).push(g.gkey); }); }); return o; }
+function hlFtLab(n) { return typeof gpFtLab === 'function' ? gpFtLab(n) : (n === 1 ? 'Sub-Centre' : 'Sub-Centres'); }   // 21 Dec 2026: the facility type in view
 </script>
+<script id="nf-gpd">// ══════════════════════════════════════════════════════════════
+// GAPS & DECISIONS FOR UPHC · PHC · CHC (21 Dec 2026, designs Z1–Z4, approved)
+//  • The same gap engine as the Sub-Centre, from the department cards: a checkpoint's lines at the latest baseline day
+//    (was) and at the latest day (now) — ndMissed() on sc_dcards / sc_pcards, exactly as the department app scores them.
+//  • Officials choose the facility type (Sub-Centres · UPHC · PHC · CHC): each type has its own checklist, so gaps are
+//    counted per type. A department (Labour Room, NBSU …) is a second view: chart, tab, filter, the facility's own page.
+//  • Names: a list line is named from its item ("Oxytocin out of stock"), a knowledge question from its topic
+//    ("Staff couldn't answer: …"); other lines use a name written by HealSol (data/dept/gap-names.js, keyed by the
+//    question) and show the question until one is written.
+//  • A decision goes to the department team, its in-charge and the MO in-charge (and Pharmacy & Stores for drugs);
+//    they see it on Today with Received / Not yet / Done (Z4), with their department's gap counts.
+// ══════════════════════════════════════════════════════════════
+var _gpd = { d: {}, at: {}, cl: {}, live: {}, ld: {}, sdec: null, sdecAt: 0 };
+var GPD_SUF = { stock: [' out of stock', ' — स्टॉक में नहीं'], equip: [' not working', ' — काम नहीं कर रहा'], tests: [' test not available', ' — जाँच उपलब्ध नहीं'], yn: [' not available', ' — उपलब्ध नहीं'] };
+function gpdIsDept(f) { try { return !!f && !f.migratedTo && typeof nfIsDeptFac === 'function' && nfIsDeptFac(f); } catch (e) { return false; } }
+function gpTypeOf(f) { return gpIsSc(f) ? 'sc' : gpdIsDept(f) ? nfTypeOf(f) : ''; }
+function gpFt() { return (_gp && _gp.ft) || 'sc'; }
+function gpFtLab(n, T) { T = T || gpFt(); if (T === 'sc') return n === 1 ? 'Sub-Centre' : 'Sub-Centres'; var u = T.toUpperCase(); return n === 1 ? u : u + 's'; }
+function gpdDeptName(T, id) { var cl = _gpd.cl[T], d = cl && (cl.depts || []).filter(function (x) { return x.id === id; })[0]; if (d) return d.name; var c = (NF_LEVELS[T] || {}).departments || []; var x = c.filter(function (y) { return y.id === id; })[0]; return x ? x.name : id; }
+
+// ── loading: the checklist and published master of the type, and each facility's cards ──
+async function gpdLoad(codes, force) {
+  var F = scMasterFacilities || {}, T = {}; codes = (codes || []).filter(function (c) { return gpdIsDept(F[c]); });
+  codes.forEach(function (c) { T[nfTypeOf(F[c])] = 1; });
+  await Promise.all(Object.keys(T).map(async function (t) { if (_gpd.cl[t] && !force) return; var cfg = NF_LEVELS[t] || {};
+    try { _gpd.cl[t] = await nfLoadData(cfg.checklist); } catch (e) { _gpd.cl[t] = null; }
+    try { _gpd.live[t] = typeof nfDeptLive === 'function' ? await nfDeptLive(t) : await fbGet('shared/dept_master/' + t + '/live'); } catch (e) { _gpd.live[t] = null; } }));
+  await Promise.all(codes.map(function (c) { if (!force && _gpd.d[c] && Date.now() - (_gpd.at[c] || 0) < 60000) return null;
+    return Promise.all([fbGet('sc_pcards/' + c).catch(function () { return null; }), fbGet('sc_dcards/' + c).catch(function () { return null; })])
+      .then(function (r) { _gpd.d[c] = { pc: r[0] || {}, dc: r[1] || {} }; _gpd.at[c] = Date.now(); }); }));
+}
+
+// ── the engine: works on the global _nd (the department app's own, or a borrowed one for officials) ──
+function gpdCat(it, row) {
+  var k = it.k || '', std = String(row[3] || ''), m = (it.m || []).join('/') + '/' + String(row[6] || '');
+  if (k === 'mcq' || k === 'know' || k === 'do' || k === 'use') return 'know';
+  if (std === 'C4') return 'hr';
+  if (k === 'stock') return 'drug'; if (k === 'tests' || (k === 'equip' && gpdIsTestGrp(it))) return 'dx'; if (k === 'equip') return 'equip';
+  if (k === 'yn') return /^C1/.test(std) ? 'infra' : 'equip';
+  if (k === 'disp' || k === 'obs' || k === 'avail') return 'infra';
+  if (k === 'client' || k === 'people') return 'pat';
+  if (k === 'rec' || k === 'sample') return 'rec';
+  if (!k) { if (std === 'C5') return 'drug'; if (std === 'C6') return 'equip'; if (/^C[123]$/.test(std)) return 'infra'; if (/OB/.test(m)) return 'infra'; if (/PI/.test(m)) return 'pat'; if (/SI/.test(m)) return 'know'; }
+  return 'rec';
+}
+function gpdIsTestGrp(it) { var g = String(it.g || ''); return /\btests?\b/i.test(g) && !/\bworking\b/i.test(g); }
+function gpdSuf(it) {   // the words after the item: from the line kind, and for equipment from its question (working · complete · a test)
+  var k = it.k || ''; if (k !== 'equip') return GPD_SUF[k];
+  var g = String(it.g || ''); if (gpdIsTestGrp(it)) return GPD_SUF.tests; if (/\bworking\b/i.test(g)) return GPD_SUF.equip;
+  if (/\bcomplete\b/i.test(g)) return [' not complete', ' — पूरा नहीं']; return GPD_SUF.yn;
+}
+function gpdName(it) {   // [name, question] — a list item or a question names itself; other lines from HealSol's list
+  var hi = gpHi(), q = hi && it.h ? it.h : it.t, k = it.k || '';
+  if (GPD_SUF[k]) { var nm = hi && it.h ? it.h : it.t, sf = gpdSuf(it); return [nm + (hi ? sf[1] : sf[0]), hi && it.gh ? it.gh : (it.g || '')]; }
+  if (k === 'mcq') { var tp = it.tp || []; return [(hi ? 'स्टाफ़ उत्तर नहीं दे सका: ' : 'Staff couldn\'t answer: ') + ((hi && tp[1]) || tp[0] || q), q]; }
+  var g = typeof DEPT_GAP !== 'undefined' && DEPT_GAP[it.t]; if (g) return [hi && g[1] ? g[1] : g[0], q];
+  return [q, ''];
+}
+function gpdLastDay(id, dept, cap) {
+  var best = 0, dd = (_nd.cards || {})[dept] || {}, pp = (_nd.pcards || {})[dept] || {};
+  Object.keys(dd).forEach(function (k) { var n = +k.slice(4); if (n > cap) return; if ((((dd[k] || {}).f) || {})[id] !== undefined && n > best) best = n; });
+  Object.keys(pp).forEach(function (k) { var n = +k.slice(4); if (n > cap || n <= best) return;
+    if (Object.keys(pp[k] || {}).some(function (m) { var c = pp[k][m] || {}; return c.done && !c.absent && (c.s || {})[id] !== undefined; })) best = n; });
+  return best;
+}
+function gpdCompute(code, T, rows) {   // uses _nd; returns {items, ready}
+  var cfg = _nd.cfg || {}, S = nfDeptShape(cfg), deps = {}, items = [], st = ndStaff(); ndDeptDefs().forEach(function (d) { deps[d.id] = d; });
+  rows.forEach(function (row) { var id = row[0], dept = row[1]; if (!deps[dept]) return;
+    var b = gpdLastDay(id, dept, S.bN); if (!b) return; var n = gpdLastDay(id, dept, 9999) || b;
+    var its = (ndCt(id) || {}).items || []; if (!its.length) return;
+    var mb = ndMissed(id, dept, b), mn = n === b ? mb : ndMissed(id, dept, n), set = ndDeptSet(dept);
+    its.forEach(function (it, k) { var was = mb.indexOf(k + 1) >= 0, open = mn.indexOf(k + 1) >= 0; if (!was && !open) return;
+      var cat = gpdCat(it, row), route = GP_UP[cat] ? 'A' : cat === 'know' ? 'L' : cat === 'pat' ? 'P' : 'R', nm = gpdName(it);
+      var owners = Object.keys(st).filter(function (m) { return it.o && (st[m].role || cfg.inCharge) === it.o; }); if (!owners.length && set.lead) owners = [set.lead];
+      var rc = {}; Object.keys(set.team || {}).forEach(function (m) { if (st[m]) rc[m] = 1; }); if (set.lead) rc[set.lead] = 1; owners.forEach(function (m) { rc[m] = 1; });
+      Object.keys(st).forEach(function (m) { var r = st[m].role || cfg.inCharge; if (r === 'MOIC' || r === cfg.inCharge || (cfg.seeAll || []).indexOf(r) >= 0) rc[m] = 1; });
+      if (cat === 'drug') { var ph = ndDeptSet('PH').lead; if (ph) rc[ph] = 1; }
+      items.push({ code: code, cp: { id: id, t: row[5] || '', std: row[3] || '' }, ci: 0, di: b, s: { k: it.k || '' }, sid: String(k), j: k, cat: cat, route: route, owners: owners, rcpt: Object.keys(rc),
+        dept: dept, deptName: (deps[dept] || {}).name || dept, t: nm[0], item: GPD_SUF[it.k || ''] ? (gpHi() && it.h ? it.h : it.t) : '', q: nm[1] && nm[1] !== nm[0] ? nm[1] : '', named: !!nm[1], was: was, open: open, fixedAt: n > b ? 'day ' + n : '', endline: false,
+        gkey: T + ':' + id + '|' + k, tkey: cat === 'know' ? 'tp:' + T + '.' + dept : null }); }); });
+  var ready = null;
+  try { var pass = (cfg.passMark || {}).overall || 70, dl = Object.keys(deps), R = nfDeptReadiness(rows, ndLatest(), { pass: pass, depts: dl }), B = nfDeptReadiness(rows, ndLatest(S.bN), { pass: pass, depts: dl });
+    if (R && R.n && R.overall != null) ready = { pct: Math.round(R.overall), base: B && B.n && B.overall != null ? Math.round(B.overall) : null }; } catch (e) { console.warn('[GPD] readiness', e); }
+  return { items: items, ready: ready };
+}
+function gpdFac(code) {
+  var F = scMasterFacilities || {}, f = F[code], T = nfTypeOf(f), D = _gpd.d[code], cl = _gpd.cl[T]; if (!D || !cl) return null;
+  var sig = 'd' + (_gpd.at[code] || 0) + ':' + (_gpd.live[T] ? 1 : 0), C = _gp.cache[code]; if (C && C.sig === sig && C.lang === gpHi()) return C.v;
+  var keep = typeof _nd !== 'undefined' ? _nd : null, v = null;
+  try {
+    var cfg = NF_LEVELS[T] || {}, live = _gpd.live[T] || {}, lay = nfDeptLayerRows(cl.items, live);
+    _nd = { code: code, fac: f, cfg: cfg, cl: Object.assign({}, cl, { items: lay.rows }), plan: {}, cards: D.dc || {}, pcards: D.pc || {}, actions: {}, sel: {}, view: 'sum', byId: lay.all, live: live, ct: {}, base0: {}, lang: gpHi() ? 'hi' : 'en' };
+    cl.items.forEach(function (r) { _nd.base0[r[0]] = r; });
+    var r = gpdCompute(code, T, lay.rows); v = { code: code, f: f, items: r.items, ready: r.ready, type: T };
+  } catch (e) { console.warn('[GPD]', code, e); v = { code: code, f: f, items: [], ready: null, type: T }; }
+  finally { _nd = keep; }
+  _gp.cache[code] = { sig: sig, lang: gpHi(), v: v }; return v;
+}
+// the existing screens call gpFac / gpoReady: a department facility answers from here
+(function () {
+  if (typeof gpFac === 'function') { var o = gpFac; gpFac = function (code, P0, f0) { var f = f0 || (scMasterFacilities || {})[code]; if (gpdIsDept(f)) return gpdFac(code); return o.apply(this, arguments); }; }
+  if (typeof gpoReady === 'function') { var r0 = gpoReady; gpoReady = function (code) { if (gpdIsDept((scMasterFacilities || {})[code])) { var v = gpdFac(code); return v && v.ready; } return r0.apply(this, arguments); }; }
+  if (typeof gpDefMsg === 'function') { var om = gpDefMsg; gpDefMsg = function () { var M = om.apply(this, arguments), g = (_gp.dg || {}).g, x = g && g.facs[Object.keys(g.facs)[0]];
+    if (x && x.dept) { var T = gpFt().toUpperCase(); if (x.item && (_gp.dg.kind === 'supply' || _gp.dg.kind === 'up' || _gp.dg.kind === 'no')) { M.en = M.en.split(g.t).join(x.item); M.hi = M.hi.split(g.t).join(x.item); } M.en = M.en.replace(/your Sub-Centre/g, 'the ' + x.deptName + ' of your ' + T); M.hi = M.hi.replace(/आपके उप-केंद्र/g, 'आपके ' + T + ' के ' + x.deptName); } return M; }; }
+  if (typeof gpDecPaint === 'function') { var op = gpDecPaint; gpDecPaint = function () { op.apply(this, arguments);
+    try { var g = (_gp.dg || {}).g, x = g && g.facs[Object.keys(g.facs)[0]]; if (!x || !x.dept) return; var ov = document.getElementById('gp-dec'); if (!ov) return;
+      var lb = [].slice.call(ov.querySelectorAll('.gp-lb')).filter(function (e) { return /MESSAGE|संदेश/.test(e.textContent); })[0]; if (!lb || ov.querySelector('.gpd-rc')) return;
+      var T = gpFt().toUpperCase(), drug = g.cat === 'drug', el = document.createElement('div'); el.className = 'gpd-rc';
+      el.innerHTML = '<div class="gp-lb">' + gpE(gpT('WHO RECEIVES IT AT EACH ' + T, 'हर ' + T + ' पर कौन पाएगा')) + '</div><div class="gp-note">' + gpE(gpT('The ' + x.deptName + ' team and its in-charge' + (drug ? ', the Pharmacy & Stores in-charge' : '') + ' and the MO in-charge. Each sees it on Today under "From the Block and District" and taps Received, Not yet or Done.', x.deptName + ' की टीम और प्रभारी' + (drug ? ', फ़ार्मेसी और स्टोर प्रभारी' : '') + ' और MO प्रभारी। सब इसे Today पर "ब्लॉक और ज़िले से" में देखेंगे।')) + '</div>';
+      lb.parentNode.insertBefore(el, lb);
+      var ns = ov.querySelectorAll('.gp-dlg > .gp-note'), nt = ns[ns.length - 1]; if (nt && /CHO|Supervisor|सुपरवाइ/.test(nt.textContent)) nt.remove();   // the Sub-Centre note (CHO · Supervisor) does not apply
+    } catch (e) { console.warn('[GPD]', e); } }; }
+})();
+
+// ── officials: the facility type ──
+function gpdTypes() { var F = scMasterFacilities || {}, n = {}; var L = []; try { L = scVisibleFacilityCodes(); } catch (e) {} L.forEach(function (c) { var t = gpTypeOf(F[c]); if (t) n[t] = (n[t] || 0) + 1; }); return n; }
+function gpdTypeChipsHTML() {
+  var n = gpdTypes(), ks = ['sc', 'uphc', 'phc', 'chc'].filter(function (t) { return n[t]; }); if (ks.length < 2 && (!ks.length || ks[0] === gpFt())) return '';
+  return '<div class="gpd-ft" role="group" aria-label="Facility type"><span class="gpd-k">' + gpE(gpT('Facility type', 'केंद्र प्रकार')) + '</span>' + ks.map(function (t) { return '<button type="button" class="' + (gpFt() === t ? 'on' : '') + '" onclick="gpdSetType(\'' + t + '\')">' + gpE(gpFtLab(2, t) + ' · ' + n[t]) + '</button>'; }).join('')
+    + '<span class="gp-sm">' + gpE(gpT('Each type has its own checklist, so their gaps are counted separately.', 'हर प्रकार की अपनी चेकलिस्ट है, इसलिए कमियाँ अलग गिनी जाती हैं।')) + '</span></div>';
+}
+async function gpdSetType(t) {
+  _gp.ft = t; _gp.dpt = ''; _gp.cat = ''; _gp.pg = 1; _gp.blk = ''; if (window._gpo) { _gpo.fac = ''; _gpo.comN = 10; _gpo.fdpt = ''; } if (_gp.tab === 'up' || _gp.tab === 'off') _gp.tab = 'over';
+  var codes = gpCodes(); if (t !== 'sc') { _gp.ldt = 1; gpRender(); await gpdLoad(codes); } await gpLoadDec(codes); _gp.ldt = 0; gpRender();
+}
+// a department filter for the whole view (chart, tab, common gaps)
+function gpdSetDept(d) { _gp.dpt = d || ''; _gp.pg = 1; if (window._gpo) _gpo.comN = 10; gpRender(); }
+function gpdDeptTotals(D) {
+  var o = {}; D.codes.forEach(function (c) { var v = gpFac(c); if (!v) return; v.items.forEach(function (x) { if (!x.dept || x.cat === 'train') return; var r = o[x.dept] || (o[x.dept] = { id: x.dept, name: x.deptName, open: 0, was: 0, need: 0, facs: {} }); if (x.was) r.was++; if (x.open) { r.open++; r.facs[c] = (r.facs[c] || 0) + 1; } }); });
+  (D.groups || []).forEach(function (g) { var x = g.facs[Object.keys(g.facs)[0]]; if (x && o[x.dept] && g.needs) o[x.dept].need++; });
+  return Object.keys(o).map(function (k) { return o[k]; }).sort(function (a, b) { return b.open - a.open; });
+}
+function gpdDeptBarsHTML(D) {
+  var L = gpdDeptTotals(D), mx = Math.max.apply(null, [1].concat(L.map(function (r) { return r.open; })));
+  return '<div class="gpo-card"><div class="gpo-h"><b>' + gpE(gpT('By department', 'विभाग अनुसार')) + '</b><span>' + gpE(gpT('open gaps now · tap one → its items and facilities', 'अभी खुली कमियाँ · दबाएँ → चीज़ें और केंद्र')) + '</span></div>'
+    + (L.length ? L.slice(0, 8).map(function (r) { return '<button type="button" class="gpd-bar" onclick="gpdSetDept(\'' + gpJ(r.id) + '\');_gp.tab=\'types\';gpRender()"><span>' + gpE(r.name) + '</span><span class="tr"><i style="width:' + Math.round(r.open * 100 / mx) + '%"></i></span><b>' + gpoNum(r.open) + '</b></button>'; }).join('') + (L.length > 8 ? '<button type="button" class="gp-lnk" onclick="_gp.tab=\'dept\';gpRender()">' + gpE(gpT('+ ' + (L.length - 8) + ' more departments', '+ ' + (L.length - 8) + ' और विभाग')) + ' ›</button>' : '')
+      : '<div class="nfo-empty sm">' + gpE(gpT('No gaps yet — they come from the baseline.', 'अभी कोई कमी नहीं — बेसलाइन से आएँगी।')) + '</div>') + '</div>';
+}
+function gpdDeptTabHTML() {
+  var D = gpData(), L = gpdDeptTotals(D), T = gpFt();
+  return '<div class="gp-info">' + gpE(gpT('Every department of the ' + gpFtLab(2) + ' in view. Tap one → its gaps by type, for all these facilities.', 'हर विभाग। दबाएँ → उसकी कमियाँ।')) + '</div>'
+    + (L.length ? '<div class="gp-tw"><table class="gp-t"><thead><tr><th>' + gpE(gpT('Department', 'विभाग')) + '</th><th>' + gpE(gpT('Open gaps', 'खुली कमियाँ')) + '</th><th>' + gpE(gpT('At baseline', 'बेसलाइन')) + '</th><th>' + gpE(gpT('Need a decision', 'निर्णय बाकी')) + '</th><th>' + gpE(gpFtLab(2)) + '</th><th></th></tr></thead><tbody>'
+      + L.map(function (r) { return '<tr><td><b>' + gpE(r.name) + '</b></td><td><b>' + gpoNum(r.open) + '</b></td><td>' + gpoNum(r.was) + '</td><td>' + (r.need ? '<b class="hl-r">' + r.need + '</b>' : '0') + '</td><td>' + Object.keys(r.facs).length + '</td><td class="gp-r"><button type="button" class="gp-btn o" onclick="gpdSetDept(\'' + gpJ(r.id) + '\');_gp.tab=\'types\';gpRender()">' + gpE(gpT('See its gaps', 'कमियाँ देखें')) + '</button></td></tr>'; }).join('') + '</tbody></table></div>'
+      : '<div class="nfo-empty sm">' + gpE(gpT('No gaps yet — they come from the baseline.', 'अभी कोई कमी नहीं — बेसलाइन से आएँगी।')) + '</div>');
+}
+function gpdDeptFilterHTML() {
+  if (gpFt() === 'sc') return ''; var D0 = _gp.dpt; if (!D0) return '';
+  return '<div class="gp-chips gpd-df"><span class="gp-sm">' + gpE(gpT('Department: ', 'विभाग: ')) + '</span><button type="button" class="on" onclick="gpdSetDept(\'\')">' + gpE(gpdDeptName(gpFt(), D0)) + ' ×</button></div>';
+}
+function gpdDeptSelectHTML() {
+  if (gpFt() === 'sc') return ''; var D = gpData(), L = gpdDeptTotals(Object.assign({}, D, { groups: [] }));
+  return '<select class="gpd-sel" aria-label="Department" onchange="gpdSetDept(this.value)"><option value="">' + gpE(gpT('All departments', 'सभी विभाग')) + '</option>' + L.map(function (r) { return '<option value="' + gpE(r.id) + '"' + (_gp.dpt === r.id ? ' selected' : '') + '>' + gpE(r.name + ' · ' + r.open) + '</option>'; }).join('') + '</select>';
+}
+// Z1 · where the gaps are: facility × department
+function gpdHeatHTML(codes) {
+  var per = {}, tot = {}; codes.forEach(function (c) { var v = gpFac(c), o = {}; (v ? v.items : []).forEach(function (x) { if (x.open && x.dept) { o[x.dept] = (o[x.dept] || 0) + 1; tot[x.dept] = (tot[x.dept] || 0) + 1; } }); per[c] = o; });
+  var ds = Object.keys(tot).sort(function (a, b) { return tot[b] - tot[a]; }), top = ds.slice(0, 7), rest = ds.slice(7), mx = {};
+  top.forEach(function (d) { mx[d] = 1; codes.forEach(function (c) { mx[d] = Math.max(mx[d], per[c][d] || 0); }); });
+  var rmx = 1; codes.forEach(function (c) { rmx = Math.max(rmx, rest.reduce(function (n, d) { return n + (per[c][d] || 0); }, 0)); });
+  var rows = codes.map(function (c) { var r = gpoReady(c), t = Object.keys(per[c]).reduce(function (n, d) { return n + per[c][d]; }, 0), ro = rest.reduce(function (n, d) { return n + (per[c][d] || 0); }, 0);
+    return { t: t, h: '<tr class="gpo-fr"><th scope="row" class="l"><button type="button" class="gpo-fl" onclick="gpoOpenFac(\'' + gpJ(c) + '\')">' + gpE(gpoFname(c)) + '</button></th>' + top.map(function (d) { var v = per[c][d] || 0, col = gpoHeat(v, mx[d]); return '<td style="background:' + col[0] + ';color:' + col[1] + '">' + v + '</td>'; }).join('') + (rest.length ? '<td>' + ro + '</td>' : '') + '<td class="rd">' + (r ? r.pct + '%' : '—') + '</td></tr>' }; }).sort(function (a, b) { return b.t - a.t; });
+  return '<div class="gpo-card"><div class="gpo-h"><b>' + gpE(gpT('Where the gaps are', 'कमियाँ कहाँ हैं')) + '</b><span>' + gpE(gpT('open gaps per ' + gpFtLab(1) + ', by department · darker = more', 'हर केंद्र में खुली कमियाँ, विभाग अनुसार · गहरा = ज़्यादा')) + '</span></div>'
+    + (ds.length ? '<div class="gpo-hw"><table class="gpo-hm"><thead><tr><th scope="col" class="l">' + gpE(gpFtLab(1)) + '</th>' + top.map(function (d) { return '<th scope="col" title="' + gpE(gpdDeptName(gpFt(), d)) + '">' + gpE(d) + '</th>'; }).join('') + (rest.length ? '<th scope="col">+' + rest.length + '</th>' : '') + '<th scope="col">' + gpE(gpT('Readiness', 'तैयारी')) + '</th></tr></thead><tbody>' + rows.map(function (r) { return r.h; }).join('') + '</tbody></table></div>' : '<div class="nfo-empty sm">' + gpE(gpT('No gaps yet.', 'अभी कोई कमी नहीं।')) + '</div>')
+    + '<span class="gp-sm">' + gpE(gpT('Tap a ' + gpFtLab(1) + ' → its own gap page, by department.', 'केंद्र दबाएँ → उसका पेज, विभाग अनुसार।')) + '</span></div>';
+}
+// Z2 · one UPHC / PHC / CHC, by department
+function gpdFacHTML(code) {
+  var v = gpFac(code), F = scMasterFacilities || {}, f = F[code] || {}, can = gpCanDecide(), T = gpFt(); if (!v) { _gpo.fac = ''; return gpOverHTML(); }
+  var r = v.ready, L = v.items.filter(function (x) { return x.open && x.cat !== 'train'; }), was = v.items.filter(function (x) { return x.was; }).length, today = scTodayStr();
+  var needL = L.filter(function (x) { return (GP_UP[x.cat] || x.route === 'A' || x.route === 'L') && !gpDecOf(code, x.gkey); }), fixing = L.filter(function (x) { return x.route === 'R' || x.route === 'P'; }).length;
+  var sup = 0, late = 0; L.forEach(function (x) { var d = gpDecOf(code, x.gkey); if (d && d.kind === 'supply' && d.st !== 'received') { sup++; if (gpLate(d)) late++; } });
+  var day = null; try { if (f.startDate) day = Math.floor((new Date(today + 'T00:00:00Z') - new Date(f.startDate + 'T00:00:00Z')) / 864e5) + 1; } catch (e) {}
+  var byD = {}; L.forEach(function (x) { var o = byD[x.dept] || (byD[x.dept] = { id: x.dept, name: x.deptName, L: [] }); o.L.push(x); });
+  var DL = Object.keys(byD).map(function (k) { return byD[k]; }).sort(function (a, b) { return b.L.length - a.L.length; }), sel = _gpo.fdpt && byD[_gpo.fdpt] ? _gpo.fdpt : '';
+  var h = '<nav class="gpo-crumb" aria-label="Level"><button type="button" class="gpo-cl" onclick="gpoBack()">‹ ' + gpE((f.district || gpT('All', 'सभी')) + ' · ' + gpFtLab(2)) + '</button> <span aria-hidden="true">›</span> <b>' + gpE(f.name || code) + '</b></nav>';
+  h += '<div class="gpo-fh"><div><h2>' + gpE(f.name || code) + '</h2><span class="gp-sm">' + gpE([f.block ? f.block + gpT(' block', ' ब्लॉक') : '', day ? gpT('Day ', 'दिन ') + day : '', r ? gpT('readiness ', 'तैयारी ') + r.pct + '%' + (r.base != null ? gpT(' (baseline ', ' (बेसलाइन ') + r.base + '%)' : '') : ''].filter(Boolean).join(' · ')) + '</span></div><span class="sp"></span><button type="button" class="gp-btn o" onclick="_gp.fFac=\'' + gpJ(code) + '\';gpXlsx(this)">' + gpE(gpT('Excel', 'एक्सेल')) + '</button></div>';
+  h += '<div class="gpo-kpi">'
+    + '<div class="gpo-k"><small>' + gpE(gpT('Open gaps', 'खुली कमियाँ')) + '</small><b>' + gpoNum(L.length) + '</b><span>' + gpE(gpT('was ', 'था ') + gpoNum(was) + gpT(' at baseline', ' बेसलाइन')) + '</span></div>'
+    + '<div class="gpo-k"><small>' + gpE(gpT('Need a decision', 'निर्णय बाकी')) + '</small><b class="' + (needL.length ? 'r' : '') + '">' + needL.length + '</b><span>' + gpE(gpT('for the Block / District', 'ब्लॉक / ज़िले के लिए')) + '</span></div>'
+    + '<div class="gpo-k"><small>' + gpE(gpT('Fixing at the ' + T.toUpperCase(), T.toUpperCase() + ' पर सुधार')) + '</small><b>' + fixing + '</b><span>' + gpE(gpT('on the department teams\' lists', 'विभाग टीमों की सूची में')) + '</span></div>'
+    + '<div class="gpo-k"><small>' + gpE(gpT('Waiting for supply', 'आपूर्ति की प्रतीक्षा')) + '</small><b>' + sup + '</b><span>' + (late ? '<em class="r">' + late + gpE(gpT(' late', ' देर से')) + '</em>' : gpE(gpT('none late', 'कोई देर नहीं'))) + '</span></div></div>';
+  h += '<div class="gp-chips gpd-dc"><button type="button" class="' + (!sel ? 'on' : '') + '" onclick="_gpo.fdpt=\'\';_gpo.fpg=1;gpRender()">' + gpE(gpT('All departments · ', 'सभी विभाग · ') + L.length) + '</button>' + DL.map(function (d) { return '<button type="button" class="' + (sel === d.id ? 'on' : '') + '" onclick="_gpo.fdpt=\'' + gpJ(d.id) + '\';_gpo.fpg=1;gpRender()">' + gpE(d.name + ' · ' + d.L.length) + '</button>'; }).join('') + '</div>';
+  var RT = { A: gpT('Block / District', 'ब्लॉक / ज़िला'), L: gpT('Training', 'प्रशिक्षण'), R: gpT('The ' + T.toUpperCase(), T.toUpperCase()), P: gpT('The ' + T.toUpperCase(), T.toUpperCase()) };
+  var st = f.staff || {}, nm = function (m) { var s = st[m] || {}; return String(s.name || s.role || '').split(' ')[0] + (s.role ? ' (' + s.role + ')' : ''); };
+  var shown = sel ? DL.filter(function (d) { return d.id === sel; }) : DL, lim = 8 * (_gpo.fpg || 1);
+  h += shown.length ? shown.map(function (d) { var set = (f.depts || {})[d.id] || {}, team = Object.keys(set.team || {}).length, list = d.L.slice().sort(function (a, b) { var na = (GP_UP[a.cat] || a.route === 'A') && !gpDecOf(code, a.gkey), nb = (GP_UP[b.cat] || b.route === 'A') && !gpDecOf(code, b.gkey); return nb - na; }), n = Math.min(list.length, sel ? lim * 2 : lim);
+      return '<div class="gpo-card"><div class="gpo-h"><b>' + gpE(d.name + gpT(' · ', ' · ') + d.L.length + gpT(' open', ' खुली')) + '</b><span>' + gpE((set.lead ? gpT('in-charge: ', 'प्रभारी: ') + nm(set.lead) : '') + (team ? gpT(' · team of ', ' · टीम ') + team : '')) + '</span></div>'
+        + '<div class="gp-tw"><table class="gp-t"><thead><tr><th>' + gpE(gpT('Gap', 'कमी')) + '</th><th>' + gpE(gpT('Type', 'प्रकार')) + '</th><th>' + gpE(gpT('Who fixes', 'कौन सुधारेगा')) + '</th><th>' + gpE(gpT('Decision', 'निर्णय')) + '</th><th></th></tr></thead><tbody>'
+        + list.slice(0, n).map(function (x) { var c = gpCat(x.cat), dd = gpDecOf(code, x.gkey), up = GP_UP[x.cat] || x.route === 'A' || x.route === 'L';
+          var stx = dd ? '<span class="gpo-chip ' + (gpLate(dd) ? 'r' : 'g') + '">' + gpE(dd.kind === 'self' ? gpSelfTxt(dd) : gpDecTxt(dd).split(' · ')[0]) + (gpStTxt(dd) ? ' · ' + gpE(gpStTxt(dd)) : '') + '</span>' : up ? '<span class="gpo-chip r">' + gpE(gpT('No decision yet', 'अभी निर्णय नहीं')) + '</span>' : '<span class="gp-sm">' + gpE(gpT('On the team\'s list', 'टीम की सूची में')) + '</span>';
+            var who = x.route === 'R' || x.route === 'P' ? RT.R + ((x.owners || []).length ? ' · ' + nm(x.owners[0]) : '') : RT[x.route];
+            return '<tr' + (!x.named && !GPD_SUF[x.s.k] && x.s.k !== 'mcq' && typeof DEPT_GAP !== 'undefined' && !DEPT_GAP[x.q || x.t] ? '' : '') + '><td><b>' + gpE(x.t) + '</b><small class="gp-sm">' + gpE(x.cp.id + (x.q ? ' · ' + x.q.slice(0, 90) : '')) + '</small></td><td><span class="gpo-chip" style="background:' + c[4] + ';color:' + c[3] + '">' + gpE(gpT(c[1], c[2]).split(' ')[0]) + '</span></td><td>' + gpE(who) + '</td><td>' + stx + '</td><td class="gp-r">' + (can && up && !dd ? '<button type="button" class="gp-btn' + (x.route === 'L' ? ' o' : '') + '" onclick="gpDecide(\'' + gpJ(x.gkey) + '\',\'' + gpJ(code) + '\')">' + gpE(x.route === 'L' ? gpT('Plan training', 'प्रशिक्षण तय करें') : gpT('Decide', 'निर्णय लें')) + '</button>' : '') + '</td></tr>'; }).join('')
+        + '</tbody></table></div>' + (n < list.length ? '<button type="button" class="gp-lnk" onclick="_gpo.fdpt=\'' + gpJ(d.id) + '\';_gpo.fpg=(_gpo.fpg||1)+' + (sel ? 1 : 0) + ';gpRender()">' + gpE(gpT('Show ' + (list.length - n) + ' more in ' + d.name, d.name + ' में ' + (list.length - n) + ' और')) + ' ›</button>' : '') + '</div>'; }).join('')
+    : '<div class="nfo-empty sm">' + gpE(gpT('Nothing open.', 'कुछ खुला नहीं।')) + '</div>';
+  h += '<div class="gp-info">' + gpE(gpT('Same rules as the Sub-Centre: drugs, equipment, HR and building gaps need the Block or District; records, display and practice gaps are fixed by the ' + T.toUpperCase() + '\'s department teams; knowledge gaps go to training.', 'उप-केंद्र जैसे नियम: दवा, उपकरण, HR और भवन की कमियाँ ब्लॉक या ज़िले से; रिकॉर्ड और अभ्यास विभाग टीमें सुधारेंगी; ज्ञान की कमियाँ प्रशिक्षण से।')) + '</div>';
+  return h;
+}
+// trainings for UPHC / PHC / CHC: what is planned, and knowledge gaps by department (until their training lists come)
+function gpdTrainHTML(codes, can) {
+  var T = gpFt(), hs = appMode === 'sc-admin', ofl = typeof trOfficial === 'function' && trOfficial();
+  var R = typeof trDemand === 'function' ? trDemand(codes).filter(function (r) { return r.kind === 'tp'; }).sort(function (a, b) { return b.n - a.n; }) : [];
+  var h = (typeof trPlannedHTML === 'function' ? trPlannedHTML(codes) : '') + '<div class="tr-card"><div class="tr-ch"><b>' + gpE(gpT('Knowledge gaps by department', 'विभाग अनुसार ज्ञान की कमियाँ')) + '</b><span class="gp-sm">' + gpE(gpT('the ' + T.toUpperCase() + ' training list comes later; until then a session is asked for by department', T.toUpperCase() + ' प्रशिक्षण सूची बाद में; तब तक सत्र विभाग अनुसार')) + '</span></div>';
+  if (!R.length) return h + '<div class="nfo-empty sm">' + gpE(gpT('No knowledge gaps yet.', 'अभी ज्ञान की कोई कमी नहीं।')) + '</div></div>';
+  return h + '<div class="gp-tw"><table class="gp-t"><thead><tr><th>' + gpE(gpT('Department', 'विभाग')) + '</th><th>' + gpE(gpT('Staff', 'स्टाफ़')) + '</th><th>' + gpE(gpT('Open gaps', 'खुली कमियाँ')) + '</th><th>' + gpE(gpT('With HealSol', 'HealSol के पास')) + '</th><th></th></tr></thead><tbody>'
+    + R.map(function (r) { var S = trStatus(r.tkey, codes), k = gpJ(r.tkey);
+      var b = hs ? '<button type="button" class="gp-btn' + (S.k === 'planned' ? ' o' : '') + '" onclick="trPlan(\'' + k + '\')">' + gpE(S.k === 'planned' ? gpT('Plan another', 'एक और') : gpT('Plan a session', 'सत्र तय करें')) + '</button>' : ofl ? (S.k ? '<button type="button" class="gp-btn o" onclick="trAskOpen(\'' + k + '\')">' + gpE(S.k === 'asked' ? gpT('See request', 'अनुरोध देखें') : gpT('Ask again', 'फिर माँगें')) + '</button>' : '<button type="button" class="gp-btn" onclick="trAskOpen(\'' + k + '\')">' + gpE(gpT('Ask for a session', 'सत्र माँगें')) + '</button>') : '';
+      return '<tr><td><b>' + gpE(r.t) + '</b><small class="gp-sm">' + gpE(Object.keys(r.roles).join(', ')) + '</small></td><td><b>' + r.n + '</b><small class="gp-sm">' + gpE(r.nfac + gpFs(r.nfac)) + '</small></td><td>' + r.gaps + '</td><td>' + trStatusHTML(S) + '</td><td class="gp-r">' + b + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+}
+
+// ══ Z4 · the department team's Today: from the Block and District, and our gaps ══
+function gpdMyDepts() { var me = ndMob(); if (ndSeesAll(me) || ndIsInCharge(me) || ndRole(me) === 'MOIC') return { all: true, ids: ndDeptDefs().map(function (d) { return d.id; }) }; return { all: false, ids: ndDeptDefs().filter(function (d) { return ndIsMember(d.id, me); }).map(function (d) { return d.id; }) }; }
+function gpdStaffDecs() {
+  var X = _gpd.sdec || {}, me = ndMob(), my = gpdMyDepts(), wk = gpAddDays(scTodayStr(), -14);
+  return Object.keys(X).map(function (id) { return Object.assign({ id: id }, X[id]); }).filter(function (d) { if (!d || d.kind === 'self' || d.st === 'closed') return false;
+    var dep = String(d.gkey || '').split(':')[1] || ''; dep = dep.split('-')[0];
+    var mine = (d.mobs || {})[me] || (dep && my.ids.indexOf(dep) >= 0); if (!mine) return false;
+    var fin = d.st === 'received' || d.st === 'done' || d.st === 'noted'; return !fin || String((d.rx || {}).at || d.at).slice(0, 10) >= wk; }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+}
+function gpdStaffHTML() {
+  if (!_nd || _nd.view || typeof gpdCompute !== 'function') return '';
+  var my = gpdMyDepts(); if (!my.ids.length) return ''; var T = (_nd.cfg || {}).id || nfTypeOf(_nd.fac), hi = ndLang && ndLang() === 'hi', tt = function (en, h0) { return hi && h0 ? h0 : en; };
+  var L = gpdStaffDecs(), items = [];
+  try { var lay = nfDeptLayerRows(_nd.cl.items, _nd.live || {}); items = gpdCompute(_nd.code, T, lay.rows).items; } catch (e) { console.warn('[GPD] staff', e); }
+  var dn = my.all ? tt('All departments', 'सभी विभाग') : my.ids.map(function (d) { return ndDeptDef(d).name; }).join(', ');
+  var open = items.filter(function (x) { return x.open && (my.all || my.ids.indexOf(x.dept) >= 0); }), we = 0, blk = 0, tr = 0, sup = 0, decs = {};
+  Object.keys(_gpd.sdec || {}).forEach(function (id) { var d = _gpd.sdec[id]; if (d && d.st !== 'closed' && d.kind !== 'self') { var o = decs[d.gkey]; if (!o || String(d.at) > String(o.at)) decs[d.gkey] = d; } });
+  open.forEach(function (x) { var d = decs[x.gkey]; if (x.route === 'L') tr++; else if (d && d.kind === 'supply' && d.st !== 'received') sup++; else if (GP_UP[x.cat] || x.route === 'A') blk++; else we++; });
+  var h = '<div class="gpd-my" id="gpd-my">';
+  if (L.length) h += '<div class="gpd-c"><span class="gpd-k">' + ndEsc(tt('From the Block and District · ', 'ब्लॉक और ज़िले से · ') + dn) + '</span>' + L.slice(0, 5).map(function (d) { var c = gpCat(d.cat), done = d.st === 'received' || d.st === 'done' || d.st === 'noted';
+      var acts = done ? '<span class="gpd-ok">✓ ' + ndEsc(gpStTxt(d)) + '</span>' : d.kind === 'supply' ? '<button type="button" onclick="gpdAck(\'' + gpJ(d.id) + '\',\'received\',this)">' + ndEsc(tt('Received', 'मिल गया')) + '</button><button type="button" class="o" onclick="gpdAck(\'' + gpJ(d.id) + '\',\'notyet\',this)">' + ndEsc(tt('Not yet', 'अभी नहीं')) + '</button>' : d.kind === 'fac' ? '<button type="button" onclick="gpdAck(\'' + gpJ(d.id) + '\',\'done\',this)">' + ndEsc(tt('Done', 'हो गया')) + '</button>' : d.kind === 'train' ? '<button type="button" onclick="gpdAck(\'' + gpJ(d.id) + '\',\'noted\',this)">' + ndEsc(tt('Noted', 'नोट किया')) + '</button>' : '';
+      return '<div class="gpd-m"><div><span class="gpd-chip" style="background:' + c[4] + ';color:' + c[3] + '">' + ndEsc(String(gpT(c[1], c[2])).split(' ')[0].toUpperCase()) + '</span><small>' + ndEsc((d.byRole || '') + ' · ' + gpDay(String(d.at).slice(0, 10))) + '</small></div><b>' + ndEsc(d.t || '') + '</b><span>' + ndEsc(hi && d.msgHi ? d.msgHi : String(d.msg || '').replace(/ — [^—]+$/, '')) + '</span>' + (acts ? '<div class="gpd-a">' + acts + '</div>' : '') + '</div>'; }).join('') + '</div>';
+  if (open.length) h += '<div class="gpd-c"><div class="gpd-hd"><span class="gpd-k">' + ndEsc(tt('Our gaps · ', 'हमारी कमियाँ · ') + dn) + '</span><small>' + open.length + ndEsc(tt(' open', ' खुली')) + '</small></div><div class="gpd-g">'
+    + [[we, tt('we fix', 'हम सुधारेंगे')], [blk, tt('with the Block / District', 'ब्लॉक / ज़िले के पास')], [tr, tt('training', 'प्रशिक्षण')], [sup, tt('waiting for supply', 'आपूर्ति की प्रतीक्षा')]].map(function (x) { return '<div><b>' + x[0] + '</b><small>' + ndEsc(x[1]) + '</small></div>'; }).join('') + '</div></div>';
+  return h === '<div class="gpd-my" id="gpd-my">' ? '' : h + '</div>';
+}
+async function gpdStaffLoad(force) {
+  if (!_nd || !_nd.code) return; if (!force && _gpd.sdec && Date.now() - _gpd.sdecAt < 60000) return;
+  try { _gpd.sdec = (await fbGet('sc_gd/' + _nd.code)) || {}; } catch (e) { _gpd.sdec = _gpd.sdec || {}; } _gpd.sdecAt = Date.now();
+}
+async function gpdAck(id, st, btn) {
+  var d = (_gpd.sdec || {})[id]; if (!d || !_nd) return; if (btn) btn.disabled = true;
+  var me = ndMob(), rx = { at: rqNowSafe(), by: ndName(me), mob: me, role: ndRole(me) };
+  try { await db.ref('sc_gd/' + _nd.code + '/' + id).update({ st: st, rx: rx }); d.st = st; d.rx = rx; } catch (e) { if (btn) btn.disabled = false; ndToast(ndLang && ndLang() === 'hi' ? 'सेव नहीं हुआ — फिर कोशिश करें।' : 'Could not save — try again.', 'err'); return; }
+  ndToast(st === 'notyet' ? (ndLang() === 'hi' ? 'नोट किया — ज़िले को दिखेगा।' : 'Noted — the District sees it has not arrived.') : (ndLang() === 'hi' ? 'धन्यवाद — दर्ज हुआ।' : 'Thank you — recorded. The line is checked again on your team\'s list.'), 'ok');
+  gpdStaffPaint();
+}
+function rqNowSafe() { try { return rqNow(); } catch (e) { return new Date().toISOString(); } }
+function gpdStaffPaint() {
+  try { var app = document.getElementById('nf-dept-app'); if (!app || !_nd || _nd.view || _nd.card || _nd.screen || (_nd.tab && _nd.tab !== 'today')) return;
+    var old = document.getElementById('gpd-my'); var h = gpdStaffHTML(); if (old) { if (h) old.outerHTML = h; else old.remove(); return; } if (!h) return;
+    var top = app.querySelector('.nst-hero') || app.querySelector('.nst-top') || app.querySelector('.nx-top'), el = document.createElement('div'); el.innerHTML = h; el = el.firstChild;   // after the day's cards, as on the Sub-Centre
+    if (top && top.parentNode) top.parentNode.insertBefore(el, top.nextSibling); else { var x = app.querySelector('.nx') || app; x.insertBefore(el, x.firstChild); } } catch (e) { console.warn('[GPD] paint', e); }
+}
+(function () {
+  var hook = function () { if (typeof ndRender !== 'function' || ndRender._gpd) return; var o = ndRender;
+    ndRender = function () { var r = o.apply(this, arguments);
+      try { if (_nd && !_nd.view && (!_nd.tab || _nd.tab === 'today') && !_nd.card && !_nd.screen) { gpdStaffPaint(); if (!_gpd.sld && (!_gpd.sdec || Date.now() - _gpd.sdecAt > 60000)) { _gpd.sld = 1; gpdStaffLoad().then(function () { _gpd.sld = 0; gpdStaffPaint(); }, function () { _gpd.sld = 0; }); } } } catch (e) {}
+      return r; }; ndRender._gpd = 1; };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hook); else setTimeout(hook, 0);
+})();
+</script>
+<style id="nf-gpd-css">/* 21 Dec 2026 · Gaps & decisions for UPHC / PHC / CHC (Z1–Z4) */
+.gpd-ft{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:4px 0 12px;}
+.gpd-ft .gpd-k{font-size:12px;font-weight:700;color:#4B5B55;margin-right:2px;}
+.gpd-ft button{border:1px solid #CFE0D8;background:#fff;border-radius:999px;padding:6px 12px;font:600 13px/1.2 inherit;color:#1F3A30;cursor:pointer;min-height:34px;}
+.gpd-ft button.on{background:#0F5C45;border-color:#0F5C45;color:#fff;}
+.gpd-ft .gp-sm{flex-basis:100%;}
+.gpd-bar{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) 44px;gap:10px;align-items:center;width:100%;border:0;background:none;padding:6px 0;font:inherit;text-align:left;cursor:pointer;border-radius:6px;}
+.gpd-bar:hover{background:#F4F8F6;}
+.gpd-bar span:first-child{font-size:13px;color:#1F3A30;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.gpd-bar .tr{height:10px;background:#EEF2F0;border-radius:5px;overflow:hidden;}
+.gpd-bar .tr i{display:block;height:100%;background:#0F5C45;border-radius:5px;}
+.gpd-bar b{text-align:right;font-size:13px;}
+.gpd-sel{border:1px solid #CFE0D8;border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;background:#fff;min-height:34px;margin-right:6px;}
+.gpo-com.gpd .gpo-cr{grid-template-columns:minmax(0,1fr) 130px 110px 150px 150px;}
+#gp-view.hl-hs .gpo-com.gpd .gpo-cr{grid-template-columns:minmax(0,1fr) 120px 100px 140px 250px;}
+.gpd-dn{font-size:12px;color:#4B5B55;}
+.gpd-dc{margin:4px 0 10px;}
+.gpd-df{margin-bottom:8px;}
+.gpd-rc .gp-note{margin-top:0;}
+@media (max-width:900px){ .gpo-com.gpd .gpo-cr, #gp-view.hl-hs .gpo-com.gpd .gpo-cr{grid-template-columns:auto minmax(0,1fr) auto;} .gpd-dn{grid-column:1/-1;} .gpd-bar{grid-template-columns:minmax(0,120px) minmax(0,1fr) 36px;} }
+/* Z4 · department team's Today */
+.gpd-my{display:flex;flex-direction:column;gap:10px;margin:10px 0 4px;}
+.gpd-c{background:#fff;border:1px solid #E3ECE8;border-radius:14px;padding:12px 14px;}
+.gpd-k{display:block;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#4B5B55;margin-bottom:6px;}
+.gpd-hd{display:flex;justify-content:space-between;align-items:baseline;} .gpd-hd small{color:#4B5B55;font-size:12px;}
+.gpd-m{border-top:1px solid #EEF2F0;padding:10px 0 4px;display:flex;flex-direction:column;gap:4px;}
+.gpd-m:first-of-type{border-top:0;padding-top:2px;}
+.gpd-m > div:first-child{display:flex;gap:8px;align-items:center;} .gpd-m small{font-size:12px;color:#4B5B55;}
+.gpd-m b{font-size:15px;color:#13261F;} .gpd-m > span{font-size:13px;color:#334740;line-height:1.4;}
+.gpd-chip{font-size:10px;font-weight:800;border-radius:6px;padding:2px 6px;}
+.gpd-a{display:flex;gap:8px;margin-top:4px;}
+.gpd-a button{flex:1;min-height:40px;border-radius:10px;border:1px solid #0F5C45;background:#0F5C45;color:#fff;font:700 14px/1 inherit;cursor:pointer;}
+.gpd-a button.o{background:#fff;color:#0F5C45;}
+.gpd-ok{font-size:13px;font-weight:700;color:#0F7A4F;}
+.gpd-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:4px;}
+.gpd-g div{background:#F4F8F6;border-radius:10px;padding:8px 6px;text-align:center;} .gpd-g b{display:block;font-size:20px;color:#13261F;} .gpd-g small{font-size:11px;color:#4B5B55;line-height:1.2;display:block;}
+@media (max-width:380px){ .gpd-g{grid-template-columns:repeat(2,minmax(0,1fr));} }
+</style>
 <style id="nf-el-css">/* end-line days (7 Dec 2026): purple, as the end-line phase everywhere (#7C3AED / #6D28D9 / #4C1D95) */
 .el-bt{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;font-weight:600;color:#55665F;}
 .el-bt small{font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#6D28D9;background:#F3EEFE;border-radius:6px;padding:2px 6px;}

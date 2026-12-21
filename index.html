@@ -2613,12 +2613,51 @@ body.sus-on #ws-prestart-section{display:none!important}
 <script id="nf-rqm" src="assets/sc-checks-multi.3c202ef05a.js" onerror="nfAssetFail(this)"></script>
 <script id="nf-lm" src="assets/sc-checks-lm.b45fb9a469.js" onerror="nfAssetFail(this)"></script>
 <link id="nf-gp-css" rel="stylesheet" href="assets/shared-gaps.cad5dbb35b.css" onerror="nfAssetFail(this)">
-<script id="nf-gp" src="assets/shared-gaps.11958e18c2.js" onerror="nfAssetFail(this)"></script>
-<script id="nf-gpo" src="assets/shared-gaps-over.e5efa3640f.js" onerror="nfAssetFail(this)"></script>
+<script id="nf-gp" src="assets/shared-gaps.e6d503080e.js" onerror="nfAssetFail(this)"></script>
+<script id="nf-gpo" src="assets/shared-gaps-over.401fe5cc46.js" onerror="nfAssetFail(this)"></script>
 <script id="nf-gpf" src="assets/sc-gaps-fac.1edada7ed1.js" onerror="nfAssetFail(this)"></script>
 <script id="nf-st" src="assets/sc-state-admin.d8bd2d7be4.js" onerror="nfAssetFail(this)"></script>
-<script id="nf-tr" src="assets/shared-trainings.60d21edf7c.js" onerror="nfAssetFail(this)"></script>
-<script id="nf-hl" src="assets/shared-hs-levels.908689fb24.js" onerror="nfAssetFail(this)"></script>
+<script id="nf-tr" src="assets/shared-trainings.6d7b64105f.js" onerror="nfAssetFail(this)"></script>
+<script id="nf-hl" src="assets/shared-hs-levels.2117a9af17.js" onerror="nfAssetFail(this)"></script>
+<script id="nf-gpd" src="assets/shared-gaps-dept.f575e4a5b2.js" onerror="nfAssetFail(this)"></script>
+<style id="nf-gpd-css">/* 21 Dec 2026 · Gaps & decisions for UPHC / PHC / CHC (Z1–Z4) */
+.gpd-ft{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:4px 0 12px;}
+.gpd-ft .gpd-k{font-size:12px;font-weight:700;color:#4B5B55;margin-right:2px;}
+.gpd-ft button{border:1px solid #CFE0D8;background:#fff;border-radius:999px;padding:6px 12px;font:600 13px/1.2 inherit;color:#1F3A30;cursor:pointer;min-height:34px;}
+.gpd-ft button.on{background:#0F5C45;border-color:#0F5C45;color:#fff;}
+.gpd-ft .gp-sm{flex-basis:100%;}
+.gpd-bar{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) 44px;gap:10px;align-items:center;width:100%;border:0;background:none;padding:6px 0;font:inherit;text-align:left;cursor:pointer;border-radius:6px;}
+.gpd-bar:hover{background:#F4F8F6;}
+.gpd-bar span:first-child{font-size:13px;color:#1F3A30;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.gpd-bar .tr{height:10px;background:#EEF2F0;border-radius:5px;overflow:hidden;}
+.gpd-bar .tr i{display:block;height:100%;background:#0F5C45;border-radius:5px;}
+.gpd-bar b{text-align:right;font-size:13px;}
+.gpd-sel{border:1px solid #CFE0D8;border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;background:#fff;min-height:34px;margin-right:6px;}
+.gpo-com.gpd .gpo-cr{grid-template-columns:minmax(0,1fr) 130px 110px 150px 150px;}
+#gp-view.hl-hs .gpo-com.gpd .gpo-cr{grid-template-columns:minmax(0,1fr) 120px 100px 140px 250px;}
+.gpd-dn{font-size:12px;color:#4B5B55;}
+.gpd-dc{margin:4px 0 10px;}
+.gpd-df{margin-bottom:8px;}
+.gpd-rc .gp-note{margin-top:0;}
+@media (max-width:900px){ .gpo-com.gpd .gpo-cr, #gp-view.hl-hs .gpo-com.gpd .gpo-cr{grid-template-columns:auto minmax(0,1fr) auto;} .gpd-dn{grid-column:1/-1;} .gpd-bar{grid-template-columns:minmax(0,120px) minmax(0,1fr) 36px;} }
+/* Z4 · department team's Today */
+.gpd-my{display:flex;flex-direction:column;gap:10px;margin:10px 0 4px;}
+.gpd-c{background:#fff;border:1px solid #E3ECE8;border-radius:14px;padding:12px 14px;}
+.gpd-k{display:block;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#4B5B55;margin-bottom:6px;}
+.gpd-hd{display:flex;justify-content:space-between;align-items:baseline;} .gpd-hd small{color:#4B5B55;font-size:12px;}
+.gpd-m{border-top:1px solid #EEF2F0;padding:10px 0 4px;display:flex;flex-direction:column;gap:4px;}
+.gpd-m:first-of-type{border-top:0;padding-top:2px;}
+.gpd-m > div:first-child{display:flex;gap:8px;align-items:center;} .gpd-m small{font-size:12px;color:#4B5B55;}
+.gpd-m b{font-size:15px;color:#13261F;} .gpd-m > span{font-size:13px;color:#334740;line-height:1.4;}
+.gpd-chip{font-size:10px;font-weight:800;border-radius:6px;padding:2px 6px;}
+.gpd-a{display:flex;gap:8px;margin-top:4px;}
+.gpd-a button{flex:1;min-height:40px;border-radius:10px;border:1px solid #0F5C45;background:#0F5C45;color:#fff;font:700 14px/1 inherit;cursor:pointer;}
+.gpd-a button.o{background:#fff;color:#0F5C45;}
+.gpd-ok{font-size:13px;font-weight:700;color:#0F7A4F;}
+.gpd-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:4px;}
+.gpd-g div{background:#F4F8F6;border-radius:10px;padding:8px 6px;text-align:center;} .gpd-g b{display:block;font-size:20px;color:#13261F;} .gpd-g small{font-size:11px;color:#4B5B55;line-height:1.2;display:block;}
+@media (max-width:380px){ .gpd-g{grid-template-columns:repeat(2,minmax(0,1fr));} }
+</style>
 <link id="nf-el-css" rel="stylesheet" href="assets/sc-endline.3a0c2b5e18.css" onerror="nfAssetFail(this)">
 <script id="nf-el" src="assets/sc-endline.d2f4ae3440.js" onerror="nfAssetFail(this)"></script>
 <style id="nf-nds-css">/* UPHC / PHC / CHC — before Day 1 (30 Nov 2026); the look is sc/setup-start.css (.sus-*) */
