@@ -6,9 +6,8 @@
 // • Nothing else is touched: Firebase database / sign-in / functions, App Check, Razorpay, WhatsApp, the card page.
 // Emergency switch: open the app with ?nosw=reset (removes this worker and its caches on that phone), or publish a sw.js
 // that only unregisters itself.
-const BUILD = "f20be100fd10";
+const BUILD = "7cdcea63b64b";
 const ASSETS = [
- "assets/data-dept-gap-names.0f2c069773.js",
  "assets/data-sc-bl-data.6ea4835e81.js",
  "assets/data-sc-days.f202fca2e5.js",
  "assets/data-sc-gap-names.c79f39fc35.js",
@@ -135,7 +134,7 @@ const ASSETS = [
  "assets/shared-fac-ready.d54ea4bd70.js",
  "assets/shared-fac-sc.5e2a4ee502.js",
  "assets/shared-freebl.5fc4b02137.js",
- "assets/shared-gaps-dept.f575e4a5b2.js",
+ "assets/shared-gaps-dept.89d6b59635.js",
  "assets/shared-gaps-over.401fe5cc46.js",
  "assets/shared-gaps.cad5dbb35b.css",
  "assets/shared-gaps.e6d503080e.js",
@@ -225,6 +224,7 @@ const KEEP = [
  "assets/data-chc-fix.ad0f694a2c.json",
  "assets/data-chc-hindi.fa7c99a1ef.json",
  "assets/data-chc-lines-draft.840f53d7df.json",
+ "assets/data-dept-gap-names.760a2d584e.json",
  "assets/data-phc-checklist.0f179b7980.json",
  "assets/data-phc-fix.4875d574ef.json",
  "assets/data-phc-hindi.32c71d43c3.json",
