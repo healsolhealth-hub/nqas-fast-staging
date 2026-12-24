@@ -6,7 +6,7 @@
 // • Nothing else is touched: Firebase database / sign-in / functions, App Check, Razorpay, WhatsApp, the card page.
 // Emergency switch: open the app with ?nosw=reset (removes this worker and its caches on that phone), or publish a sw.js
 // that only unregisters itself.
-const BUILD = "7cdcea63b64b";
+const BUILD = "d33393153fe2";
 const ASSETS = [
  "assets/data-sc-bl-data.6ea4835e81.js",
  "assets/data-sc-days.f202fca2e5.js",
@@ -33,7 +33,7 @@ const ASSETS = [
  "assets/dept-review.a98793a901.js",
  "assets/dept-screens-sc.1783d6a9dc.js",
  "assets/dept-screens-sc.b8248f33de.css",
- "assets/dept-screens.1930e93b84.js",
+ "assets/dept-screens.6a89bece8e.js",
  "assets/dept-screens.8f4cf7bb17.css",
  "assets/dept-sessions.c2c5ea0620.js",
  "assets/dept-setup-start.4df98f42e2.js",
@@ -67,7 +67,7 @@ const ASSETS = [
  "assets/sc-endline.3a0c2b5e18.css",
  "assets/sc-endline.d2f4ae3440.js",
  "assets/sc-fadm.386da48b04.css",
- "assets/sc-fadm.6e92f59dd3.js",
+ "assets/sc-fadm.d5bb320d78.js",
  "assets/sc-gaps-fac.1edada7ed1.js",
  "assets/sc-gaps.8a4a1631c2.js",
  "assets/sc-graduation.2d4cb1b4d3.js",
@@ -97,7 +97,7 @@ const ASSETS = [
  "assets/sc-sc-screens.bbdd13e235.js",
  "assets/sc-setup-start.5b2cf96864.js",
  "assets/sc-staff-app.4f4b2c6a3d.css",
- "assets/sc-staff-app.ca13af0a06.js",
+ "assets/sc-staff-app.5d42e9ccc5.js",
  "assets/sc-state-admin.d8bd2d7be4.js",
  "assets/sc-summary.15830c67e5.js",
  "assets/sc-today-impl.1b634cd4f6.css",
@@ -142,7 +142,7 @@ const ASSETS = [
  "assets/shared-hide-demo-ui.4b2f5a9239.js",
  "assets/shared-hindi-admin.a43e18db13.js",
  "assets/shared-hindi-dom.55b2b08697.js",
- "assets/shared-hindi-ui.403f2b782c.js",
+ "assets/shared-hindi-ui.7ecff00c3d.js",
  "assets/shared-hs-home.2c03a3d300.js",
  "assets/shared-hs-home.f2fa190596.css",
  "assets/shared-hs-levels.2117a9af17.js",
@@ -198,6 +198,8 @@ const ASSETS = [
  "assets/shared-secure.8c84b1a149.js",
  "assets/shared-settings-panels.265369271f.js",
  "assets/shared-settings-panels.bdc5b8ccfb.css",
+ "assets/shared-share-app.9c035136ef.css",
+ "assets/shared-share-app.af6377867d.js",
  "assets/shared-startdate.643905932c.js",
  "assets/shared-tourcodes.07053f7204.js",
  "assets/shared-trainings.6d7b64105f.js",
