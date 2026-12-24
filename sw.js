@@ -6,7 +6,7 @@
 // • Nothing else is touched: Firebase database / sign-in / functions, App Check, Razorpay, WhatsApp, the card page.
 // Emergency switch: open the app with ?nosw=reset (removes this worker and its caches on that phone), or publish a sw.js
 // that only unregisters itself.
-const BUILD = "d33393153fe2";
+const BUILD = "88a2afdfe14b";
 const ASSETS = [
  "assets/data-sc-bl-data.6ea4835e81.js",
  "assets/data-sc-days.f202fca2e5.js",
@@ -128,7 +128,7 @@ const ASSETS = [
  "assets/shared-dashboards.9030b996af.css",
  "assets/shared-day-score.6043d84372.js",
  "assets/shared-demo.f28f4a1c7f.js",
- "assets/shared-enquiries.b23024669e.js",
+ "assets/shared-enquiries.74bbb71fbb.js",
  "assets/shared-fac-page.2eaadf43f1.js",
  "assets/shared-fac-page.7d7df7d9b9.css",
  "assets/shared-fac-ready.d54ea4bd70.js",
@@ -155,11 +155,13 @@ const ASSETS = [
  "assets/shared-impact.9f685a8c4f.css",
  "assets/shared-implstart.72f9a99a9d.js",
  "assets/shared-invoices.02ba7a9c9b.js",
- "assets/shared-join.4e23dcf96e.js",
+ "assets/shared-join.13e5c49a16.js",
  "assets/shared-join.dc1f2976b7.css",
  "assets/shared-launch.8c644d0f13.js",
  "assets/shared-learn.c204077d11.js",
  "assets/shared-learn.eebfd50660.css",
+ "assets/shared-network.94d6243f4b.js",
+ "assets/shared-network.c25d17de81.css",
  "assets/shared-offers.34751fff03.js",
  "assets/shared-one-login.772ed79108.css",
  "assets/shared-one-login.973a9e8d61.js",
@@ -203,7 +205,7 @@ const ASSETS = [
  "assets/shared-startdate.643905932c.js",
  "assets/shared-tourcodes.07053f7204.js",
  "assets/shared-trainings.6d7b64105f.js",
- "assets/shared-verifylinks.fe4a6b0824.js",
+ "assets/shared-verifylinks.edc7c8a884.js",
  "assets/shared-vocab.22993a26fc.js",
  "assets/shared-whatsapp.a1352a77c3.js",
  "assets/types-settings.7241570a21.js",
